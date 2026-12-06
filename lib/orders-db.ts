@@ -8,11 +8,24 @@
  * - When Supabase table is created, data syncs cleanly with the cloud database.
  */
 
-import { getSupabaseAdmin } from "./supabase-server"
+import fs from "fs"
+import os from "os"
+import path from "path"
+import {
+  getSupabaseAdmin,
+  isSupabaseReachable,
+  markSupabaseUnavailable,
+} from "./supabase-server"
 import { __registerServerOrderFallback } from "./gorobo-api"
 
 function getSupabase() {
   return getSupabaseAdmin()
+}
+
+async function canQuerySupabase(): Promise<boolean> {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return false
+  const status = await isSupabaseReachable()
+  return status.configured && status.reachable
 }
 
 export type OrderStatus =
@@ -145,6 +158,14 @@ const LOCAL_STORAGE_KEY = "gorobo_orders_store_v1"
 let serverMemoryOrders: Order[] = []
 
 // ── Local Storage & Server Disk Helpers ─────────────────────────────────────
+function getPrimaryServerOrdersFile(): string {
+  return path.join(process.cwd(), "data", "orders.json")
+}
+
+function getTmpServerOrdersFile(): string {
+  return path.join(os.tmpdir(), "gorobo-orders-fallback.json")
+}
+
 export function getLocalOrders(): Order[] {
   if (typeof window !== "undefined") {
     try {
@@ -156,19 +177,16 @@ export function getLocalOrders(): Order[] {
     return []
   }
 
-  // Server-side: read from data/orders.json or memory
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const fs = require("fs")
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const path = require("path")
-    const file = path.join(process.cwd(), "data", "orders.json")
-    if (fs.existsSync(file)) {
-      const raw = fs.readFileSync(file, "utf-8")
-      return JSON.parse(raw) as Order[]
+  // Server-side: check writable /tmp fallback first on serverless (read-only /var/task), then repo data/orders.json
+  for (const file of [getTmpServerOrdersFile(), getPrimaryServerOrdersFile()]) {
+    try {
+      if (fs.existsSync(/*turbopackIgnore: true*/ file)) {
+        const raw = fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8")
+        return JSON.parse(raw) as Order[]
+      }
+    } catch {
+      // Try next fallback location
     }
-  } catch {
-    // Use memory cache
   }
 
   return serverMemoryOrders
@@ -184,20 +202,26 @@ export function saveLocalOrders(orders: Order[]): void {
     return
   }
 
-  // Server-side: persist to data/orders.json and memory
+  // Server-side: keep in-memory copy updated and write to disk (project data/ or os.tmpdir() on read-only FS)
   serverMemoryOrders = orders
+  const payload = JSON.stringify(orders, null, 2)
+
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const fs = require("fs")
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const path = require("path")
-    const dir = path.join(process.cwd(), "data")
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true })
+    const primaryFile = getPrimaryServerOrdersFile()
+    const dir = path.dirname(primaryFile)
+    if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) {
+      fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true })
     }
-    fs.writeFileSync(path.join(dir, "orders.json"), JSON.stringify(orders, null, 2), "utf-8")
+    fs.writeFileSync(/*turbopackIgnore: true*/ primaryFile, payload, "utf-8")
+    return
+  } catch {
+    // Expected on read-only serverless bundles (e.g., Vercel /var/task); fall back to writable tmp dir
+  }
+
+  try {
+    fs.writeFileSync(/*turbopackIgnore: true*/ getTmpServerOrdersFile(), payload, "utf-8")
   } catch (err) {
-    console.warn("[orders-db] Server-side orders file save note:", err)
+    console.warn("[orders-db] Server-side orders tmp fallback note:", err)
   }
 }
 
@@ -283,39 +307,42 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
 
   // Save to Supabase Cloud Database (using Service Role admin authority on server)
   try {
-    const supabase = getSupabase()
-    const { data, error } = await supabase
-      .from("orders")
-      .insert({
-        id: localOrder.id,
-        customer_name: input.customer_name,
-        phone: input.phone,
-        delivery_mode: input.delivery_mode ?? "normal",
-        items: input.items,
-        subtotal: input.subtotal,
-        status: "pending",
-        tracking_number: defaultTracking,
-        maps_url: input.maps_url ?? null,
-        notes: structuredNotes,
-      })
-      .select()
-      .single()
+    if (await canQuerySupabase()) {
+      const supabase = getSupabase()
+      const { data, error } = await supabase
+        .from("orders")
+        .insert({
+          id: localOrder.id,
+          customer_name: input.customer_name,
+          phone: input.phone,
+          delivery_mode: input.delivery_mode ?? "normal",
+          items: input.items,
+          subtotal: input.subtotal,
+          status: "pending",
+          tracking_number: defaultTracking,
+          maps_url: input.maps_url ?? null,
+          notes: structuredNotes,
+        })
+        .select()
+        .single()
 
-    if (!error && data) {
-      const parsed = parseOrderNotes(data.notes)
-      const mergedCloud: Order = {
-        ...data,
-        user_id: parsed.user_id || localOrder.user_id,
-        customer_email: parsed.customer_email || localOrder.customer_email,
-        doorstep_address: parsed.doorstep_address || localOrder.doorstep_address,
-        notes: parsed.display_notes || localOrder.notes,
+      if (!error && data) {
+        const parsed = parseOrderNotes(data.notes)
+        const mergedCloud: Order = {
+          ...data,
+          user_id: parsed.user_id || localOrder.user_id,
+          customer_email: parsed.customer_email || localOrder.customer_email,
+          doorstep_address: parsed.doorstep_address || localOrder.doorstep_address,
+          notes: parsed.display_notes || localOrder.notes,
+        }
+        saveSingleLocalOrder(mergedCloud)
+        return mergedCloud
+      } else if (error) {
+        console.warn("[insertOrder] Supabase insert notice (using local storage fallback):", error.message)
       }
-      saveSingleLocalOrder(mergedCloud)
-      return mergedCloud
-    } else if (error) {
-      console.warn("[insertOrder] Supabase insert notice (using local storage fallback):", error.message)
     }
   } catch (err) {
+    markSupabaseUnavailable(err instanceof Error ? err.message : String(err))
     console.warn("[insertOrder] Supabase network/client exception:", err)
   }
 
@@ -327,6 +354,9 @@ export async function fetchAllOrders(): Promise<Order[]> {
   const local = getLocalOrders()
 
   try {
+    if (!(await canQuerySupabase())) {
+      return local
+    }
     const supabase = getSupabase()
     const { data, error } = await supabase
       .from("orders")
@@ -370,6 +400,7 @@ export async function fetchAllOrders(): Promise<Order[]> {
       return merged
     }
   } catch (err) {
+    markSupabaseUnavailable(err instanceof Error ? err.message : String(err))
     console.warn("[fetchAllOrders] Supabase fetch error, fallback to local:", err)
   }
 
@@ -454,38 +485,41 @@ export async function updateOrder(
   }
 
   try {
-    const supabase = getSupabase()
-    const { data, error } = await supabase
-      .from("orders")
-      .update(finalPatch)
-      .eq("id", id)
-      .select()
-      .single()
-
-    if (!error && data) {
-      saveSingleLocalOrder({ ...data, ...finalPatch } as Order)
-      return { ...data, ...finalPatch } as Order
-    } else if (error) {
-      // Fallback: update core schema columns if custom invoice columns are not in Supabase table
-      const corePatch: Partial<Pick<Order, "status" | "tracking_number" | "carrier" | "notes">> = {
-        ...(finalPatch.status && { status: finalPatch.status }),
-        ...(finalPatch.tracking_number !== undefined && { tracking_number: finalPatch.tracking_number }),
-        ...(finalPatch.carrier !== undefined && { carrier: finalPatch.carrier }),
-        ...(finalPatch.notes !== undefined && { notes: finalPatch.notes }),
-      }
-      const fallback = await supabase
+    if (await canQuerySupabase()) {
+      const supabase = getSupabase()
+      const { data, error } = await supabase
         .from("orders")
-        .update(corePatch)
+        .update(finalPatch)
         .eq("id", id)
         .select()
         .single()
-      if (!fallback.error && fallback.data) {
-        const merged = { ...fallback.data, ...finalPatch } as Order
-        saveSingleLocalOrder(merged)
-        return merged
+
+      if (!error && data) {
+        saveSingleLocalOrder({ ...data, ...finalPatch } as Order)
+        return { ...data, ...finalPatch } as Order
+      } else if (error) {
+        // Fallback: update core schema columns if custom invoice columns are not in Supabase table
+        const corePatch: Partial<Pick<Order, "status" | "tracking_number" | "carrier" | "notes">> = {
+          ...(finalPatch.status && { status: finalPatch.status }),
+          ...(finalPatch.tracking_number !== undefined && { tracking_number: finalPatch.tracking_number }),
+          ...(finalPatch.carrier !== undefined && { carrier: finalPatch.carrier }),
+          ...(finalPatch.notes !== undefined && { notes: finalPatch.notes }),
+        }
+        const fallback = await supabase
+          .from("orders")
+          .update(corePatch)
+          .eq("id", id)
+          .select()
+          .single()
+        if (!fallback.error && fallback.data) {
+          const merged = { ...fallback.data, ...finalPatch } as Order
+          saveSingleLocalOrder(merged)
+          return merged
+        }
       }
     }
   } catch (err) {
+    markSupabaseUnavailable(err instanceof Error ? err.message : String(err))
     console.warn("[updateOrder] Supabase update notice (persisted in local storage):", err)
   }
 
@@ -499,9 +533,12 @@ export async function deleteOrder(id: string): Promise<boolean> {
   saveLocalOrders(filtered)
 
   try {
-    const supabase = getSupabase()
-    await supabase.from("orders").delete().eq("id", id)
+    if (await canQuerySupabase()) {
+      const supabase = getSupabase()
+      await supabase.from("orders").delete().eq("id", id)
+    }
   } catch (err) {
+    markSupabaseUnavailable(err instanceof Error ? err.message : String(err))
     console.warn("[deleteOrder] Supabase delete warning:", err)
   }
 
@@ -602,44 +639,47 @@ export async function findOrderByTracking(searchQuery: string): Promise<Order | 
     }
   }
 
-  // 1. Check Supabase first
+  // 1. Check Supabase first when reachable
   try {
-    const supabase = getSupabase()
-    let query = supabase.from("orders").select("*")
+    if (await canQuerySupabase()) {
+      const supabase = getSupabase()
+      let query = supabase.from("orders").select("*")
 
-    if (isUuid) {
-      query = query.or(`id.eq.${clean},tracking_number.ilike.${clean}`)
-    } else {
-      const digits = clean.replace(/\D/g, "")
-      const last5 = digits.length >= 5 ? digits.slice(-5) : ""
-      if (last5) {
-        query = query.or(`tracking_number.ilike.${clean},phone.ilike.%${clean}%,phone.ilike.%${last5}%`)
+      if (isUuid) {
+        query = query.or(`id.eq.${clean},tracking_number.ilike.${clean}`)
       } else {
-        query = query.or(`tracking_number.ilike.${clean},phone.ilike.%${clean}%`)
+        const digits = clean.replace(/\D/g, "")
+        const last5 = digits.length >= 5 ? digits.slice(-5) : ""
+        if (last5) {
+          query = query.or(`tracking_number.ilike.${clean},phone.ilike.%${clean}%,phone.ilike.%${last5}%`)
+        } else {
+          query = query.or(`tracking_number.ilike.${clean},phone.ilike.%${clean}%`)
+        }
       }
-    }
 
-    const { data, error } = await query.limit(5)
+      const { data, error } = await query.limit(5)
 
-    if (!error && data && data.length > 0) {
-      const direct = data.find((d: any) => d.tracking_number?.toLowerCase() === cleanLower || d.id === clean)
-      const digits = clean.replace(/\D/g, "")
-      const phoneMatch = digits.length >= 6 ? data.find((d: any) => (d.phone || "").replace(/\D/g, "").includes(digits)) : null
-      const matched = direct || phoneMatch || data[0]
+      if (!error && data && data.length > 0) {
+        const direct = data.find((d: any) => d.tracking_number?.toLowerCase() === cleanLower || d.id === clean)
+        const digits = clean.replace(/\D/g, "")
+        const phoneMatch = digits.length >= 6 ? data.find((d: any) => (d.phone || "").replace(/\D/g, "").includes(digits)) : null
+        const matched = direct || phoneMatch || data[0]
 
-      if (matched) {
-        const parsed = parseOrderNotes(matched.notes)
-        return {
-          ...matched,
-          user_id: parsed.user_id || matched.user_id || null,
-          customer_email: parsed.customer_email || matched.customer_email || null,
-          doorstep_address: parsed.doorstep_address || matched.doorstep_address || null,
-          carrier_tracking_url: parsed.carrier_tracking_url || matched.carrier_tracking_url || null,
-          notes: parsed.display_notes !== undefined ? parsed.display_notes : matched.notes,
-        } as Order
+        if (matched) {
+          const parsed = parseOrderNotes(matched.notes)
+          return {
+            ...matched,
+            user_id: parsed.user_id || matched.user_id || null,
+            customer_email: parsed.customer_email || matched.customer_email || null,
+            doorstep_address: parsed.doorstep_address || matched.doorstep_address || null,
+            carrier_tracking_url: parsed.carrier_tracking_url || matched.carrier_tracking_url || null,
+            notes: parsed.display_notes !== undefined ? parsed.display_notes : matched.notes,
+          } as Order
+        }
       }
     }
   } catch (err) {
+    markSupabaseUnavailable(err instanceof Error ? err.message : String(err))
     console.warn("[findOrderByTracking] Supabase search note:", err)
   }
 

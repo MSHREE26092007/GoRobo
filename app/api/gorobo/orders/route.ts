@@ -2,6 +2,7 @@ import { NextRequest } from "next/server"
 import { insertOrder, fetchAllOrders } from "@/lib/orders-db"
 import { sendOrderNotificationEmail } from "@/lib/email"
 import { isZohoCrmConfigured, syncOrderToZohoCrm } from "@/lib/zoho-crm"
+import { scheduleAfterResponse } from "@/lib/background-task"
 import { verifyAdminRequest, isSafeOutboundUrl } from "@/lib/security"
 import { getAuthenticatedSession } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
     const data = parsed.data
     const customerName = (data.name || data.customerName || data.customer_name || "").trim()
     const rawPhone = (data.phone || data.customer_phone || data.mobile || "").trim()
-    const cleanDigits = rawPhone.replace(/[\s\-()]/g, "").replace(/^\+?91(?=\d{10}$)/, "")
+    const cleanDigits = rawPhone.replace(/[\s\-()]/g, "").replace(/^(?:\+?91|0)(?=\d{10}$)/, "")
 
     if (!customerName || customerName.length < 2) {
       return jsonWithCors(
@@ -115,24 +116,21 @@ export async function POST(req: NextRequest) {
       price: it.price || 0,
     }))
 
-    try {
-      await sendOrderNotificationEmail({
-        orderId: placed.tracking_number || placed.id,
-        customerName: placed.customer_name,
-        customerPhone: placed.phone,
-        customerEmail: safeEmail || undefined,
-        deliveryMode: placed.delivery_mode,
-        items: formattedItems,
-        subtotal: pricing.subtotal,
-        total: pricing.total,
-      })
-    } catch {
-      // Non-blocking notification failure
-    }
-
-    if (isZohoCrmConfigured()) {
-      await syncOrderToZohoCrm(placed).catch(() => {})
-    }
+    scheduleAfterResponse("gorobo-order-post", async () => {
+      await Promise.allSettled([
+        sendOrderNotificationEmail({
+          orderId: placed.tracking_number || placed.id,
+          customerName: placed.customer_name,
+          customerPhone: placed.phone,
+          customerEmail: safeEmail || undefined,
+          deliveryMode: placed.delivery_mode,
+          items: formattedItems,
+          subtotal: pricing.subtotal,
+          total: pricing.total,
+        }),
+        isZohoCrmConfigured() ? syncOrderToZohoCrm(placed) : Promise.resolve(),
+      ])
+    })
 
     return jsonWithCors(
       req,

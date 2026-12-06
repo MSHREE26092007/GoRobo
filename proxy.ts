@@ -13,13 +13,22 @@ export async function proxy(req: NextRequest) {
 
   let res = NextResponse.next({ request: req })
 
-  // 2. Refresh @supabase/ssr session cookies securely across app navigation
+  // 2. Refresh @supabase/ssr session cookies securely across app navigation when a session cookie exists
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseAnonKey =
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  const hasSupabaseSessionCookie = req.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && Boolean(c.value))
 
-  if (supabaseUrl && supabaseAnonKey && !pathname.startsWith("/_next/")) {
+  if (
+    supabaseUrl &&
+    supabaseAnonKey &&
+    hasSupabaseSessionCookie &&
+    !pathname.startsWith("/_next/") &&
+    !pathname.startsWith("/api/gorobo/")
+  ) {
     const isProd = process.env.NODE_ENV === "production"
     try {
       const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
@@ -43,7 +52,10 @@ export async function proxy(req: NextRequest) {
         },
       })
 
-      await supabase.auth.getUser()
+      await Promise.race([
+        supabase.auth.getUser(),
+        new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+      ])
     } catch {
       // Allow public pages to render even if Supabase is transiently unreachable
     }

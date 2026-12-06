@@ -168,7 +168,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       credentials: "include",
       body: JSON.stringify(input),
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(25000),
     })
     const data = await res.json().catch(() => null)
     if (!res.ok) {

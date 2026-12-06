@@ -1,6 +1,6 @@
 import fs from "fs"
 import path from "path"
-import { getSupabaseAdmin } from "./supabase-server"
+import { getSupabaseAdmin, isSupabaseReachable, markSupabaseUnavailable } from "./supabase-server"
 import { products as bundledProducts, type Product } from "./products"
 
 export interface DbProduct {
@@ -111,6 +111,12 @@ async function fetchSupabaseCatalogParallel(): Promise<Product[] | null> {
   }
 
   try {
+    const health = await isSupabaseReachable()
+    if (!health.reachable) {
+      supabaseCatalogUnavailableUntil = Date.now() + SUPABASE_UNAVAILABLE_COOLDOWN_MS
+      return null
+    }
+
     const client = getSupabaseAdmin()
 
     // 1. Get total count
@@ -162,6 +168,7 @@ async function fetchSupabaseCatalogParallel(): Promise<Product[] | null> {
     }
   } catch (err) {
     supabaseCatalogUnavailableUntil = Date.now() + SUPABASE_UNAVAILABLE_COOLDOWN_MS
+    markSupabaseUnavailable(err instanceof Error ? err.message : String(err))
     console.warn("[products-db] Supabase parallel fetch failed:", err)
   }
   return null

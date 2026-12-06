@@ -1,6 +1,11 @@
 import { cookies } from "next/headers"
 import { NextRequest } from "next/server"
-import { createSupabaseServerClient, getSupabaseAdmin, isSupabaseCloudConfigured } from "@/lib/supabase-server"
+import {
+  createSupabaseServerClient,
+  getSupabaseAdmin,
+  isSupabaseCloudConfigured,
+  isSupabaseReachable,
+} from "@/lib/supabase-server"
 import { parseVerifiedUserSessionToken, verifyAdminRequest } from "@/lib/security"
 
 export type AuthenticatedRole = "admin" | "delivery_agent" | "customer"
@@ -61,52 +66,62 @@ export async function getAuthenticatedSession(
     }
   }
 
-  // 2. Supabase SSR Auth (authoritative getUser check against Supabase Auth server)
+  // 2. Supabase SSR Auth (only attempt if a Supabase session cookie exists and Supabase is reachable)
   try {
-    const supabase = await createSupabaseServerClient()
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser()
+    const cookieList =
+      req && req instanceof NextRequest
+        ? req.cookies.getAll()
+        : (await cookies()).getAll()
+    const hasSupabaseCookie = cookieList.some(
+      (c) => c.name.startsWith("sb-") && Boolean(c.value)
+    )
 
-    if (!error && user) {
-      // Never read role from user_metadata (client-writable). Only trust app_metadata or DB profile.
-      let role: AuthenticatedRole = normalizeRole(user.app_metadata?.role)
-      let dbName: string | null =
-        (typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name) ||
-        (typeof user.user_metadata?.name === "string" && user.user_metadata.name) ||
-        null
-      let dbPhone: string | null = user.phone || null
+    if (hasSupabaseCookie && (await isSupabaseReachable()).reachable) {
+      const supabase = await createSupabaseServerClient()
+      const {
+        data: { user },
+        error,
+      } = await supabase.auth.getUser()
 
-      if (isSupabaseCloudConfigured()) {
-        try {
-          const admin = getSupabaseAdmin()
-          const { data: profile } = await admin
-            .from("users")
-            .select("role, name, phone")
-            .eq("id", user.id)
-            .maybeSingle()
+      if (!error && user) {
+        // Never read role from user_metadata (client-writable). Only trust app_metadata or DB profile.
+        let role: AuthenticatedRole = normalizeRole(user.app_metadata?.role)
+        let dbName: string | null =
+          (typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name) ||
+          (typeof user.user_metadata?.name === "string" && user.user_metadata.name) ||
+          null
+        let dbPhone: string | null = user.phone || null
 
-          if (profile) {
-            if (profile.role === "admin" || profile.role === "delivery_agent") {
-              role = profile.role
+        if (isSupabaseCloudConfigured() && (await isSupabaseReachable()).reachable) {
+          try {
+            const admin = getSupabaseAdmin()
+            const { data: profile } = await admin
+              .from("users")
+              .select("role, name, phone")
+              .eq("id", user.id)
+              .maybeSingle()
+
+            if (profile) {
+              if (profile.role === "admin" || profile.role === "delivery_agent") {
+                role = profile.role
+              }
+              if (profile.name) dbName = profile.name
+              if (profile.phone) dbPhone = profile.phone
             }
-            if (profile.name) dbName = profile.name
-            if (profile.phone) dbPhone = profile.phone
+          } catch {
+            // Graceful fallback if public.users row doesn't exist yet
           }
-        } catch {
-          // Graceful fallback if public.users row doesn't exist yet
         }
-      }
 
-      return {
-        authenticated: true,
-        userId: user.id,
-        email: user.email || null,
-        phone: dbPhone,
-        name: dbName,
-        role,
-        provider: "supabase",
+        return {
+          authenticated: true,
+          userId: user.id,
+          email: user.email || null,
+          phone: dbPhone,
+          name: dbName,
+          role,
+          provider: "supabase",
+        }
       }
     }
   } catch {
@@ -129,7 +144,7 @@ export async function getAuthenticatedSession(
       let name: string | null = "Go-RoBo Maker"
       let email: string | null = null
 
-      if (isSupabaseCloudConfigured()) {
+      if (isSupabaseCloudConfigured() && (await isSupabaseReachable()).reachable) {
         try {
           const admin = getSupabaseAdmin()
           const clean10 = verified.phone.replace(/\D/g, "").slice(-10)

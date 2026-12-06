@@ -22,6 +22,7 @@ import {
 } from "@/lib/validation"
 import { computeAuthoritativeOrderPricing } from "@/lib/order-pricing"
 import { isZohoCrmConfigured, syncOrderToZohoCrm } from "@/lib/zoho-crm"
+import { scheduleAfterResponse } from "@/lib/background-task"
 import { z } from "zod"
 
 const patchOrderWithIdSchema = adminUpdateOrderSchema.extend({
@@ -183,7 +184,7 @@ export async function POST(req: NextRequest) {
     const data = parsed.data
     const customerName = (data.customer_name || data.customerName || data.name || "").trim()
     const rawPhone = (data.phone || data.customer_phone || data.mobile || "").trim()
-    const cleanPhone = rawPhone.replace(/[\s\-()]/g, "").replace(/^\+?91(?=\d{10}$)/, "")
+    const cleanPhone = rawPhone.replace(/[\s\-()]/g, "").replace(/^(?:\+?91|0)(?=\d{10}$)/, "")
 
     if (!customerName || customerName.length < 2) {
       return jsonWithCors(
@@ -254,7 +255,9 @@ export async function POST(req: NextRequest) {
     })
 
     if (isZohoCrmConfigured()) {
-      await syncOrderToZohoCrm(order).catch(() => {})
+      scheduleAfterResponse("orders-zoho-create", async () => {
+        await syncOrderToZohoCrm(order)
+      })
     }
 
     return jsonWithCors(

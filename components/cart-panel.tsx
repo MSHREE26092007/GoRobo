@@ -57,7 +57,7 @@ export function CartPanel({ open, onOpenChange }: CartPanelProps) {
       setError("Please enter your name.")
       return
     }
-    const digits = phone.replace(/[\s\-()]/g, "").replace(/^\+?91(?=\d{10}$)/, "")
+    const digits = phone.replace(/[\s\-()]/g, "").replace(/^(?:\+?91|0)(?=\d{10}$)/, "")
     if (!/^[6-9]\d{9}$/.test(digits)) {
       setError("Enter a valid 10-digit mobile number.")
       return
@@ -71,6 +71,8 @@ export function CartPanel({ open, onOpenChange }: CartPanelProps) {
         phone: digits,
         items: lines.map((l) => ({ itemId: l.product.id, quantity: l.qty })),
         deliveryMode,
+        mapsUrl: deliveryAddress.mapsUrl ? deliveryAddress.mapsUrl.slice(0, 500) : undefined,
+        doorstepAddress: deliveryAddress.addressLine ? deliveryAddress.addressLine.slice(0, 500) : undefined,
         userId: user?.uid,
         userEmail: user?.email,
       })

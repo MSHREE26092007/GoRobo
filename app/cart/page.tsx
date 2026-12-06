@@ -239,7 +239,7 @@ export default function CartPage() {
       document.getElementById("customer-details-card")?.scrollIntoView({ behavior: "smooth", block: "center" })
       return
     }
-    const digits = phone.replace(/[\s\-()]/g, "").replace(/^\+?91(?=\d{10}$)/, "")
+    const digits = phone.replace(/[\s\-()]/g, "").replace(/^(?:\+?91|0)(?=\d{10}$)/, "")
     if (!/^[6-9]\d{9}$/.test(digits)) {
       setValidationError("Please enter a valid 10-digit Indian mobile number.")
       document.getElementById("cart-phone")?.focus()
@@ -251,7 +251,7 @@ export default function CartPage() {
   }
 
   const handleFinalConfirmation = async () => {
-    const digits = phone.replace(/[\s\-()]/g, "").replace(/^\+?91(?=\d{10}$)/, "")
+    const digits = phone.replace(/[\s\-()]/g, "").replace(/^(?:\+?91|0)(?=\d{10}$)/, "")
     setIsSubmitting(true)
     setSubmissionError("")
 
@@ -270,9 +270,10 @@ export default function CartPage() {
       }).catch(console.warn)
     }
 
+    const cleanMapsUrl = mapsUrl.trim() ? mapsUrl.trim().slice(0, 500) : undefined
     const fullLocation = doorstepAddress.trim()
-      ? `${doorstepAddress.trim()} ${mapsUrl.trim() ? `(${mapsUrl.trim()})` : ""}`.trim()
-      : mapsUrl.trim()
+      ? `${doorstepAddress.trim()} ${cleanMapsUrl ? `(${cleanMapsUrl})` : ""}`.trim()
+      : cleanMapsUrl || ""
 
     const whatsappUrl = buildCartInquiryUrl(lines, {
       deliveryMode,
@@ -293,10 +294,10 @@ export default function CartPage() {
           quantity: l.qty,
         })),
         deliveryMode,
-        mapsUrl: fullLocation || undefined,
+        mapsUrl: cleanMapsUrl,
         userId: user?.uid,
         userEmail: user?.email,
-        doorstepAddress: doorstepAddress.trim() || undefined,
+        doorstepAddress: doorstepAddress.trim() ? doorstepAddress.trim().slice(0, 500) : undefined,
       })
       if (order) {
         setCreatedOrder({

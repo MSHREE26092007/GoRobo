@@ -12,10 +12,37 @@ import {
 export { isSupabaseCloudConfigured }
 
 let cachedAdminClient: SupabaseClient | null = null
-let cachedReachability: { checkedAt: number; configured: boolean; reachable: boolean; reason?: string } | null = null
+let cachedReachability: {
+  url: string
+  checkedAt: number
+  configured: boolean
+  reachable: boolean
+  reason?: string
+} | null = null
 
-const SUPABASE_ADMIN_TIMEOUT_MS = 4000
+const SUPABASE_ADMIN_TIMEOUT_MS = 2000
+const SUPABASE_HEALTH_TIMEOUT_MS = 1500
 const SUPABASE_REACHABILITY_TTL_MS = 20_000
+const SUPABASE_UNREACHABLE_COOLDOWN_MS = 60_000
+
+/**
+ * Records an unreachable Supabase failure into the shared module cache so
+ * subsequent queries in the same serverless invocation fail fast in 0ms.
+ */
+export function markSupabaseUnavailable(reason = "Supabase endpoint unreachable"): void {
+  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "")
+  cachedReachability = {
+    url,
+    checkedAt: Date.now(),
+    configured: isSupabaseCloudConfigured(),
+    reachable: false,
+    reason,
+  }
+}
+
+export function invalidateSupabaseReachabilityCache(): void {
+  cachedReachability = null
+}
 
 async function fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const timeoutSignal = AbortSignal.timeout(SUPABASE_ADMIN_TIMEOUT_MS)
@@ -23,12 +50,22 @@ async function fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit): P
     init?.signal && typeof AbortSignal.any === "function"
       ? AbortSignal.any([init.signal, timeoutSignal])
       : init?.signal || timeoutSignal
-  return fetch(input, { ...init, signal })
+  try {
+    const res = await fetch(input, { ...init, signal })
+    if (res.status >= 500) {
+      markSupabaseUnavailable(`Supabase returned HTTP ${res.status}.`)
+    }
+    return res
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Supabase endpoint unreachable"
+    markSupabaseUnavailable(`Supabase is unreachable (${msg}).`)
+    throw err
+  }
 }
 
 /**
  * Checks whether the configured Supabase Cloud instance is reachable in DNS/TLS.
- * Caches result briefly to prevent repeated timeouts during sign-in or catalog loads.
+ * Caches result briefly to prevent repeated timeouts during sign-in, catalog, or checkout.
  */
 export async function isSupabaseReachable(force = false): Promise<{
   configured: boolean
@@ -44,16 +81,21 @@ export async function isSupabaseReachable(force = false): Promise<{
     }
   }
 
+  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "")
   const now = Date.now()
-  if (!force && cachedReachability && now - cachedReachability.checkedAt < SUPABASE_REACHABILITY_TTL_MS) {
-    return {
-      configured: cachedReachability.configured,
-      reachable: cachedReachability.reachable,
-      reason: cachedReachability.reason,
+  if (!force && cachedReachability && cachedReachability.url === url) {
+    const ttl = cachedReachability.reachable
+      ? SUPABASE_REACHABILITY_TTL_MS
+      : SUPABASE_UNREACHABLE_COOLDOWN_MS
+    if (now - cachedReachability.checkedAt < ttl) {
+      return {
+        configured: cachedReachability.configured,
+        reachable: cachedReachability.reachable,
+        reason: cachedReachability.reason,
+      }
     }
   }
 
-  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "")
   const anonKey =
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
@@ -63,12 +105,12 @@ export async function isSupabaseReachable(force = false): Promise<{
     const res = await fetch(`${url}/auth/v1/health`, {
       method: "GET",
       headers: anonKey ? { apikey: anonKey } : undefined,
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(SUPABASE_HEALTH_TIMEOUT_MS),
       cache: "no-store",
     })
     const reachable = res.status < 500
     const reason = reachable ? undefined : `Supabase returned HTTP ${res.status}.`
-    cachedReachability = { checkedAt: now, configured: true, reachable, reason }
+    cachedReachability = { url, checkedAt: now, configured: true, reachable, reason }
     return { configured: true, reachable, reason }
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Supabase endpoint unreachable"
@@ -77,7 +119,7 @@ export async function isSupabaseReachable(force = false): Promise<{
       reachable: false,
       reason: `Supabase Auth is unreachable (${msg}).`,
     }
-    cachedReachability = { checkedAt: now, ...result }
+    cachedReachability = { url, checkedAt: now, ...result }
     return result
   }
 }
