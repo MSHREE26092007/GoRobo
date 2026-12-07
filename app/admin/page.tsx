@@ -1,5 +1,5 @@
 import { cookies } from "next/headers"
-import { notFound } from "next/navigation"
+import { redirect } from "next/navigation"
 import { AdminClientDashboard } from "./AdminClientDashboard"
 import { verifyAdminToken } from "@/lib/security"
 import { getAuthenticatedSession } from "@/lib/auth-server"
@@ -14,9 +14,9 @@ export default async function AdminPage() {
   const supabaseSession = isCookieAuthed ? null : await getAuthenticatedSession()
   const isSupabaseAdmin = Boolean(supabaseSession?.authenticated && supabaseSession.role === "admin")
 
-  // Strict Cloaking: Never trust URL query secrets (?key=...) and never leak /admin HTML publicly.
+  // Never trust URL query secrets (?key=...) and never leak /admin HTML publicly.
   if (!isCookieAuthed && !isSupabaseAdmin) {
-    notFound()
+    redirect("/admin/login")
   }
 
   return <AdminClientDashboard initialAuthed={true} />

@@ -1,11 +1,9 @@
 "use client"
 
 import React, { useState } from "react"
-import { useRouter } from "next/navigation"
 import { ShieldCheck, Lock, Loader2, AlertCircle } from "lucide-react"
 
 export default function AdminLoginPage() {
-  const router = useRouter()
   const [password, setPassword] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -23,8 +21,7 @@ export default function AdminLoginPage() {
       })
       const data = await res.json().catch(() => ({}))
       if (res.ok && data.success) {
-        router.push("/admin")
-        router.refresh()
+        window.location.assign("/admin")
         return
       }
       setError(data.error || "Invalid operator credentials")
