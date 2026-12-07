@@ -1,0 +1,964 @@
+"use client"
+
+import { useCallback, useEffect, useId, useMemo, useState } from "react"
+import {
+  CheckCircle2,
+  Edit3,
+  ExternalLink,
+  Eye,
+  FileText,
+  IndianRupee,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Package,
+  Phone,
+  Plus,
+  Receipt,
+  RefreshCw,
+  Search,
+  Sparkles,
+  Trash2,
+  Truck,
+  UserPlus,
+  Users,
+  X,
+  Zap,
+} from "lucide-react"
+import type { CustomerRecord } from "@/lib/customers-local"
+import { STATUS_LABELS, type Order } from "@/lib/orders-local"
+import { formatINR } from "@/lib/products"
+
+interface AdminCustomersTabProps {
+  orders?: Order[]
+  onOpenInvoiceModal?: (order: Order) => void
+  onSelectOrder?: (order: Order) => void
+}
+
+type FilterSegment = "all" | "custom" | "repeat" | "buzz"
+
+function formatShortDate(iso?: string | null): string {
+  if (!iso) return "—"
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return String(iso)
+  return d.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  })
+}
+
+function CustomerFormModal({
+  initialCustomer,
+  onClose,
+  onSaved,
+}: {
+  initialCustomer?: CustomerRecord | null
+  onClose: () => void
+  onSaved: (saved: CustomerRecord) => void
+}) {
+  const isEditing = Boolean(initialCustomer)
+  const [name, setName] = useState(initialCustomer?.name || "")
+  const [customName, setCustomName] = useState(initialCustomer?.custom_name || "")
+  const [phone, setPhone] = useState(initialCustomer?.phone || "")
+  const [email, setEmail] = useState(initialCustomer?.email || "")
+  const [mapsUrl, setMapsUrl] = useState(initialCustomer?.maps_url || "")
+  const [address, setAddress] = useState(initialCustomer?.doorstep_address || "")
+  const [notes, setNotes] = useState(initialCustomer?.notes || "")
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const nameId = useId()
+  const customId = useId()
+  const phoneId = useId()
+  const emailId = useId()
+  const mapsId = useId()
+  const addressId = useId()
+  const notesId = useId()
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    if (!name.trim() || !phone.trim()) {
+      setError("Customer name and mobile number are required.")
+      return
+    }
+    setSaving(true)
+    try {
+      const res = await fetch("/api/admin/customers", {
+        method: isEditing ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          ...(isEditing && initialCustomer ? { id: initialCustomer.id } : {}),
+          name: name.trim(),
+          custom_name: customName.trim() || name.trim(),
+          phone: phone.trim(),
+          email: email.trim() || null,
+          maps_url: mapsUrl.trim() || null,
+          doorstep_address: address.trim() || null,
+          notes: notes.trim() || null,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success || !data.customer) {
+        setError(data.error || "Failed to save customer record.")
+        return
+      }
+      onSaved(data.customer as CustomerRecord)
+    } catch {
+      setError("Network error while saving customer.")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg rounded-2xl border border-white/10 bg-[oklch(0.14_0.025_155)] p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-bold text-white" style={{ fontFamily: "DM Sans, sans-serif" }}>
+              {isEditing ? "Edit Customer Profile" : "Add Custom Customer"}
+            </h3>
+            <p className="text-xs text-white/50">
+              Automatically links matching orders by phone or email in Neon Postgres.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close customer form"
+            className="rounded-lg p-1.5 text-white/40 hover:bg-white/8 hover:text-white transition"
+          >
+            <X className="size-5" />
+          </button>
+        </div>
+
+        {error && (
+          <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-3.5 text-sm">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor={nameId} className="mb-1 block text-xs font-medium text-white/60">
+                Customer Name *
+              </label>
+              <input
+                id={nameId}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Harshan (Harshan B)"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-[oklch(0.58_0.16_155)]"
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor={customId} className="mb-1 block text-xs font-medium text-white/60">
+                Custom Display Tag / Alias
+              </label>
+              <input
+                id={customId}
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+                placeholder="Harshan"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-[oklch(0.58_0.16_155)]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor={phoneId} className="mb-1 block text-xs font-medium text-white/60">
+                Mobile Phone *
+              </label>
+              <input
+                id={phoneId}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="8248231897"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 font-mono text-sm text-white outline-none focus:border-[oklch(0.58_0.16_155)]"
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor={emailId} className="mb-1 block text-xs font-medium text-white/60">
+                Email (Optional)
+              </label>
+              <input
+                id={emailId}
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="customer@example.com"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-[oklch(0.58_0.16_155)]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor={mapsId} className="mb-1 block text-xs font-medium text-white/60">
+              Google Maps Link (Optional)
+            </label>
+            <input
+              id={mapsId}
+              value={mapsUrl}
+              onChange={(e) => setMapsUrl(e.target.value)}
+              placeholder="https://maps.app.goo.gl/..."
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white outline-none focus:border-[oklch(0.58_0.16_155)]"
+            />
+          </div>
+
+          <div>
+            <label htmlFor={addressId} className="mb-1 block text-xs font-medium text-white/60">
+              Delivery Address / Landmark
+            </label>
+            <input
+              id={addressId}
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Doorstep address, hostel, or lab name"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-[oklch(0.58_0.16_155)]"
+            />
+          </div>
+
+          <div>
+            <label htmlFor={notesId} className="mb-1 block text-xs font-medium text-white/60">
+              Notes / Order Summary Mention
+            </label>
+            <textarea
+              id={notesId}
+              rows={3}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Summary notes about this customer or custom orders..."
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white outline-none focus:border-[oklch(0.58_0.16_155)]"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-white/70 hover:bg-white/10 transition"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[oklch(0.58_0.16_155)] px-4 py-2 text-xs font-semibold text-white hover:bg-[oklch(0.62_0.17_155)] disabled:opacity-50 transition cursor-pointer"
+            >
+              <CheckCircle2 className="size-3.5" />
+              {saving ? "Saving..." : isEditing ? "Update Customer" : "Save Customer"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+function CustomerOrdersModal({
+  customer,
+  onClose,
+  onEditCustomer,
+  onOpenInvoiceModal,
+  onSelectOrder,
+}: {
+  customer: CustomerRecord
+  onClose: () => void
+  onEditCustomer: () => void
+  onOpenInvoiceModal?: (order: Order) => void
+  onSelectOrder?: (order: Order) => void
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[oklch(0.14_0.025_155)] p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-xl font-bold text-white" style={{ fontFamily: "DM Sans, sans-serif" }}>
+                {customer.name}
+              </h3>
+              {customer.custom_name && (
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                  Custom: {customer.custom_name}
+                </span>
+              )}
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-white/60">
+              <span className="inline-flex items-center gap-1 font-mono">
+                <Phone className="size-3 text-emerald-400" />
+                +91 {customer.phone}
+              </span>
+              {customer.email && (
+                <span className="inline-flex items-center gap-1">
+                  <Mail className="size-3 text-cyan-400" />
+                  {customer.email}
+                </span>
+              )}
+              {customer.maps_url && (
+                <a
+                  href={customer.maps_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[oklch(0.72_0.16_155)] hover:underline"
+                >
+                  <MapPin className="size-3" />
+                  Open Map Location
+                  <ExternalLink className="size-3" />
+                </a>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onEditCustomer}
+              className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-white/80 hover:bg-white/10 transition cursor-pointer"
+            >
+              <Edit3 className="size-3.5" />
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close customer order drawer"
+              className="rounded-lg p-1.5 text-white/40 hover:bg-white/8 hover:text-white transition"
+            >
+              <X className="size-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Metrics Summary */}
+        <div className="mb-4 grid grid-cols-3 gap-3">
+          <div className="rounded-xl border border-white/8 bg-white/4 p-3">
+            <span className="text-[11px] text-white/50 block">Total Orders</span>
+            <span className="font-mono text-lg font-bold text-white">{customer.order_count}</span>
+          </div>
+          <div className="rounded-xl border border-white/8 bg-white/4 p-3">
+            <span className="text-[11px] text-white/50 block">Total Spend</span>
+            <span className="font-mono text-lg font-bold text-emerald-400">
+              {formatINR(customer.total_spent)}
+            </span>
+          </div>
+          <div className="rounded-xl border border-white/8 bg-white/4 p-3">
+            <span className="text-[11px] text-white/50 block">Last Order</span>
+            <span className="font-mono text-sm font-semibold text-white">
+              {formatShortDate(customer.last_order_at)}
+            </span>
+          </div>
+        </div>
+
+        {customer.notes && (
+          <div className="mb-4 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200/90 leading-relaxed">
+            <strong className="text-amber-300">Customer Note:</strong> {customer.notes}
+          </div>
+        )}
+
+        {/* Order History */}
+        <div className="space-y-3">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-white/50">
+            Mentioned &amp; Recorded Orders ({customer.orders.length})
+          </h4>
+          {customer.orders.length === 0 ? (
+            <div className="rounded-xl border border-white/8 bg-white/3 p-6 text-center text-xs text-white/40">
+              No orders linked yet for this customer.
+            </div>
+          ) : (
+            customer.orders.map((order, idx) => (
+              <div
+                key={order.id}
+                className="rounded-xl border border-white/10 bg-white/4 p-4 transition hover:border-white/20"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/8 pb-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[11px] font-bold text-white">
+                      Order #{customer.orders.length - idx}
+                    </span>
+                    <span className="text-xs font-medium text-white/80">
+                      {formatShortDate(order.created_at)}
+                    </span>
+                    {order.delivery_mode === "buzz" ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
+                        <Zap className="size-3" />
+                        Buzz Delivery
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/6 px-2 py-0.5 text-[11px] text-white/70">
+                        <Truck className="size-3" />
+                        Normal Delivery
+                      </span>
+                    )}
+                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                      {STATUS_LABELS[order.status] || order.status}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-base font-bold text-emerald-400">
+                      {formatINR(order.subtotal)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-3 space-y-1.5">
+                  {(order.items || []).map((item, i) => {
+                    const qty = Number(item.quantity || 1)
+                    const unit = Number(item.price || 0)
+                    return (
+                      <div key={i} className="flex items-center justify-between gap-3 text-xs">
+                        <span className="text-white/80">
+                          {item.name || `Catalog SKU #${item.itemId}`}{" "}
+                          <span className="font-mono text-white/45">× {qty}</span>
+                        </span>
+                        <span className="shrink-0 font-mono text-white/75">
+                          {unit > 0 ? formatINR(unit * qty) : "—"}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/8 pt-2.5 text-[11px] text-white/45">
+                  <span className="font-mono">
+                    Tracking: {order.tracking_number || order.id.slice(0, 8)}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {onSelectOrder && (
+                      <button
+                        type="button"
+                        onClick={() => onSelectOrder(order)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-white/80 hover:bg-white/10 transition cursor-pointer"
+                      >
+                        <Eye className="size-3" />
+                        Inspect
+                      </button>
+                    )}
+                    {onOpenInvoiceModal && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenInvoiceModal(order)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-[11px] text-cyan-300 hover:bg-cyan-500/20 transition cursor-pointer"
+                      >
+                        <Receipt className="size-3" />
+                        Invoice
+                      </button>
+                    )}
+                    <a
+                      href={`/api/pdf?orderId=${encodeURIComponent(order.id)}&status=${encodeURIComponent(order.status)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] text-emerald-300 hover:bg-emerald-500/20 transition"
+                    >
+                      <FileText className="size-3" />
+                      PDF
+                    </a>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Admin Customer List Tab displaying synced & custom customers with linked orders. */
+export function AdminCustomersTab({
+  onOpenInvoiceModal,
+  onSelectOrder,
+}: AdminCustomersTabProps) {
+  const [customers, setCustomers] = useState<CustomerRecord[]>([])
+  const [loading, setLoading] = useState(true)
+  const [syncing, setSyncing] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [search, setSearch] = useState("")
+  const [segment, setSegment] = useState<FilterSegment>("all")
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerRecord | null>(null)
+  const [formCustomer, setFormCustomer] = useState<CustomerRecord | null | undefined>(undefined)
+
+  const searchId = useId()
+
+  const loadCustomers = useCallback(async () => {
+    setLoading(true)
+    try {
+      const res = await fetch("/api/admin/customers", {
+        credentials: "include",
+        cache: "no-store",
+      })
+      const data = await res.json()
+      if (res.ok && Array.isArray(data.customers)) {
+        setCustomers(data.customers as CustomerRecord[])
+      }
+    } catch (err) {
+      console.error("[AdminCustomersTab] Load failed:", err)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadCustomers()
+  }, [loadCustomers])
+
+  async function handleSyncArchive() {
+    setSyncing(true)
+    setNotice(null)
+    try {
+      const res = await fetch("/api/admin/customers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ action: "sync-historical" }),
+      })
+      const data = await res.json()
+      if (res.ok && Array.isArray(data.customers)) {
+        setCustomers(data.customers as CustomerRecord[])
+        setNotice(`Synced ${data.syncedCount ?? 0} archive customer record(s) with Neon Postgres.`)
+      }
+    } catch {
+      setNotice("Could not sync historical customer archive.")
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  async function handleDeleteCustomer(customer: CustomerRecord) {
+    if (!window.confirm(`Remove "${customer.name}" from custom customer directory? Underlying orders are kept.`)) {
+      return
+    }
+    try {
+      const res = await fetch(`/api/admin/customers?id=${encodeURIComponent(customer.id)}`, {
+        method: "DELETE",
+        credentials: "include",
+      })
+      if (res.ok) {
+        await loadCustomers()
+      }
+    } catch (err) {
+      console.error("Failed to remove customer:", err)
+    }
+  }
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return customers.filter((c) => {
+      if (segment === "custom" && !c.custom_name && c.source !== "custom") return false
+      if (segment === "repeat" && c.order_count < 2) return false
+      if (segment === "buzz" && c.buzz_order_count === 0) return false
+      if (!q) return true
+
+      const inProfile =
+        c.name.toLowerCase().includes(q) ||
+        (c.custom_name || "").toLowerCase().includes(q) ||
+        c.phone.toLowerCase().includes(q) ||
+        (c.email || "").toLowerCase().includes(q) ||
+        (c.notes || "").toLowerCase().includes(q)
+      if (inProfile) return true
+
+      return c.orders.some(
+        (o) =>
+          (o.tracking_number || "").toLowerCase().includes(q) ||
+          o.items.some((it) => (it.name || it.itemId || "").toLowerCase().includes(q))
+      )
+    })
+  }, [customers, search, segment])
+
+  const stats = useMemo(() => {
+    const totalRevenue = customers.reduce((sum, c) => sum + Number(c.total_spent || 0), 0)
+    const repeatCount = customers.filter((c) => c.order_count >= 2).length
+    const customCount = customers.filter((c) => Boolean(c.custom_name) || c.source === "custom").length
+    const totalOrdersCount = customers.reduce((sum, c) => sum + c.order_count, 0)
+    return { totalRevenue, repeatCount, customCount, totalOrdersCount }
+  }, [customers])
+
+  return (
+    <div className="space-y-6">
+      {/* Header + Actions */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/4 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2">
+            <Users className="size-5 text-emerald-400" />
+            <h2 className="text-lg font-bold text-white" style={{ fontFamily: "DM Sans, sans-serif" }}>
+              Customer Directory &amp; Order Ledger
+            </h2>
+          </div>
+          <p className="mt-1 text-xs text-white/55">
+            Custom profiles, Neon live orders, and synced historical customer records in one searchable view.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleSyncArchive()}
+            disabled={syncing}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-3 py-2 text-xs font-medium text-white/80 hover:bg-white/10 disabled:opacity-50 transition cursor-pointer"
+          >
+            <RefreshCw className={`size-3.5 ${syncing ? "animate-spin" : ""}`} />
+            <span>{syncing ? "Syncing..." : "Sync Archive"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setFormCustomer(null)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[oklch(0.58_0.16_155)] px-3.5 py-2 text-xs font-semibold text-white shadow-md hover:bg-[oklch(0.62_0.17_155)] transition cursor-pointer"
+          >
+            <UserPlus className="size-3.5" />
+            <span>Add Custom Customer</span>
+          </button>
+        </div>
+      </div>
+
+      {notice && (
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-300">
+          <span>{notice}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="text-emerald-200/70 hover:text-white"
+          >
+            <X className="size-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* KPI Row */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-2xl border border-white/10 bg-white/4 p-4">
+          <div className="flex items-center justify-between text-xs text-white/50">
+            <span>Total Customers</span>
+            <Users className="size-4 text-emerald-400" />
+          </div>
+          <p className="mt-1.5 font-mono text-2xl font-bold text-white">{customers.length}</p>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-white/4 p-4">
+          <div className="flex items-center justify-between text-xs text-white/50">
+            <span>Custom / Featured</span>
+            <Sparkles className="size-4 text-amber-400" />
+          </div>
+          <p className="mt-1.5 font-mono text-2xl font-bold text-amber-300">{stats.customCount}</p>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-white/4 p-4">
+          <div className="flex items-center justify-between text-xs text-white/50">
+            <span>Repeat Customers</span>
+            <Package className="size-4 text-cyan-400" />
+          </div>
+          <p className="mt-1.5 font-mono text-2xl font-bold text-cyan-300">{stats.repeatCount}</p>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-white/4 p-4">
+          <div className="flex items-center justify-between text-xs text-white/50">
+            <span>Customer Order Value</span>
+            <IndianRupee className="size-4 text-emerald-400" />
+          </div>
+          <p className="mt-1.5 font-mono text-2xl font-bold text-emerald-400">
+            {formatINR(stats.totalRevenue)}
+          </p>
+          <p className="text-[11px] text-white/40">{stats.totalOrdersCount} linked orders</p>
+        </div>
+      </div>
+
+      {/* Search & Filter Pills */}
+      <div className="flex flex-col gap-3 md:flex-row md:items-center">
+        <div className="relative flex-1">
+          <label htmlFor={searchId} className="sr-only">
+            Search customers
+          </label>
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/30" />
+          <input
+            id={searchId}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by customer name (e.g. Harshan), phone, product ordered, or tracking code..."
+            className="w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pl-9 pr-4 text-sm text-white placeholder-white/30 outline-none focus:border-[oklch(0.58_0.16_155)]/50 transition"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: "all", label: `All (${customers.length})` },
+              { id: "custom", label: `Custom (${stats.customCount})` },
+              { id: "repeat", label: `Repeat (${stats.repeatCount})` },
+              { id: "buzz", label: "⚡ Buzz Users" },
+            ] as const
+          ).map((pill) => (
+            <button
+              key={pill.id}
+              type="button"
+              onClick={() => setSegment(pill.id)}
+              className={`rounded-xl px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                segment === pill.id
+                  ? "bg-[oklch(0.58_0.16_155)] text-white shadow-sm"
+                  : "border border-white/10 bg-white/5 text-white/60 hover:bg-white/10"
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Directory Table */}
+      {loading ? (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-white/8 bg-white/2 py-16 text-white/40">
+          <RefreshCw className="mb-3 size-7 animate-spin" />
+          <p className="text-sm">Loading customers from Neon Postgres...</p>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-2xl border border-white/8 bg-white/3 py-14 text-center text-white/50">
+          <Users className="mx-auto mb-2 size-8 opacity-40" />
+          <p className="text-sm">No customers match your filter.</p>
+          <button
+            type="button"
+            onClick={() => setFormCustomer(null)}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[oklch(0.58_0.16_155)] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
+          >
+            <Plus className="size-3.5" />
+            Add Custom Customer
+          </button>
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/2">
+          <div className="hidden lg:block overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-white/8 bg-white/4 text-xs uppercase tracking-wider text-white/40">
+                <tr>
+                  <th className="px-4 py-3.5 font-medium">Customer</th>
+                  <th className="px-4 py-3.5 font-medium">Contact</th>
+                  <th className="px-4 py-3.5 font-medium">Orders Summary</th>
+                  <th className="px-4 py-3.5 font-medium">Total Spend</th>
+                  <th className="px-4 py-3.5 font-medium">Last Order</th>
+                  <th className="px-4 py-3.5 text-right font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {filtered.map((customer) => (
+                  <tr key={customer.id} className="hover:bg-white/4 transition">
+                    <td className="px-4 py-3.5 align-top">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-white">{customer.name}</span>
+                        {customer.custom_name && (
+                          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                            {customer.custom_name}
+                          </span>
+                        )}
+                      </div>
+                      {customer.notes && (
+                        <p className="mt-1 max-w-xs truncate text-xs text-white/45" title={customer.notes}>
+                          {customer.notes}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 align-top font-mono text-xs text-white/75">
+                      <div>+91 {customer.phone}</div>
+                      {customer.email && (
+                        <div className="mt-0.5 font-sans text-[11px] text-white/45">{customer.email}</div>
+                      )}
+                      {customer.maps_url && (
+                        <a
+                          href={customer.maps_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-flex items-center gap-1 font-sans text-[11px] text-[oklch(0.72_0.16_155)] hover:underline"
+                        >
+                          <MapPin className="size-3" />
+                          Map
+                        </a>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 align-top">
+                      <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                        <span className="rounded-full border border-white/15 bg-white/8 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
+                          {customer.order_count} order{customer.order_count !== 1 ? "s" : ""}
+                        </span>
+                        {customer.buzz_order_count > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                            <Zap className="size-2.5" />
+                            Buzz × {customer.buzz_order_count}
+                          </span>
+                        )}
+                      </div>
+                      <div className="space-y-1 text-xs text-white/65">
+                        {customer.orders.slice(0, 2).map((o) => (
+                          <div key={o.id} className="flex items-center gap-2">
+                            <span className="font-mono text-white/45">{formatShortDate(o.created_at)}</span>
+                            <span>·</span>
+                            <span className="font-mono font-semibold text-emerald-300">
+                              {formatINR(o.subtotal)}
+                            </span>
+                            <span className="text-[11px] text-white/45">
+                              ({o.delivery_mode === "buzz" ? "Buzz" : "Normal"})
+                            </span>
+                          </div>
+                        ))}
+                        {customer.orders.length > 2 && (
+                          <span className="text-[11px] text-white/40">
+                            +{customer.orders.length - 2} earlier order(s)
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 align-top font-mono text-sm font-bold text-emerald-400">
+                      {formatINR(customer.total_spent)}
+                    </td>
+                    <td className="px-4 py-3.5 align-top font-mono text-xs text-white/60">
+                      {formatShortDate(customer.last_order_at)}
+                    </td>
+                    <td className="px-4 py-3.5 align-top text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <a
+                          href={`https://wa.me/91${customer.phone}?text=${encodeURIComponent(
+                            `Hi ${customer.custom_name || customer.name}, thanks for shopping with Go RoBo Chennai!`
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Message on WhatsApp"
+                          aria-label={`Message ${customer.name} on WhatsApp`}
+                          className="rounded-lg p-1.5 text-white/40 hover:bg-emerald-500/20 hover:text-emerald-400 transition"
+                        >
+                          <MessageCircle className="size-4" />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCustomer(customer)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-white/80 hover:bg-white/12 transition cursor-pointer"
+                        >
+                          <Eye className="size-3.5" />
+                          Orders
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFormCustomer(customer)}
+                          title="Edit customer profile"
+                          aria-label={`Edit ${customer.name}`}
+                          className="rounded-lg p-1.5 text-white/40 hover:bg-white/10 hover:text-white transition cursor-pointer"
+                        >
+                          <Edit3 className="size-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteCustomer(customer)}
+                          title="Delete customer profile"
+                          aria-label={`Delete ${customer.name}`}
+                          className="rounded-lg p-1.5 text-white/40 hover:bg-red-500/20 hover:text-red-400 transition cursor-pointer"
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Cards */}
+          <div className="divide-y divide-white/8 lg:hidden">
+            {filtered.map((customer) => (
+              <div key={customer.id} className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-semibold text-white">{customer.name}</span>
+                      {customer.custom_name && (
+                        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                          {customer.custom_name}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 font-mono text-xs text-white/55">+91 {customer.phone}</p>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-mono text-sm font-bold text-emerald-400">
+                      {formatINR(customer.total_spent)}
+                    </span>
+                    <span className="block text-[11px] text-white/45">
+                      {customer.order_count} order{customer.order_count !== 1 ? "s" : ""}
+                    </span>
+                  </div>
+                </div>
+
+                {customer.orders.slice(0, 2).map((o) => (
+                  <div
+                    key={o.id}
+                    className="flex items-center justify-between rounded-lg bg-white/4 px-3 py-1.5 text-xs text-white/75"
+                  >
+                    <span>
+                      {formatShortDate(o.created_at)} ·{" "}
+                      {o.delivery_mode === "buzz" ? "⚡ Buzz" : "Normal"}
+                    </span>
+                    <span className="font-mono font-semibold text-emerald-300">
+                      {formatINR(o.subtotal)}
+                    </span>
+                  </div>
+                ))}
+
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCustomer(customer)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+                  >
+                    <Eye className="size-3.5" />
+                    View Orders
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormCustomer(customer)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-white/75 cursor-pointer"
+                  >
+                    <Edit3 className="size-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {selectedCustomer && (
+        <CustomerOrdersModal
+          customer={selectedCustomer}
+          onClose={() => setSelectedCustomer(null)}
+          onEditCustomer={() => {
+            const target = selectedCustomer
+            setSelectedCustomer(null)
+            setFormCustomer(target)
+          }}
+          onOpenInvoiceModal={onOpenInvoiceModal}
+          onSelectOrder={onSelectOrder}
+        />
+      )}
+
+      {formCustomer !== undefined && (
+        <CustomerFormModal
+          initialCustomer={formCustomer}
+          onClose={() => setFormCustomer(undefined)}
+          onSaved={() => {
+            setFormCustomer(undefined)
+            void loadCustomers()
+          }}
+        />
+      )}
+    </div>
+  )
+}

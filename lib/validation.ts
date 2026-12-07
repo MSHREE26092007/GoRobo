@@ -292,6 +292,28 @@ export const reverseGeocodeSchema = z.object({
   lng: z.coerce.number().finite().min(-180).max(180),
 })
 
+// Admin Customer List schemas
+export const adminCustomerCreateSchema = z.object({
+  name: trimmedString(1, 120),
+  custom_name: optionalTrimmedString(120),
+  phone: trimmedString(1, 20),
+  email: z.union([emailSchema, z.literal(""), z.null()]).optional(),
+  maps_url: optionalTrimmedString(500),
+  doorstep_address: optionalTrimmedString(500),
+  notes: optionalTrimmedString(1500),
+})
+
+export const adminCustomerPatchSchema = z.object({
+  id: trimmedString(1, 120),
+  name: optionalTrimmedString(120),
+  custom_name: optionalTrimmedString(120),
+  phone: optionalTrimmedString(20),
+  email: z.union([emailSchema, z.literal(""), z.null()]).optional(),
+  maps_url: optionalTrimmedString(500),
+  doorstep_address: optionalTrimmedString(500),
+  notes: optionalTrimmedString(1500),
+})
+
 /**
  * Formats Zod validation issues into a concise client-safe error string.
  */

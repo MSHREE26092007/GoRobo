@@ -1,5 +1,8 @@
 "use client"
 
+import { Users as CustomersIcon } from "lucide-react"
+import { AdminCustomersTab } from "./AdminCustomersTab"
+
 import { useEffect, useState, useCallback, useMemo } from "react"
 import {
   type Order,
@@ -925,7 +928,7 @@ export function AdminClientDashboard({
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null)
   const [showSqlModal, setShowSqlModal] = useState(false)
   const [dbStatus, setDbStatus] = useState<{ connected: boolean; tableExists: boolean; error?: string } | null>(null)
-  const [activeSection, setActiveSection] = useState<"live" | "past" | "components" | "invoices" | "zoho">("live")
+  const [activeSection, setActiveSection] = useState<"live" | "past" | "components" | "customers" | "invoices" | "zoho">("live")
 
   const handleQuickStatusUpdate = async (order: Order, newStatus: OrderStatus) => {
     try {
@@ -1348,6 +1351,19 @@ export function AdminClientDashboard({
 
             <button
               type="button"
+              onClick={() => setActiveSection("customers")}
+              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                activeSection === "customers"
+                  ? "bg-teal-500 text-black shadow-lg shadow-teal-500/25"
+                  : "text-white/60 hover:text-white hover:bg-white/6"
+              }`}
+            >
+              <CustomersIcon className="size-3.5" />
+              <span>👥 Customer List</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveSection("zoho")}
               className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
                 activeSection === "zoho"
@@ -1376,6 +1392,11 @@ export function AdminClientDashboard({
                 <Layers className="size-3.5 text-cyan-400" />
                 <span>Full Catalog Sync Active · <strong>6,569 Items in Supabase</strong></span>
               </div>
+            ) : activeSection === "customers" ? (
+              <div className="flex items-center gap-2 text-xs text-teal-300 bg-teal-500/10 border border-teal-500/20 px-3 py-1.5 rounded-xl">
+                <CustomersIcon className="size-3.5 text-teal-400" />
+                <span>Customer List · Custom Profiles &amp; Order Ledger</span>
+              </div>
             ) : activeSection === "invoices" ? (
               <div className="flex items-center gap-2 text-xs text-violet-300 bg-violet-500/10 border border-violet-500/20 px-3 py-1.5 rounded-xl">
                 <Receipt className="size-3.5 text-violet-400" />
@@ -1393,6 +1414,12 @@ export function AdminClientDashboard({
         {/* ── SECTION CONTENT SWITCHER ── */}
         {activeSection === "components" ? (
           <AdminComponentsTab />
+        ) : activeSection === "customers" ? (
+          <AdminCustomersTab
+            orders={orders}
+            onOpenInvoiceModal={(inv) => setPreviewInvoiceOrder(inv)}
+            onSelectOrder={(ord) => setViewOrder(ord)}
+          />
         ) : activeSection === "zoho" ? (
           <AdminZohoCrmTab />
         ) : activeSection === "invoices" ? (

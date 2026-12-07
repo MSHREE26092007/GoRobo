@@ -52,7 +52,7 @@ export function isPostgresConfigured(): boolean {
  * Executes a parameterized query against Neon's serverless HTTP SQL endpoint.
  * Requires no additional npm dependency, keeping pnpm lockfile parity intact.
  */
-async function queryNeon<T = Record<string, unknown>>(
+export async function queryNeon<T = Record<string, unknown>>(
   query: string,
   params: unknown[] = []
 ): Promise<T[]> {
