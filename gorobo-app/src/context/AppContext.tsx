@@ -189,7 +189,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const orderPayload = {
         name: "GoRoBo Mobile App User",
         phone: "+91 98401 22334",
-        deliveryMode: "doorstep",
+        deliveryMode: "buzz" as const,
         doorstepAddress: `${selectedAddress.addressLine}, ${selectedAddress.area}, ${selectedAddress.city} - ${selectedAddress.pincode}`,
         notes: "10-Minute Instant Dark Store Dispatch",
         items: cart.map((c) => ({

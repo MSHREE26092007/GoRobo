@@ -67,7 +67,7 @@ export type PlacedOrder = {
 }
 
 let clientCatalogCache: { items: Product[]; cachedAt: number } | null = null
-const CLIENT_CACHE_TTL = 15 * 60 * 1000 // 15 minutes instant cache
+const CLIENT_CACHE_TTL = 30 * 1000 // 30 seconds browser cache so Admin price edits show up quickly
 
 /**
  * Fetches the live GoRoBo catalog from the GoRoBo API with instant browser-level caching.

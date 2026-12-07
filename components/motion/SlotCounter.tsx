@@ -15,6 +15,7 @@ export function SlotCounter({
   suffix = "",
   className = "",
 }: SlotCounterProps) {
+  const [mounted, setMounted] = useState(false)
   const [isComplete, setIsComplete] = useState(false)
 
   // Spring from 0 to value on mount
@@ -30,6 +31,7 @@ export function SlotCounter({
   })
 
   useEffect(() => {
+    setMounted(true)
     springValue.set(value)
 
     const unsubscribe = springValue.on("change", (latest) => {
@@ -46,11 +48,15 @@ export function SlotCounter({
       className={`inline-flex items-center font-mono font-bold tracking-tight transition-all duration-700 ${
         isComplete ? "text-emerald-600 dark:text-emerald-400 drop-shadow-[0_0_8px_rgba(16,185,129,0.45)]" : ""
       } ${className}`}
-      initial={{ opacity: 0, y: 3 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
     >
-      <motion.span>{displayValue}</motion.span>
+      {mounted ? (
+        <motion.span>{displayValue}</motion.span>
+      ) : (
+        <span>{value.toLocaleString("en-US")}</span>
+      )}
       {suffix && <span className="ml-1 font-sans font-medium">{suffix}</span>}
     </motion.span>
   )

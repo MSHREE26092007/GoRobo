@@ -16,6 +16,16 @@ import {
   isSupabaseReachable,
   markSupabaseUnavailable,
 } from "./supabase-server"
+import {
+  isPostgresConfigured,
+  checkPostgresOrdersStatus,
+  pgInsertOrder,
+  pgFetchAllOrders,
+  pgUpdateOrder,
+  pgDeleteOrder,
+  pgSyncOrders,
+  pgFindOrderByTracking,
+} from "./postgres-db"
 import { __registerServerOrderFallback } from "./gorobo-api"
 
 function getSupabase() {
@@ -254,8 +264,18 @@ function generateOrderId(): string {
   })
 }
 
-// ── Supabase Health Check ───────────────────────────────────────────────────
+// ── Cloud Database Health Check (Neon Postgres primary, Supabase fallback) ────
 export async function checkSupabaseStatus(): Promise<{ connected: boolean; tableExists: boolean; error?: string }> {
+  if (isPostgresConfigured()) {
+    const pgStatus = await checkPostgresOrdersStatus()
+    if (pgStatus.connected && pgStatus.tableExists) {
+      return pgStatus
+    }
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return pgStatus
+    }
+  }
+
   try {
     const supabase = getSupabase()
     const { error } = await supabase.from("orders").select("id").limit(1)
@@ -305,6 +325,19 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
   // Always save locally immediately for zero-loss guarantee
   saveSingleLocalOrder(localOrder)
 
+  // Save to shared Neon Postgres database when configured
+  if (isPostgresConfigured()) {
+    try {
+      const pgOrder = await pgInsertOrder(localOrder, structuredNotes)
+      if (pgOrder) {
+        saveSingleLocalOrder(pgOrder)
+        return pgOrder
+      }
+    } catch (err) {
+      console.warn("[insertOrder] Neon Postgres insert notice (falling back):", err)
+    }
+  }
+
   // Save to Supabase Cloud Database (using Service Role admin authority on server)
   try {
     if (await canQuerySupabase()) {
@@ -352,6 +385,28 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
 /** Fetch all orders — admin use only */
 export async function fetchAllOrders(): Promise<Order[]> {
   const local = getLocalOrders()
+
+  if (isPostgresConfigured()) {
+    try {
+      const pgOrders = await pgFetchAllOrders()
+      const map = new Map<string, Order>()
+      for (const row of pgOrders) {
+        map.set(row.id, row)
+      }
+      for (const row of local) {
+        if (!map.has(row.id)) {
+          map.set(row.id, row)
+        }
+      }
+      const merged = Array.from(map.values()).sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      )
+      saveLocalOrders(merged)
+      return merged
+    } catch (err) {
+      console.warn("[fetchAllOrders] Neon Postgres fetch error, fallback:", err)
+    }
+  }
 
   try {
     if (!(await canQuerySupabase())) {
@@ -484,6 +539,18 @@ export async function updateOrder(
     updatedOrder = local[idx]
   }
 
+  if (isPostgresConfigured()) {
+    try {
+      const pgUpdated = await pgUpdateOrder(id, finalPatch)
+      if (pgUpdated) {
+        saveSingleLocalOrder(pgUpdated)
+        return pgUpdated
+      }
+    } catch (err) {
+      console.warn("[updateOrder] Neon Postgres update notice (falling back):", err)
+    }
+  }
+
   try {
     if (await canQuerySupabase()) {
       const supabase = getSupabase()
@@ -526,11 +593,19 @@ export async function updateOrder(
   return updatedOrder
 }
 
-/** Delete an order from local storage and Supabase */
+/** Delete an order from local storage and cloud database */
 export async function deleteOrder(id: string): Promise<boolean> {
   const local = getLocalOrders()
   const filtered = local.filter((o) => o.id !== id)
   saveLocalOrders(filtered)
+
+  if (isPostgresConfigured()) {
+    try {
+      await pgDeleteOrder(id)
+    } catch (err) {
+      console.warn("[deleteOrder] Neon Postgres delete warning:", err)
+    }
+  }
 
   try {
     if (await canQuerySupabase()) {
@@ -545,10 +620,21 @@ export async function deleteOrder(id: string): Promise<boolean> {
   return true
 }
 
-/** Sync all local orders to Supabase cloud if table exists */
+/** Sync all local orders to cloud database if table exists */
 export async function syncLocalOrdersToCloud(): Promise<{ syncedCount: number; errors: number; message: string }> {
   const local = getLocalOrders()
   if (local.length === 0) return { syncedCount: 0, errors: 0, message: "No orders found to sync." }
+
+  if (isPostgresConfigured()) {
+    try {
+      return await pgSyncOrders(local, formatOrderNotes)
+    } catch (err) {
+      console.warn("[syncLocalOrdersToCloud] Neon Postgres sync warning:", err)
+      if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        return { syncedCount: 0, errors: 1, message: String(err) }
+      }
+    }
+  }
 
   try {
     const supabase = getSupabase()
@@ -639,7 +725,17 @@ export async function findOrderByTracking(searchQuery: string): Promise<Order | 
     }
   }
 
-  // 1. Check Supabase first when reachable
+  // 1. Check Neon Postgres first when configured
+  if (isPostgresConfigured()) {
+    try {
+      const pgMatch = await pgFindOrderByTracking(clean)
+      if (pgMatch) return pgMatch
+    } catch (err) {
+      console.warn("[findOrderByTracking] Neon Postgres search note:", err)
+    }
+  }
+
+  // 2. Check Supabase when reachable
   try {
     if (await canQuerySupabase()) {
       const supabase = getSupabase()

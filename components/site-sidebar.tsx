@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import {
   Bot,
@@ -49,6 +49,7 @@ import { animateThemeCircularExpansion } from "@/components/theme-switcher"
 import { GoRoboLogo } from "@/components/gorobo-logo"
 import { useCart } from "@/components/cart-context"
 import { useAuth } from "@/components/auth-context"
+import { useCatalog } from "@/components/catalog-context"
 
 type SiteSidebarProps = {
   activeCategory: string | null
@@ -131,6 +132,17 @@ export function SiteSidebar({
   const pathname = usePathname()
   const { count: cartCount } = useCart()
   const { user, isAuthenticated, openAuthModal, signOut } = useAuth()
+  const { items: catalogItems, source: catalogSource } = useCatalog()
+
+  const liveCategoryCounts = useMemo(() => {
+    if (catalogSource === "loading") return null
+    const map = new Map<string, number>()
+    for (let i = 0; i < catalogItems.length; i++) {
+      const cat = catalogItems[i].category
+      map.set(cat, (map.get(cat) || 0) + 1)
+    }
+    return map
+  }, [catalogItems, catalogSource])
 
   const selectCategory = (category: string | null) => {
     onSelectCategory(category)
@@ -278,7 +290,7 @@ export function SiteSidebar({
                 isActive={activeCategory === category}
                 rightElement={
                   <span className="rounded-full bg-sidebar-accent px-1.5 py-0.5 text-[10px] font-semibold text-sidebar-foreground/60">
-                    {getCategoryCount(category)}
+                    {liveCategoryCounts ? (liveCategoryCounts.get(category) ?? getCategoryCount(category)) : getCategoryCount(category)}
                   </span>
                 }
                 onClick={() => selectCategory(category)}

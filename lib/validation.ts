@@ -266,6 +266,8 @@ export const adminComponentPatchSchema = z.object({
   sku: trimmedString(1, 120).optional(),
   name: optionalTrimmedString(200),
   price: z.coerce.number().min(1).max(1_000_000).optional(),
+  base_price: z.coerce.number().min(0).max(1_000_000).optional(),
+  margin: z.coerce.number().min(0).max(1_000_000).optional(),
   originalPrice: z.coerce.number().min(1).max(1_000_000).optional(),
   stock: z.coerce.number().int().min(0).max(1_000_000).optional(),
   inStock: z.boolean().optional(),

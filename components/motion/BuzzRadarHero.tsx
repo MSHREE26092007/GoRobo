@@ -77,8 +77,13 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [showPackagingModal, setShowPackagingModal] = useState(false);
+  const [isHydrated, setIsHydrated] = useState(false);
 
   const { setIsExpressPreview, isExpressPreview } = useExpressMode();
+
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
 
   // Sync with global delivery location
   useEffect(() => {
@@ -133,8 +138,9 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
     }
   };
 
-  // Live ETA string generator
+  // Live ETA string generator (deferred until after hydration to prevent SSR UTC vs client timezone #418 mismatch)
   const getDynamicETA = () => {
+    if (!isHydrated) return `in ${selectedZone.etaMins || 20} mins`;
     return globalEtaArrival || formatDynamicArrivalTime(selectedZone.etaMins || 20);
   };
 
@@ -342,8 +348,11 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
                   </div>
                   <h3 className="text-lg font-bold text-white tracking-tight mt-0.5 flex flex-wrap items-center gap-2">
                     Buzz &middot; {globalEtaFormatted || `${selectedZone.etaMins} MINS`} &middot; {selectedZone.name} 
-                    <span className="text-xs font-bold text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded">
-                      Arriving by {getDynamicETA()}
+                    <span
+                      suppressHydrationWarning
+                      className="text-xs font-bold text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded"
+                    >
+                      {isHydrated ? `Arriving by ${getDynamicETA()}` : "Instant Express"}
                     </span>
                   </h3>
                 </div>

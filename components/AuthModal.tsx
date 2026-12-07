@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useEffect, useState, useCallback } from "react"
 import {
   Phone,
   ShieldCheck,
@@ -32,6 +32,25 @@ export function AuthModal() {
   const [error, setError] = useState<string | null>(null)
   const [devHint, setDevHint] = useState<string | null>(null)
   const [resendCooldown, setResendCooldown] = useState(0)
+
+  const handleClose = useCallback(() => {
+    setStep("phone")
+    setOtp("")
+    setError(null)
+    setDevHint(null)
+    closeAuthModal()
+  }, [closeAuthModal])
+
+  useEffect(() => {
+    if (!isAuthModalOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !loading) {
+        handleClose()
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [isAuthModalOpen, loading, handleClose])
 
   if (!isAuthModalOpen) return null
 
@@ -119,23 +138,26 @@ export function AuthModal() {
     }
   }
 
-  const handleClose = () => {
-    setStep("phone")
-    setOtp("")
-    setError(null)
-    setDevHint(null)
-    closeAuthModal()
-  }
-
   return (
-    <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-neutral-950 p-6 sm:p-8 text-white shadow-[0_25px_80px_rgba(0,0,0,0.9)]">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Sign in to Go RoBo"
+      onClick={() => !loading && handleClose()}
+      className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-neutral-950 p-6 sm:p-8 text-white shadow-[0_25px_80px_rgba(0,0,0,0.9)]"
+      >
         {/* Glow accent */}
         <div className="pointer-events-none absolute -top-24 -left-24 size-48 rounded-full bg-cyan-500/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -right-24 size-48 rounded-full bg-emerald-500/20 blur-3xl" />
 
         {/* Close Button */}
         <button
+          type="button"
+          aria-label="Close sign-in modal"
           onClick={handleClose}
           className="absolute top-4 right-4 flex size-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
         >

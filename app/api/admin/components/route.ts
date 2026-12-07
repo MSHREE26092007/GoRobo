@@ -2,11 +2,19 @@ import { NextRequest } from "next/server"
 import fs from "fs"
 import path from "path"
 import { getSupabaseAdmin } from "@/lib/supabase-server"
+import { products as bundledProducts } from "@/lib/products"
 import { invalidateLiveProductsCache } from "@/lib/products-db"
+import {
+  isPostgresConfigured,
+  pgQueryAdminComponents,
+  pgUpdateProduct,
+} from "@/lib/postgres-db"
 import { verifyAdminRequest } from "@/lib/security"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import { adminComponentPatchSchema, formatZodError } from "@/lib/validation"
+
+export const dynamic = "force-dynamic"
 
 const CACHE_FILE = path.join(process.cwd(), "data", "products_cache.json")
 
@@ -70,8 +78,33 @@ export async function GET(req: NextRequest) {
     const search = (searchParams.get("search") || "").trim().toLowerCase().slice(0, 120)
     const category = (searchParams.get("category") || "all").trim().slice(0, 80)
     const inStock = (searchParams.get("inStock") || "all").trim()
+    const sortBy = (searchParams.get("sortBy") || "name-asc").trim()
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1)
     const limit = Math.max(1, Math.min(200, parseInt(searchParams.get("limit") || "50", 10) || 50))
+
+    if (isPostgresConfigured()) {
+      try {
+        const result = await pgQueryAdminComponents({
+          search,
+          category,
+          inStock,
+          sortBy,
+          page,
+          limit,
+        })
+        if (result.totalAvailable > 0) {
+          return jsonWithCors(req, {
+            success: true,
+            source: "postgres",
+            ...result,
+            page,
+            limit,
+          })
+        }
+      } catch (pgErr) {
+        console.warn("[admin/components] Neon Postgres GET warning:", pgErr)
+      }
+    }
 
     let items = loadCachedComponents()
 
@@ -103,6 +136,20 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    if (items.length === 0) {
+      items = bundledProducts.map((p) => ({
+        id: p.id,
+        name: p.name,
+        category: p.category,
+        description: p.description,
+        price: p.price,
+        base_price: p.price,
+        margin: 0,
+        image: p.image || "/images/products/_placeholder.svg",
+        inStock: p.inStock !== false,
+      }))
+    }
+
     const categoriesSet = new Set<string>()
     items.forEach((it) => {
       if (it.category) categoriesSet.add(it.category)
@@ -125,6 +172,14 @@ export async function GET(req: NextRequest) {
           it.id.toLowerCase().includes(search) ||
           (it.description && it.description.toLowerCase().includes(search))
       )
+    }
+
+    if (sortBy === "price-asc") {
+      filtered = [...filtered].sort((a, b) => a.price - b.price || a.name.localeCompare(b.name))
+    } else if (sortBy === "price-desc") {
+      filtered = [...filtered].sort((a, b) => b.price - a.price || a.name.localeCompare(b.name))
+    } else {
+      filtered = [...filtered].sort((a, b) => a.name.localeCompare(b.name))
     }
 
     const totalCount = filtered.length
@@ -200,6 +255,12 @@ export async function PATCH(req: NextRequest) {
       goroboPayload.price = numPrice
       productPayload.price = numPrice
     }
+    if (body.base_price !== undefined) {
+      goroboPayload.base_price = Math.max(0, Number(body.base_price))
+    }
+    if (body.margin !== undefined) {
+      goroboPayload.margin = Math.max(0, Number(body.margin))
+    }
     if (finalInStock !== undefined) {
       goroboPayload.in_stock = finalInStock
       productPayload.in_stock = finalInStock
@@ -217,17 +278,36 @@ export async function PATCH(req: NextRequest) {
       productPayload.description = body.description
     }
 
-    try {
-      const admin = getSupabaseAdmin()
-      await admin.from("gorobo_items").update(goroboPayload).eq("id", targetId)
-      await admin.from("products").update(productPayload).eq("id", targetId)
-    } catch (dbErr) {
-      console.warn("[admin/components] Supabase update warning:", dbErr)
+    let pgUpdatedItem: ComponentItem | null = null
+    if (isPostgresConfigured()) {
+      try {
+        pgUpdatedItem = await pgUpdateProduct(targetId, {
+          price: typeof goroboPayload.price === "number" ? goroboPayload.price : undefined,
+          base_price: typeof goroboPayload.base_price === "number" ? goroboPayload.base_price : undefined,
+          margin: typeof goroboPayload.margin === "number" ? goroboPayload.margin : undefined,
+          inStock: finalInStock,
+          name: body.name,
+          category: body.category,
+          description: body.description,
+        })
+      } catch (pgErr) {
+        console.warn("[admin/components] Neon Postgres PATCH warning:", pgErr)
+      }
+    }
+
+    if (!pgUpdatedItem) {
+      try {
+        const admin = getSupabaseAdmin()
+        await admin.from("gorobo_items").update(goroboPayload).eq("id", targetId)
+        await admin.from("products").update(productPayload).eq("id", targetId)
+      } catch (dbErr) {
+        console.warn("[admin/components] Supabase update warning:", dbErr)
+      }
     }
 
     const cachedItems = loadCachedComponents()
     const itemIndex = cachedItems.findIndex((it) => it.id === targetId)
-    let updatedItem: ComponentItem | null = null
+    let updatedItem: ComponentItem | null = pgUpdatedItem
 
     if (itemIndex >= 0) {
       cachedItems[itemIndex] = {
@@ -236,6 +316,14 @@ export async function PATCH(req: NextRequest) {
           typeof goroboPayload.price === "number"
             ? goroboPayload.price
             : cachedItems[itemIndex].price,
+        base_price:
+          typeof goroboPayload.base_price === "number"
+            ? goroboPayload.base_price
+            : cachedItems[itemIndex].base_price,
+        margin:
+          typeof goroboPayload.margin === "number"
+            ? goroboPayload.margin
+            : cachedItems[itemIndex].margin,
         inStock: finalInStock !== undefined ? finalInStock : cachedItems[itemIndex].inStock,
         name:
           typeof goroboPayload.name === "string"
@@ -250,7 +338,7 @@ export async function PATCH(req: NextRequest) {
             ? goroboPayload.description
             : cachedItems[itemIndex].description,
       }
-      updatedItem = cachedItems[itemIndex]
+      if (!updatedItem) updatedItem = cachedItems[itemIndex]
       saveCachedComponents(cachedItems)
     }
 

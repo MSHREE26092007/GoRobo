@@ -2,7 +2,7 @@ import { NextRequest } from "next/server"
 import { getAuthenticatedSession } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
-import { createSupabaseServerClient, getSupabaseAdmin, isSupabaseCloudConfigured } from "@/lib/supabase-server"
+import { createSupabaseServerClient, getSupabaseAdmin, isSupabaseCloudConfigured, isSupabaseReachable } from "@/lib/supabase-server"
 
 export async function OPTIONS(req: NextRequest) {
   return handleCorsPreflight(req, "GET, DELETE, OPTIONS")
@@ -34,17 +34,20 @@ export async function GET(req: NextRequest) {
 
   if (isSupabaseCloudConfigured() && session.userId !== "admin") {
     try {
-      const admin = getSupabaseAdmin()
-      const { data: profile } = await admin
-        .from("users")
-        .select("saved_addresses, avatar_url")
-        .eq("id", session.userId)
-        .maybeSingle()
-      if (profile && Array.isArray(profile.saved_addresses)) {
-        savedAddresses = profile.saved_addresses
-      }
-      if (profile && typeof profile.avatar_url === "string") {
-        avatarUrl = profile.avatar_url
+      const health = await isSupabaseReachable()
+      if (health.reachable) {
+        const admin = getSupabaseAdmin()
+        const { data: profile } = await admin
+          .from("users")
+          .select("saved_addresses, avatar_url")
+          .eq("id", session.userId)
+          .maybeSingle()
+        if (profile && Array.isArray(profile.saved_addresses)) {
+          savedAddresses = profile.saved_addresses
+        }
+        if (profile && typeof profile.avatar_url === "string") {
+          avatarUrl = profile.avatar_url
+        }
       }
     } catch {
       // ignore optional profile enrichment failures

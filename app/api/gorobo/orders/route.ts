@@ -10,6 +10,8 @@ import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import { createOrderSchema, formatZodError } from "@/lib/validation"
 import { computeAuthoritativeOrderPricing } from "@/lib/order-pricing"
 
+export const dynamic = "force-dynamic"
+
 export async function OPTIONS(req: NextRequest) {
   return handleCorsPreflight(req, "GET, POST, OPTIONS")
 }

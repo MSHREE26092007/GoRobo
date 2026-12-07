@@ -12,7 +12,6 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-  IconBadge,
   PageHeader,
   Text,
   View,
@@ -38,9 +37,9 @@ export default function AboutPage() {
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-2 pb-4 sm:px-6">
           <PageHeader
             icon={
-              <IconBadge color="emerald" size="md">
+              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400">
                 <Sparkles className="size-5" aria-hidden="true" />
-              </IconBadge>
+              </span>
             }
             title="About"
             meta={

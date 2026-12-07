@@ -65,6 +65,7 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
   const [error, setError] = useState<string | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [ticker, setTicker] = useState(0) // updates clock arrival time every 30s
+  const [isHydrated, setIsHydrated] = useState(false)
 
   // Compute hub match and dynamic minutes
   const hubMatch = useMemo(() => resolveNearestHub(coords), [coords])
@@ -78,12 +79,14 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
   }, [isChennai, etaMins])
 
   const etaArrival = useMemo(() => {
+    if (!isHydrated) return isChennai ? `in ${etaMins} mins` : "in 1-2 days"
     return formatDynamicArrivalTime(etaMins)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [etaMins, ticker])
+  }, [isHydrated, isChennai, etaMins, ticker])
 
   // Periodic ticker to refresh ETA arrival time
   useEffect(() => {
+    setIsHydrated(true)
     const timer = setInterval(() => setTicker((t) => t + 1), 30000)
     return () => clearInterval(timer)
   }, [])

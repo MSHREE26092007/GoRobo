@@ -31,13 +31,18 @@ import {
   Film,
 } from "lucide-react"
 import Link from "next/link"
+import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { useCatalog } from "@/components/catalog-context"
 import { useCart } from "@/components/cart-context"
 import { formatINR, type Product } from "@/lib/products"
 import { resolveCatalogProduct } from "@/lib/project-simulator"
-import { VideoMotionModal } from "@/components/media/VideoMotionModal"
 import type { MotionSceneType } from "@/lib/hardware-motion"
+
+const VideoMotionModal = dynamic(
+  () => import("@/components/media/VideoMotionModal").then((m) => m.VideoMotionModal),
+  { ssr: false }
+)
 import {
   buildDroneInquiryUrl,
   buildRoverInquiryUrl,
@@ -330,7 +335,7 @@ const PROJECT_BLUEPRINTS: ProjectBlueprint[] = [
     difficulty: "Intermediate",
     buildTime: "3–4 Hours",
     powerSource: "5V USB-C / Li-Ion 18650",
-    image: "/images/products/_placeholder.svg",
+    image: "/images/products/esp32-cam-wifi-bluetooth-module-with-ov2640-2mp-camera-ideal-for-face-recognition-iot-projects.png",
     description:
       "Compact Edge-AI surveillance & sensor hub with camera streaming, MQTT broker telemetry, and relay actuator control for robotics testing.",
     highlights: [

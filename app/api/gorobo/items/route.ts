@@ -33,8 +33,8 @@ export async function GET(req: NextRequest) {
       {
         headers: {
           "Cache-Control":
-            source === "supabase"
-              ? "public, s-maxage=60, stale-while-revalidate=120"
+            source === "postgres" || source === "supabase"
+              ? "public, s-maxage=10, stale-while-revalidate=30"
               : "public, s-maxage=300, stale-while-revalidate=600",
           "X-Catalog-Source": source,
         },

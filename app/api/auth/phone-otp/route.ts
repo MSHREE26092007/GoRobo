@@ -1,9 +1,10 @@
 import { NextRequest } from "next/server"
 import crypto from "crypto"
 import fs from "fs"
+import os from "os"
 import path from "path"
 import { sendTwilioVerificationCode, checkTwilioVerificationCode, sendTwilioSms, isTelephonyConfigured } from "@/lib/twilio"
-import { getSupabaseAdmin, isSupabaseCloudConfigured } from "@/lib/supabase-server"
+import { getSupabaseAdmin, isSupabaseCloudConfigured, isSupabaseReachable } from "@/lib/supabase-server"
 import { createUserSessionToken } from "@/lib/security"
 import { getAuthenticatedSession } from "@/lib/auth-server"
 import { guardApiRequest, checkDistributedRateLimit } from "@/lib/api-guard"
@@ -51,22 +52,30 @@ function cleanPhone(raw: string): string {
 
 const DATA_DIR = path.join(process.cwd(), "data")
 const USERS_FILE = path.join(DATA_DIR, "users_auth.json")
+const TMP_USERS_FILE = path.join(os.tmpdir(), "gorobo-users-auth.json")
 
 function readLocalUsers(): Record<string, Record<string, unknown>> {
-  try {
-    if (fs.existsSync(USERS_FILE)) {
-      return JSON.parse(fs.readFileSync(USERS_FILE, "utf-8"))
-    }
-  } catch {}
+  for (const file of [TMP_USERS_FILE, USERS_FILE]) {
+    try {
+      if (fs.existsSync(/*turbopackIgnore: true*/ file)) {
+        return JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8"))
+      }
+    } catch {}
+  }
   return {}
 }
 
 function writeLocalUsers(data: Record<string, Record<string, unknown>>): void {
+  const payload = JSON.stringify(data, null, 2)
   try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true })
+    if (!fs.existsSync(/*turbopackIgnore: true*/ DATA_DIR)) {
+      fs.mkdirSync(/*turbopackIgnore: true*/ DATA_DIR, { recursive: true })
     }
-    fs.writeFileSync(USERS_FILE, JSON.stringify(data, null, 2), "utf-8")
+    fs.writeFileSync(/*turbopackIgnore: true*/ USERS_FILE, payload, "utf-8")
+    return
+  } catch {}
+  try {
+    fs.writeFileSync(/*turbopackIgnore: true*/ TMP_USERS_FILE, payload, "utf-8")
   } catch {}
 }
 
@@ -254,7 +263,7 @@ export async function POST(req: NextRequest) {
       localUsers[phone] = existing
       writeLocalUsers(localUsers)
 
-      if (isSupabaseCloudConfigured()) {
+      if (isSupabaseCloudConfigured() && (await isSupabaseReachable()).reachable) {
         try {
           const admin = getSupabaseAdmin()
           const { data: list } = await admin.auth.admin.listUsers()

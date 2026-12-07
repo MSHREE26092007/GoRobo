@@ -2,6 +2,14 @@ import fs from "fs"
 import path from "path"
 import { getSupabaseAdmin, isSupabaseReachable, markSupabaseUnavailable } from "./supabase-server"
 import { products as bundledProducts, type Product } from "./products"
+import {
+  isPostgresConfigured,
+  pgCheckProductsStatus,
+  pgFetchAllProducts,
+  pgFindProduct,
+  pgGetProductsCatalogMeta,
+  pgUpdateProduct,
+} from "./postgres-db"
 
 export interface DbProduct {
   id: string
@@ -37,6 +45,12 @@ export async function checkProductsTableStatus(): Promise<{
   count?: number
   error?: string
 }> {
+  if (isPostgresConfigured()) {
+    const pgStatus = await pgCheckProductsStatus()
+    if (pgStatus.connected && pgStatus.tableExists) {
+      return pgStatus
+    }
+  }
   try {
     const client = getSupabaseAdmin()
     const { count, error } = await client
@@ -67,11 +81,12 @@ export async function checkProductsTableStatus(): Promise<{
 // ── Ultra-Fast Multi-Tier Product Cache ─────────────────────────────────────
 const CACHE_DIR = path.join(process.cwd(), "data")
 const CACHE_FILE = path.join(CACHE_DIR, "products_cache.json")
-const REVALIDATE_INTERVAL_MS = 15 * 60 * 1000 // 15 minutes background refresh
+const REVALIDATE_INTERVAL_MS = 30 * 1000 // 30s background / meta refresh
 
 interface ProductCacheState {
   items: Product[]
   cachedAt: number
+  version?: string
 }
 
 let cachedLiveProducts: ProductCacheState | null = null
@@ -185,14 +200,47 @@ function triggerBackgroundRevalidation(): void {
 }
 
 /**
- * Fetches all active products from Supabase with ultra-fast stale-while-revalidate caching.
- * Responses return in under 2ms from memory or disk cache!
+ * Fetches all active products from shared Neon Postgres (`public.products`),
+ * falling back cleanly to Supabase, cache, or bundled catalog.
  */
 export async function getLiveProducts(): Promise<{
   items: Product[]
-  source: "supabase" | "bundled"
+  source: "postgres" | "supabase" | "bundled"
 }> {
   const now = Date.now()
+
+  if (isPostgresConfigured()) {
+    try {
+      const meta = await pgGetProductsCatalogMeta()
+      if (meta && meta.count > 0) {
+        if (
+          cachedLiveProducts &&
+          cachedLiveProducts.items.length > 0 &&
+          cachedLiveProducts.version === meta.version
+        ) {
+          return {
+            items: cachedLiveProducts.items,
+            source: "postgres",
+          }
+        }
+        const pgItems = await pgFetchAllProducts()
+        if (pgItems.length > 0) {
+          cachedLiveProducts = {
+            items: pgItems,
+            cachedAt: now,
+            version: meta.version,
+          }
+          saveDiskCache(pgItems)
+          return {
+            items: pgItems,
+            source: "postgres",
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("[products-db] Neon Postgres catalog fetch warning:", err)
+    }
+  }
 
   // 1. Check in-memory cache
   if (cachedLiveProducts && cachedLiveProducts.items.length > 0) {
@@ -242,9 +290,18 @@ export async function getLiveProducts(): Promise<{
 }
 
 /**
- * Look up a single product by ID or name with live Supabase check first.
+ * Look up a single product by ID or name with live Neon Postgres / Supabase check first.
  */
 export async function findProduct(query: string): Promise<Product | null> {
+  if (isPostgresConfigured()) {
+    try {
+      const pgMatch = await pgFindProduct(query)
+      if (pgMatch) return pgMatch
+    } catch {
+      // fall through
+    }
+  }
+
   const norm = query.trim().toLowerCase()
   try {
     const client = getSupabaseAdmin()
@@ -270,13 +327,25 @@ export async function findProduct(query: string): Promise<Product | null> {
 }
 
 /**
- * Updates a product's price or stock status in Supabase.
- * Uses service role client for administrative updates.
+ * Updates a product's price or stock status in Neon Postgres / Supabase.
+ * Uses server Postgres client or Supabase service role client for administrative updates.
  */
 export async function updateProduct(
   id: string,
   fields: { price?: number; inStock?: boolean; name?: string; description?: string }
 ): Promise<{ success: boolean; error?: string }> {
+  if (isPostgresConfigured()) {
+    try {
+      const updated = await pgUpdateProduct(id, fields)
+      if (updated) {
+        invalidateLiveProductsCache()
+        return { success: true }
+      }
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) }
+    }
+  }
+
   try {
     const admin = getSupabaseAdmin()
     const payload: any = {}

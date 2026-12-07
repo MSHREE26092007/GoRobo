@@ -25,6 +25,8 @@ import { isZohoCrmConfigured, syncOrderToZohoCrm } from "@/lib/zoho-crm"
 import { scheduleAfterResponse } from "@/lib/background-task"
 import { z } from "zod"
 
+export const dynamic = "force-dynamic"
+
 const patchOrderWithIdSchema = adminUpdateOrderSchema.extend({
   id: z.string().trim().min(1).max(120),
 })

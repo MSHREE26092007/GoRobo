@@ -60,6 +60,15 @@ export async function computeAuthoritativeOrderPricing(
     if (prod.name) byNormalizedName.set(prod.name.trim().toLowerCase(), prod)
   }
 
+  for (const prod of staticProducts) {
+    const liveByName = prod.name ? byNormalizedName.get(prod.name.trim().toLowerCase()) : undefined
+    const resolved = liveByName || prod
+    if (prod.id && !byId.has(prod.id.toLowerCase())) byId.set(prod.id.toLowerCase(), resolved)
+    if (prod.name && !byNormalizedName.has(prod.name.trim().toLowerCase())) {
+      byNormalizedName.set(prod.name.trim().toLowerCase(), resolved)
+    }
+  }
+
   const verifiedItems: OrderItem[] = []
   let subtotal = 0
   let unitCount = 0
