@@ -763,7 +763,7 @@ export function AdminCustomersTab({
                         )}
                       </div>
                       {customer.notes && (
-                        <p className="mt-1 max-w-xs truncate text-xs text-white/45" title={customer.notes}>
+                        <p className="mt-1 max-w-md whitespace-normal break-words text-xs leading-relaxed text-white/55">
                           {customer.notes}
                         </p>
                       )}
@@ -797,17 +797,28 @@ export function AdminCustomersTab({
                           </span>
                         )}
                       </div>
-                      <div className="space-y-1 text-xs text-white/65">
+                      <div className="space-y-2 text-xs text-white/75">
                         {customer.orders.slice(0, 2).map((o) => (
-                          <div key={o.id} className="flex items-center gap-2">
-                            <span className="font-mono text-white/45">{formatShortDate(o.created_at)}</span>
-                            <span>·</span>
-                            <span className="font-mono font-semibold text-emerald-300">
-                              {formatINR(o.subtotal)}
-                            </span>
-                            <span className="text-[11px] text-white/45">
-                              ({o.delivery_mode === "buzz" ? "Buzz" : "Normal"})
-                            </span>
+                          <div key={o.id} className="rounded-lg bg-white/[0.03] px-2.5 py-1.5 border border-white/5">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-white/50">{formatShortDate(o.created_at)}</span>
+                              <span>·</span>
+                              <span className="font-mono font-semibold text-emerald-300">
+                                {formatINR(o.subtotal)}
+                              </span>
+                              <span className="text-[11px] text-white/50">
+                                ({o.delivery_mode === "buzz" ? "Buzz" : "Normal"})
+                              </span>
+                            </div>
+                            {o.items && o.items.length > 0 && (
+                              <div className="mt-1 space-y-0.5 text-[11px] text-white/60">
+                                {o.items.map((it, i) => (
+                                  <p key={i} className="whitespace-normal break-words leading-snug">
+                                    • {it.name || it.itemId} × {it.quantity}
+                                  </p>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         ))}
                         {customer.orders.length > 2 && (
@@ -900,15 +911,26 @@ export function AdminCustomersTab({
                 {customer.orders.slice(0, 2).map((o) => (
                   <div
                     key={o.id}
-                    className="flex items-center justify-between rounded-lg bg-white/4 px-3 py-1.5 text-xs text-white/75"
+                    className="rounded-lg bg-white/4 px-3 py-2 text-xs text-white/75 space-y-1"
                   >
-                    <span>
-                      {formatShortDate(o.created_at)} ·{" "}
-                      {o.delivery_mode === "buzz" ? "⚡ Buzz" : "Normal"}
-                    </span>
-                    <span className="font-mono font-semibold text-emerald-300">
-                      {formatINR(o.subtotal)}
-                    </span>
+                    <div className="flex items-center justify-between">
+                      <span>
+                        {formatShortDate(o.created_at)} ·{" "}
+                        {o.delivery_mode === "buzz" ? "⚡ Buzz" : "Normal"}
+                      </span>
+                      <span className="font-mono font-semibold text-emerald-300">
+                        {formatINR(o.subtotal)}
+                      </span>
+                    </div>
+                    {o.items && o.items.length > 0 && (
+                      <div className="space-y-0.5 text-[11px] text-white/60">
+                        {o.items.map((it, i) => (
+                          <p key={i} className="whitespace-normal break-words leading-snug">
+                            • {it.name || it.itemId} × {it.quantity}
+                          </p>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
 

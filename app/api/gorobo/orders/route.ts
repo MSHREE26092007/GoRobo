@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server"
 import { insertOrder, fetchAllOrders } from "@/lib/orders-db"
-import { sendOrderNotificationEmail } from "@/lib/email"
+import { dispatchOrderCameNotifications } from "@/lib/notifications"
 import { isZohoCrmConfigured, syncOrderToZohoCrm } from "@/lib/zoho-crm"
 import { scheduleAfterResponse } from "@/lib/background-task"
 import { verifyAdminRequest, isSafeOutboundUrl } from "@/lib/security"
@@ -120,15 +120,18 @@ export async function POST(req: NextRequest) {
 
     scheduleAfterResponse("gorobo-order-post", async () => {
       await Promise.allSettled([
-        sendOrderNotificationEmail({
-          orderId: placed.tracking_number || placed.id,
-          customerName: placed.customer_name,
-          customerPhone: placed.phone,
-          customerEmail: safeEmail || undefined,
-          deliveryMode: placed.delivery_mode,
-          items: formattedItems,
+        dispatchOrderCameNotifications({
+          id: placed.id,
+          tracking_number: placed.tracking_number,
+          customer_name: placed.customer_name,
+          customer_email: safeEmail || undefined,
+          phone: placed.phone,
+          delivery_mode: placed.delivery_mode,
+          items: pricing.items,
           subtotal: pricing.subtotal,
           total: pricing.total,
+          doorstep_address: addressString || null,
+          maps_url: safeMapsUrl || null,
         }),
         isZohoCrmConfigured() ? syncOrderToZohoCrm(placed) : Promise.resolve(),
       ])

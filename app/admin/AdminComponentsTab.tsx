@@ -439,8 +439,8 @@ export function AdminComponentsTab() {
                             }}
                           />
                         </div>
-                        <div className="min-w-0 max-w-[240px] sm:max-w-md">
-                          <p className="truncate font-medium text-white" title={it.name}>
+                        <div className="min-w-[220px] max-w-xl">
+                          <p className="whitespace-normal break-words leading-snug font-medium text-white" title={it.name}>
                             {it.name}
                           </p>
                           <span className="font-mono text-[11px] text-slate-400">ID: {it.id}</span>
@@ -578,7 +578,7 @@ export function AdminComponentsTab() {
                   />
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-white">{editItem.name}</p>
+                  <p className="whitespace-normal break-words leading-snug text-sm font-semibold text-white">{editItem.name}</p>
                   <p className="text-xs text-slate-400">
                     ID: <span className="font-mono text-cyan-400">{editItem.id}</span> • {editItem.category}
                   </p>

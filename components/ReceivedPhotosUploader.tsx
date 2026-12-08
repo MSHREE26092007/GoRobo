@@ -1,0 +1,678 @@
+"use client"
+
+import React, { useCallback, useEffect, useId, useRef, useState } from "react"
+import Link from "next/link"
+import { useSearchParams } from "next/navigation"
+import {
+  ArrowLeft,
+  Camera,
+  CheckCircle2,
+  ImagePlus,
+  Loader2,
+  Package,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Truck,
+  Upload,
+  X,
+} from "lucide-react"
+import { formatINR } from "@/lib/products"
+import type { ReceivedComponentPhotoRecord } from "@/lib/received-photos-db"
+
+interface OrderLookupItem {
+  itemId: string
+  name: string
+  quantity: number
+  price: number
+}
+
+interface OrderLookupInfo {
+  id: string
+  tracking_number: string | null
+  customer_name: string
+  phone_masked: string
+  delivery_mode: string
+  status: string
+  subtotal: number
+  created_at: string
+  items: OrderLookupItem[]
+  can_upload_directly: boolean
+  requires_phone_last4: boolean
+}
+
+interface StagedPhoto {
+  localId: string
+  itemId: string
+  itemName: string
+  imageDataUrl: string
+  caption: string
+  fileName: string
+}
+
+const ALL_KIT_ID = "all-components"
+const ALL_KIT_LABEL = "All Received Components (Complete Kit)"
+
+/** Compresses a browser File into a crisp <=1280px JPEG data URL cleanly. */
+async function compressImageFileToDataUrl(file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) {
+    throw new Error(`${file.name} is not an image file.`)
+  }
+  const objectUrl = URL.createObjectURL(file)
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image()
+      el.onload = () => resolve(el)
+      el.onerror = () => reject(new Error(`Could not decode ${file.name}`))
+      el.src = objectUrl
+    })
+
+    const maxDim = 1280
+    let targetW = img.width || 1000
+    let targetH = img.height || 1000
+    if (targetW > maxDim || targetH > maxDim) {
+      if (targetW >= targetH) {
+        targetH = Math.round((targetH * maxDim) / targetW)
+        targetW = maxDim
+      } else {
+        targetW = Math.round((targetW * maxDim) / targetH)
+        targetH = maxDim
+      }
+    }
+
+    const canvas = document.createElement("canvas")
+    canvas.width = targetW
+    canvas.height = targetH
+    const ctx = canvas.getContext("2d")
+    if (!ctx) throw new Error("Canvas image processing unavailable in this browser.")
+    ctx.drawImage(img, 0, 0, targetW, targetH)
+    return canvas.toDataURL("image/jpeg", 0.8)
+  } finally {
+    URL.revokeObjectURL(objectUrl)
+  }
+}
+
+export function ReceivedPhotosUploader() {
+  const searchParams = useSearchParams()
+  const initialCode = searchParams.get("code") || searchParams.get("orderId") || ""
+
+  const [lookupInput, setLookupInput] = useState(initialCode)
+  const [loadingOrder, setLoadingOrder] = useState(false)
+  const [lookupError, setLookupError] = useState<string | null>(null)
+  const [order, setOrder] = useState<OrderLookupInfo | null>(null)
+  const [uploadedPhotos, setUploadedPhotos] = useState<ReceivedComponentPhotoRecord[]>([])
+
+  const [stagedPhotos, setStagedPhotos] = useState<StagedPhoto[]>([])
+  const [activeTargetItem, setActiveTargetItem] = useState<{ itemId: string; itemName: string }>({
+    itemId: ALL_KIT_ID,
+    itemName: ALL_KIT_LABEL,
+  })
+  const [phoneLast4, setPhoneLast4] = useState("")
+  const [customerNote, setCustomerNote] = useState("")
+  const [processingFiles, setProcessingFiles] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitFeedback, setSubmitFeedback] = useState<{ tone: "ok" | "err"; text: string } | null>(null)
+  const [previewLightboxUrl, setPreviewLightboxUrl] = useState<string | null>(null)
+  const photoSeqRef = useRef(0)
+
+  const lookupInputId = useId()
+  const mainFileInputId = useId()
+  const last4InputId = useId()
+  const noteInputId = useId()
+
+  const loadOrderDetails = useCallback(async (codeToFetch: string) => {
+    const clean = codeToFetch.trim()
+    if (!clean) {
+      setLookupError("Please enter your tracking number (e.g. GRB-1AAC9) or Order ID.")
+      return
+    }
+    setLoadingOrder(true)
+    setLookupError(null)
+    setSubmitFeedback(null)
+    try {
+      const res = await fetch(`/api/orders/received-photos?code=${encodeURIComponent(clean)}`, {
+        cache: "no-store",
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success || !data.order) {
+        setOrder(null)
+        setUploadedPhotos([])
+        setLookupError(data.error || "Could not find an order matching that tracking code.")
+        return
+      }
+      setOrder(data.order as OrderLookupInfo)
+      setUploadedPhotos(Array.isArray(data.photos) ? (data.photos as ReceivedComponentPhotoRecord[]) : [])
+      setStagedPhotos([])
+    } catch {
+      setLookupError("Network error while looking up your order.")
+    } finally {
+      setLoadingOrder(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    const clean = initialCode.trim()
+    if (!clean) return
+    let active = true
+    fetch(`/api/orders/received-photos?code=${encodeURIComponent(clean)}`, { cache: "no-store" })
+      .then(async (res) => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
+      .then(({ ok, data }) => {
+        if (!active) return
+        if (!ok || !data.success || !data.order) {
+          setOrder(null)
+          setUploadedPhotos([])
+          setLookupError(data.error || "Could not find an order matching that tracking code.")
+          return
+        }
+        setOrder(data.order as OrderLookupInfo)
+        setUploadedPhotos(Array.isArray(data.photos) ? (data.photos as ReceivedComponentPhotoRecord[]) : [])
+        setStagedPhotos([])
+      })
+      .catch(() => {
+        if (active) setLookupError("Network error while looking up your order.")
+      })
+    return () => {
+      active = false
+    }
+  }, [initialCode])
+
+  async function handleFilesChosen(files: FileList | null, targetItem?: { itemId: string; itemName: string }) {
+    if (!files || files.length === 0) return
+    const remainingSlots = Math.max(0, 12 - stagedPhotos.length)
+    if (remainingSlots === 0) {
+      setSubmitFeedback({ tone: "err", text: "Maximum 12 photos per upload batch." })
+      return
+    }
+
+    const chosenTarget = targetItem || activeTargetItem
+    setProcessingFiles(true)
+    setSubmitFeedback(null)
+    try {
+      const nextStaged: StagedPhoto[] = []
+      const slice = Array.from(files).slice(0, remainingSlots)
+      for (const file of slice) {
+        const imageDataUrl = await compressImageFileToDataUrl(file)
+        photoSeqRef.current += 1
+        nextStaged.push({
+          localId: `staged-${photoSeqRef.current}`,
+          itemId: chosenTarget.itemId,
+          itemName: chosenTarget.itemName,
+          imageDataUrl,
+          caption: "",
+          fileName: file.name,
+        })
+      }
+      setStagedPhotos((prev) => [...prev, ...nextStaged])
+    } catch (err) {
+      setSubmitFeedback({
+        tone: "err",
+        text: err instanceof Error ? err.message : "Could not process selected photo.",
+      })
+    } finally {
+      setProcessingFiles(false)
+    }
+  }
+
+  async function handleSubmitPhotos(e: React.FormEvent) {
+    e.preventDefault()
+    if (!order || stagedPhotos.length === 0) return
+    if (order.requires_phone_last4 && !/^\d{4}$/.test(phoneLast4.trim())) {
+      setSubmitFeedback({
+        tone: "err",
+        text: "Please enter the last 4 digits of your order phone number to confirm component delivery.",
+      })
+      return
+    }
+
+    setSubmitting(true)
+    setSubmitFeedback(null)
+    try {
+      const res = await fetch("/api/orders/received-photos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          codeOrOrderId: order.tracking_number || order.id,
+          ...(order.requires_phone_last4 ? { phoneLast4: phoneLast4.trim() } : {}),
+          customerNote: customerNote.trim() || undefined,
+          photos: stagedPhotos.map((p) => ({
+            itemId: p.itemId,
+            itemName: p.itemName,
+            imageDataUrl: p.imageDataUrl,
+            caption: p.caption.trim() || undefined,
+          })),
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success) {
+        setSubmitFeedback({
+          tone: "err",
+          text: data.error || "Could not upload received component photos.",
+        })
+        return
+      }
+      if (Array.isArray(data.photos)) {
+        setUploadedPhotos(data.photos as ReceivedComponentPhotoRecord[])
+      }
+      setStagedPhotos([])
+      setCustomerNote("")
+      setSubmitFeedback({
+        tone: "ok",
+        text: `Uploaded ${data.uploadedCount ?? 1} photo(s) successfully! Go RoBo has received your confirmation.`,
+      })
+    } catch {
+      setSubmitFeedback({ tone: "err", text: "Network error while uploading photos." })
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const componentOptions = order
+    ? [
+        { itemId: ALL_KIT_ID, itemName: ALL_KIT_LABEL },
+        ...order.items.map((it) => ({ itemId: it.itemId, itemName: it.name })),
+      ]
+    : [{ itemId: ALL_KIT_ID, itemName: ALL_KIT_LABEL }]
+
+  return (
+    <div className="min-h-screen bg-[oklch(0.11_0.02_155)] text-white pb-20">
+      <header className="border-b border-white/10 bg-black/30 backdrop-blur-md">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
+          <div className="flex items-center gap-3">
+            <Link
+              href={order ? `/track?code=${encodeURIComponent(order.tracking_number || order.id)}` : "/track"}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/80 hover:bg-white/10 transition"
+            >
+              <ArrowLeft className="size-3.5" />
+              Back to Track
+            </Link>
+            <div>
+              <h1 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                <Camera className="size-5 text-emerald-400" />
+                Received Components Photo Verification
+              </h1>
+              <p className="text-[11px] text-white/55">
+                Upload photos of all components received from Go RoBo after delivery
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/dashboard/orders"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition"
+          >
+            <Package className="size-3.5" />
+            My Orders
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 py-8 space-y-6">
+        {/* Order Lookup Card */}
+        <section className="rounded-2xl border border-white/10 bg-white/4 p-5 sm:p-6">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void loadOrderDetails(lookupInput)
+            }}
+            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          >
+            <div className="flex-1">
+              <label htmlFor={lookupInputId} className="mb-1.5 block text-xs font-semibold text-white/75">
+                Enter Your Go RoBo Tracking Number or Order ID
+              </label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-white/35" />
+                <input
+                  id={lookupInputId}
+                  value={lookupInput}
+                  onChange={(e) => setLookupInput(e.target.value)}
+                  placeholder="e.g. GRB-1AAC9 or GRB-HAR02"
+                  className="w-full rounded-xl border border-white/15 bg-black/40 py-2.5 pl-10 pr-4 font-mono text-sm text-white placeholder-white/30 outline-none focus:border-emerald-400"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={loadingOrder}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-black hover:bg-emerald-400 disabled:opacity-50 transition cursor-pointer shrink-0"
+            >
+              {loadingOrder ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
+              {loadingOrder ? "Loading Order..." : "Load My Components"}
+            </button>
+          </form>
+
+          {lookupError && (
+            <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+              {lookupError}
+            </div>
+          )}
+        </section>
+
+        {order && (
+          <>
+            {/* Order Summary + Components Checklist */}
+            <section className="rounded-2xl border border-white/10 bg-white/4 p-5 sm:p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 font-mono text-xs font-bold text-emerald-300">
+                      #{order.tracking_number || order.id.slice(0, 8).toUpperCase()}
+                    </span>
+                    <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold capitalize text-white/85">
+                      {order.status.replace(/_/g, " ")}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-xs text-white/60">
+                      <Truck className="size-3.5 text-emerald-400" />
+                      {order.delivery_mode === "buzz" ? "Buzz Express" : "Normal Delivery"}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-white/55">
+                    Recipient: {order.customer_name} ({order.phone_masked}) · Order Total: {formatINR(order.subtotal)}
+                  </p>
+                </div>
+
+                <div className="text-right text-xs text-white/60">
+                  <span className="font-mono font-bold text-emerald-300">{uploadedPhotos.length}</span> photo(s) uploaded
+                </div>
+              </div>
+
+              {/* Checklist of all components in the order */}
+              <div>
+                <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                  <Package className="size-3.5 text-emerald-400" />
+                  All Components in Your Delivery ({order.items.length})
+                </h2>
+                <div className="space-y-2.5">
+                  {order.items.map((item, idx) => {
+                    const countForItem = uploadedPhotos.filter((p) => p.item_id === item.itemId).length
+                    const stagedForItem = stagedPhotos.filter((p) => p.itemId === item.itemId).length
+                    return (
+                      <div
+                        key={idx}
+                        className="flex flex-col gap-3 rounded-xl border border-white/10 bg-black/30 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="whitespace-normal break-words text-sm font-medium text-white leading-snug">
+                            {item.name}
+                          </p>
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-white/50">
+                            <span className="font-mono">Qty: {item.quantity}</span>
+                            <span className="font-mono">SKU: {item.itemId}</span>
+                            {countForItem > 0 && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                                <CheckCircle2 className="size-3" />
+                                {countForItem} photo(s) saved
+                              </span>
+                            )}
+                            {stagedForItem > 0 && (
+                              <span className="rounded-full bg-cyan-500/20 px-2 py-0.5 text-[11px] font-semibold text-cyan-300">
+                                {stagedForItem} ready to upload
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <label className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/22 transition cursor-pointer">
+                          <Camera className="size-3.5" />
+                          <span>Add Photo</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            capture="environment"
+                            multiple
+                            className="sr-only"
+                            onChange={(e) => {
+                              void handleFilesChosen(e.target.files, {
+                                itemId: item.itemId,
+                                itemName: item.name,
+                              })
+                              e.target.value = ""
+                            }}
+                          />
+                        </label>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </section>
+
+            {/* Main Upload Form */}
+            <section className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-white/4 to-transparent p-5 sm:p-6">
+              <form onSubmit={handleSubmitPhotos} className="space-y-5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="text-base font-bold text-white flex items-center gap-2">
+                      <Sparkles className="size-4 text-emerald-400" />
+                      Upload Photos of All Received Components
+                    </h2>
+                    <p className="mt-0.5 text-xs text-white/60">
+                      Take a clear photo showing all received boards/modules laid out together, or add photos component-by-component above.
+                    </p>
+                  </div>
+
+                  <label
+                    htmlFor={mainFileInputId}
+                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-black hover:bg-emerald-400 transition cursor-pointer shadow-lg shadow-emerald-500/20"
+                  >
+                    {processingFiles ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
+                    <span>{processingFiles ? "Preparing Photos..." : "Choose / Take Kit Photos"}</span>
+                    <input
+                      id={mainFileInputId}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      capture="environment"
+                      multiple
+                      className="sr-only"
+                      onChange={(e) => {
+                        setActiveTargetItem({ itemId: ALL_KIT_ID, itemName: ALL_KIT_LABEL })
+                        void handleFilesChosen(e.target.files, {
+                          itemId: ALL_KIT_ID,
+                          itemName: ALL_KIT_LABEL,
+                        })
+                        e.target.value = ""
+                      }}
+                    />
+                  </label>
+                </div>
+
+                {/* Staged Photo Thumbnails */}
+                {stagedPhotos.length > 0 && (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {stagedPhotos.map((photo) => (
+                      <div
+                        key={photo.localId}
+                        className="rounded-xl border border-white/15 bg-black/45 p-3 space-y-2.5"
+                      >
+                        <div className="relative aspect-video overflow-hidden rounded-lg bg-black/60">
+                          <img
+                            src={photo.imageDataUrl}
+                            alt={photo.itemName}
+                            className="size-full object-contain"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStagedPhotos((prev) => prev.filter((p) => p.localId !== photo.localId))
+                            }
+                            aria-label="Remove staged photo"
+                            className="absolute right-2 top-2 rounded-lg bg-black/70 p-1.5 text-white/80 hover:bg-rose-500 hover:text-white transition cursor-pointer"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-white/45">
+                            Component Shown
+                          </label>
+                          <select
+                            value={photo.itemId}
+                            onChange={(e) => {
+                              const picked = componentOptions.find((c) => c.itemId === e.target.value)
+                              if (!picked) return
+                              setStagedPhotos((prev) =>
+                                prev.map((p) =>
+                                  p.localId === photo.localId
+                                    ? { ...p, itemId: picked.itemId, itemName: picked.itemName }
+                                    : p
+                                )
+                              )
+                            }}
+                            className="w-full rounded-lg border border-white/10 bg-zinc-900 px-2.5 py-1.5 text-xs text-white outline-none focus:border-emerald-400"
+                          >
+                            {componentOptions.map((opt) => (
+                              <option key={opt.itemId} value={opt.itemId}>
+                                {opt.itemName}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <input
+                          value={photo.caption}
+                          onChange={(e) =>
+                            setStagedPhotos((prev) =>
+                              prev.map((p) =>
+                                p.localId === photo.localId ? { ...p, caption: e.target.value } : p
+                              )
+                            )
+                          }
+                          placeholder="Optional caption (e.g. Packed & working)"
+                          className="w-full rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-white placeholder-white/35 outline-none focus:border-emerald-400"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {order.requires_phone_last4 && (
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5">
+                    <label htmlFor={last4InputId} className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-amber-200">
+                      <ShieldCheck className="size-4 text-amber-400" />
+                      Confirm Delivery Receipt: Last 4 digits of your order mobile number *
+                    </label>
+                    <input
+                      id={last4InputId}
+                      value={phoneLast4}
+                      onChange={(e) => setPhoneLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                      placeholder="e.g. 1897"
+                      maxLength={4}
+                      className="mt-1 w-40 rounded-lg border border-amber-400/40 bg-black/50 px-3 py-1.5 font-mono text-sm text-white outline-none focus:border-emerald-400"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label htmlFor={noteInputId} className="mb-1 block text-xs font-medium text-white/70">
+                    Delivery / Condition Note (Optional)
+                  </label>
+                  <textarea
+                    id={noteInputId}
+                    rows={2}
+                    value={customerNote}
+                    onChange={(e) => setCustomerNote(e.target.value)}
+                    placeholder="e.g. Received all components in good condition!"
+                    className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder-white/35 outline-none focus:border-emerald-400"
+                  />
+                </div>
+
+                {submitFeedback && (
+                  <div
+                    className={`rounded-xl border px-4 py-3 text-xs ${
+                      submitFeedback.tone === "ok"
+                        ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-200"
+                        : "border-rose-500/35 bg-rose-500/15 text-rose-200"
+                    }`}
+                  >
+                    {submitFeedback.text}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-3">
+                  <button
+                    type="submit"
+                    disabled={submitting || stagedPhotos.length === 0}
+                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-bold text-black hover:bg-emerald-400 disabled:opacity-45 transition cursor-pointer"
+                  >
+                    {submitting ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
+                    {submitting
+                      ? "Uploading Photos..."
+                      : `Submit ${stagedPhotos.length || ""} Received Component Photo${
+                          stagedPhotos.length === 1 ? "" : "s"
+                        }`}
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            {/* Saved Photos Gallery */}
+            {uploadedPhotos.length > 0 && (
+              <section className="rounded-2xl border border-white/10 bg-white/4 p-5 sm:p-6">
+                <h2 className="mb-4 text-sm font-bold text-white flex items-center gap-2">
+                  <CheckCircle2 className="size-4 text-emerald-400" />
+                  Submitted Received Component Photos ({uploadedPhotos.length})
+                </h2>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {uploadedPhotos.map((photo) => (
+                    <div
+                      key={photo.id}
+                      className="overflow-hidden rounded-xl border border-white/10 bg-black/40"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setPreviewLightboxUrl(photo.image_data_url)}
+                        className="block w-full aspect-video bg-black/60 overflow-hidden cursor-zoom-in"
+                      >
+                        <img
+                          src={photo.image_data_url}
+                          alt={photo.item_name}
+                          className="size-full object-contain hover:scale-105 transition"
+                        />
+                      </button>
+                      <div className="p-3 text-xs space-y-1">
+                        <p className="whitespace-normal break-words font-semibold text-white leading-snug">
+                          {photo.item_name}
+                        </p>
+                        {photo.caption && (
+                          <p className="text-white/65">{photo.caption}</p>
+                        )}
+                        {photo.customer_note && (
+                          <p className="text-emerald-300/80">Note: {photo.customer_note}</p>
+                        )}
+                        <p className="font-mono text-[10px] text-white/40">
+                          {new Date(photo.created_at).toLocaleString("en-IN")}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
+        )}
+      </main>
+
+      {previewLightboxUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          onClick={() => setPreviewLightboxUrl(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setPreviewLightboxUrl(null)}
+            aria-label="Close photo preview"
+            className="absolute right-4 top-4 rounded-xl bg-white/10 p-2 text-white hover:bg-white/20"
+          >
+            <X className="size-5" />
+          </button>
+          <img
+            src={previewLightboxUrl}
+            alt="Received component full view"
+            className="max-h-[90vh] max-w-[95vw] rounded-xl object-contain"
+          />
+        </div>
+      )}
+    </div>
+  )
+}

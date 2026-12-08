@@ -1,7 +1,9 @@
 "use client"
 
 import React, { useState } from "react"
+import Link from "next/link"
 import {
+  Camera,
   Download,
   FileText,
   Package,
@@ -216,6 +218,16 @@ export function OrderCard({ order, onTrack }: OrderCardProps) {
               <Download className={`h-3.5 w-3.5 ${isDownloading ? "animate-bounce" : ""}`} />
               <span>{isDownloading ? "Generating PDF..." : order.status === "delivered" ? "Download Tax Invoice (Delivered)" : "Download Bill / Invoice"}</span>
             </button>
+
+            {order.status === "delivered" && (
+              <Link
+                href={`/received-photos?code=${encodeURIComponent(order.tracking_number || order.id)}`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3.5 py-2 text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/25 transition-colors"
+              >
+                <Camera className="h-3.5 w-3.5" />
+                <span>Upload Received Photos</span>
+              </Link>
+            )}
           </div>
         </div>
       </div>

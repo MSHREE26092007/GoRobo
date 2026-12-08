@@ -37,6 +37,40 @@ export interface SendEmailResult {
   message: string
 }
 
+function extractResendSandboxOwner(errMsg: unknown): string | null {
+  const txt = typeof errMsg === "string" ? errMsg : JSON.stringify(errMsg || "")
+  const match = txt.match(/own email address \(([^)\s]+@[^)\s]+)\)/i)
+  return match?.[1] || null
+}
+
+async function sendResendViaFetch(
+  apiKey: string,
+  toEmail: string,
+  replyTo: string,
+  subject: string,
+  html: string
+) {
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: FROM_EMAIL,
+      to: [toEmail],
+      reply_to: replyTo,
+      subject,
+      html,
+    }),
+  })
+  if (!response.ok) {
+    const errorText = await response.text()
+    throw new Error(errorText)
+  }
+  return response.json()
+}
+
 const ADMIN_EMAIL =
   process.env.ADMIN_EMAIL || process.env.CONTACT_EMAIL || "goroboservices@gmail.com"
 const FROM_EMAIL =
@@ -162,37 +196,53 @@ export async function sendInquiryEmail(
           resendResult?.id
         )
       } catch (sdkErr: any) {
-        // Resend SDK not installed — fallback to raw fetch
-        console.warn(
-          "[lib/email] Resend SDK unavailable, using fetch:",
-          sdkErr?.message?.slice(0, 60)
-        )
-        const response = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${resendApiKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            from: FROM_EMAIL,
-            to: [targetEmail],
-            reply_to: data.customerEmail,
+        const ownerFallback = extractResendSandboxOwner(sdkErr?.message || sdkErr)
+        if (ownerFallback && ownerFallback.toLowerCase() !== targetEmail.toLowerCase()) {
+          resendResult = await sendResendViaFetch(
+            resendApiKey,
+            ownerFallback,
+            data.customerEmail,
             subject,
-            html: htmlContent,
-          }),
-        })
-
-        if (!response.ok) {
-          const errorText = await response.text()
-          console.warn("[lib/email] Resend API error:", errorText)
-          throw new Error(errorText)
+            htmlContent
+          )
+          console.log(
+            "[lib/email] Delivered via Resend verified owner fallback:",
+            ownerFallback,
+            resendResult?.id
+          )
+        } else {
+          // Resend SDK unavailable — fallback to raw fetch
+          console.warn(
+            "[lib/email] Resend SDK unavailable, using fetch:",
+            sdkErr?.message?.slice(0, 60)
+          )
+          try {
+            resendResult = await sendResendViaFetch(
+              resendApiKey,
+              targetEmail,
+              data.customerEmail,
+              subject,
+              htmlContent
+            )
+          } catch (fetchErr: any) {
+            const fetchOwner = extractResendSandboxOwner(fetchErr?.message)
+            if (fetchOwner && fetchOwner.toLowerCase() !== targetEmail.toLowerCase()) {
+              resendResult = await sendResendViaFetch(
+                resendApiKey,
+                fetchOwner,
+                data.customerEmail,
+                subject,
+                htmlContent
+              )
+            } else {
+              throw fetchErr
+            }
+          }
+          console.log(
+            "[lib/email] Email sent via Resend fetch:",
+            resendResult?.id
+          )
         }
-
-        resendResult = await response.json()
-        console.log(
-          "[lib/email] Email sent via Resend fetch:",
-          resendResult?.id
-        )
       }
 
       return {

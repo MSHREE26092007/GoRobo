@@ -1,16 +1,21 @@
 "use client"
 
-import { Users as CustomersIcon } from "lucide-react"
+import { Users as CustomersIcon, BellRing as AlertsBellIcon, Camera as PhotosIcon } from "lucide-react"
 import { AdminCustomersTab } from "./AdminCustomersTab"
+import { AdminAlertsTab } from "./AdminAlertsTab"
+import { AdminReceivedPhotosTab } from "./AdminReceivedPhotosTab"
+import type { ReceivedComponentPhotoRecord } from "@/lib/received-photos-db"
 
-import { useEffect, useState, useCallback, useMemo } from "react"
+import { useEffect, useState, useCallback, useMemo, useRef } from "react"
 import {
   type Order,
   type OrderStatus,
   STATUS_LABELS,
   HISTORICAL_PROFIT_INR,
   isHistoricalOrder,
+  resolveOrderItemName,
 } from "@/lib/orders-local"
+import { products as staticCatalogProducts } from "@/lib/products"
 
 async function apiFetchAllOrders(): Promise<Order[]> {
   try {
@@ -366,8 +371,35 @@ function SqlSetupModal({ onClose }: { onClose: () => void }) {
 }
 
 // ── Order Detail Modal ────────────────────────────────────────────────────────
-function DetailModal({ order, onClose, onEdit }: { order: Order; onClose: () => void; onEdit: () => void }) {
+function DetailModal({
+  order,
+  catalogNameMap,
+  onClose,
+  onEdit,
+}: {
+  order: Order
+  catalogNameMap?: ReadonlyMap<string, string>
+  onClose: () => void
+  onEdit: () => void
+}) {
   const [copiedLink, setCopiedLink] = useState(false)
+  const [receivedPhotos, setReceivedPhotos] = useState<ReceivedComponentPhotoRecord[]>([])
+
+  useEffect(() => {
+    let active = true
+    const key = order.tracking_number || order.id
+    fetch(`/api/orders/received-photos?code=${encodeURIComponent(key)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && data && Array.isArray(data.photos)) {
+          setReceivedPhotos(data.photos as ReceivedComponentPhotoRecord[])
+        }
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [order.id, order.tracking_number])
 
   function copyTrackingLink() {
     const origin = typeof window !== "undefined" ? window.location.origin : ""
@@ -496,14 +528,19 @@ Track online: ${originUrl}/track?q=${order.tracking_number ?? order.id}`
 
         {/* Items & Revenue breakdown */}
         <div className="mt-4 rounded-xl bg-white/4 p-4 border border-white/8">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-white/50">Items & Line Totals</p>
-          <div className="space-y-2">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-white/50">Items &amp; Line Totals (Full Names)</p>
+          <div className="space-y-2.5">
             {order.items.map((item, i) => (
-              <div key={i} className="flex items-center justify-between text-sm">
-                <span className="flex-1 truncate text-white/80">{item.name ?? item.itemId}</span>
-                <div className="ml-2 flex shrink-0 items-center gap-3">
-                  <span className="text-white/40">×{item.quantity}</span>
-                  {item.price ? <span className="font-mono text-white/70">{formatINR(item.price * item.quantity)}</span> : null}
+              <div key={i} className="flex items-start justify-between gap-3 text-sm">
+                <div className="flex-1 min-w-0">
+                  <p className="whitespace-normal break-words leading-snug text-white/90">
+                    {resolveOrderItemName(item, catalogNameMap)}
+                  </p>
+                  <span className="font-mono text-[10px] text-white/40">SKU: {item.itemId}</span>
+                </div>
+                <div className="ml-2 flex shrink-0 items-center gap-3 pt-0.5">
+                  <span className="text-white/50">×{item.quantity}</span>
+                  {item.price ? <span className="font-mono text-white/80">{formatINR(item.price * item.quantity)}</span> : null}
                 </div>
               </div>
             ))}
@@ -550,6 +587,45 @@ Track online: ${originUrl}/track?q=${order.tracking_number ?? order.id}`
               Download PDF Invoice
             </a>
           </div>
+        </div>
+
+        {/* Customer Received Components Photos Proof */}
+        <div className="mt-3 rounded-xl border border-cyan-500/25 bg-cyan-500/8 p-4">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <p className="text-xs font-bold text-white flex items-center gap-1.5">
+              <PhotosIcon className="size-4 text-cyan-400" />
+              Received Components Photos ({receivedPhotos.length})
+            </p>
+            <a
+              href={`/received-photos?code=${encodeURIComponent(order.tracking_number || order.id)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[11px] font-medium text-cyan-300 hover:underline"
+            >
+              Open Upload Page ↗
+            </a>
+          </div>
+          {receivedPhotos.length === 0 ? (
+            <p className="text-[11px] text-white/50">
+              No delivery confirmation photos uploaded by customer yet.
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 mt-2">
+              {receivedPhotos.map((photo) => (
+                <div key={photo.id} className="rounded-lg border border-white/10 bg-black/40 overflow-hidden">
+                  <img
+                    src={photo.image_data_url}
+                    alt={photo.item_name}
+                    className="h-24 w-full object-contain bg-black/50"
+                  />
+                  <div className="p-1.5 text-[10px] text-white/75">
+                    <p className="whitespace-normal break-words leading-snug font-medium">{photo.item_name}</p>
+                    {photo.caption && <p className="text-white/45 mt-0.5">{photo.caption}</p>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="mt-5 flex gap-2">
@@ -928,7 +1004,17 @@ export function AdminClientDashboard({
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null)
   const [showSqlModal, setShowSqlModal] = useState(false)
   const [dbStatus, setDbStatus] = useState<{ connected: boolean; tableExists: boolean; error?: string } | null>(null)
-  const [activeSection, setActiveSection] = useState<"live" | "past" | "components" | "customers" | "invoices" | "zoho">("live")
+  const [activeSection, setActiveSection] = useState<"live" | "past" | "components" | "customers" | "invoices" | "photos" | "alerts" | "zoho">("live")
+  const [whatsappConfigured, setWhatsappConfigured] = useState<boolean | null>(null)
+  const [incomingOrderAlert, setIncomingOrderAlert] = useState<Order | null>(null)
+  const seenOrderIdsRef = useRef<Set<string> | null>(null)
+  const [catalogNameMap, setCatalogNameMap] = useState<Map<string, string>>(() => {
+    const map = new Map<string, string>()
+    for (const p of staticCatalogProducts) {
+      if (p.id && p.name) map.set(p.id.toLowerCase(), p.name)
+    }
+    return map
+  })
 
   const handleQuickStatusUpdate = async (order: Order, newStatus: OrderStatus) => {
     try {
@@ -960,16 +1046,32 @@ export function AdminClientDashboard({
       })
   }, [])
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) setLoading(true)
     const [data, status] = await Promise.all([
       apiFetchAllOrders(),
       apiCheckSupabaseStatus(),
     ])
+    if (seenOrderIdsRef.current) {
+      const newlyArrived = data.find(
+        (o) => !seenOrderIdsRef.current!.has(o.id) && !isHistoricalOrder(o)
+      )
+      if (newlyArrived) {
+        setIncomingOrderAlert(newlyArrived)
+        if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+          try {
+            new Notification(`🛒 Order Came! (#${newlyArrived.tracking_number || newlyArrived.id.slice(0, 8)})`, {
+              body: `${newlyArrived.customer_name} · ₹${newlyArrived.subtotal} · ${newlyArrived.items.length} item(s)`,
+            })
+          } catch {}
+        }
+      }
+    }
+    seenOrderIdsRef.current = new Set(data.map((o) => o.id))
     setOrders(data)
     setDbStatus(status)
     setLastRefresh(new Date())
-    setLoading(false)
+    if (!opts?.silent) setLoading(false)
   }, [])
 
   const handleQuickMarkDelivered = async (order: Order) => {
@@ -983,7 +1085,38 @@ export function AdminClientDashboard({
   }
 
   useEffect(() => {
-    if (authed) load()
+    if (!authed) return
+    void load()
+
+    fetch("/api/gorobo/items")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (res && Array.isArray(res.items)) {
+          setCatalogNameMap((prev) => {
+            const next = new Map(prev)
+            for (const p of res.items as Array<{ id?: string; name?: string }>) {
+              if (p.id && p.name) next.set(String(p.id).toLowerCase(), String(p.name))
+            }
+            return next
+          })
+        }
+      })
+      .catch(() => {})
+
+    fetch("/api/admin/notifications", { credentials: "include", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (res?.status && typeof res.status.whatsapp_configured === "boolean") {
+          setWhatsappConfigured(res.status.whatsapp_configured)
+        }
+      })
+      .catch(() => {})
+
+    const pollTimer = setInterval(() => {
+      void load({ silent: true })
+    }, 30_000)
+
+    return () => clearInterval(pollTimer)
   }, [authed, load])
 
   async function handleCloudSync() {
@@ -1130,7 +1263,8 @@ export function AdminClientDashboard({
         o.customer_name.toLowerCase().includes(q) ||
         o.phone.includes(q) ||
         o.id.toLowerCase().includes(q) ||
-        (o.tracking_number ?? "").toLowerCase().includes(q)
+        (o.tracking_number ?? "").toLowerCase().includes(q) ||
+        o.items.some((it) => resolveOrderItemName(it, catalogNameMap).toLowerCase().includes(q))
       const matchStatus = filterStatus === "all" || o.status === filterStatus
       const matchMode = filterMode === "all" || o.delivery_mode === filterMode
       return matchSearch && matchStatus && matchMode
@@ -1203,7 +1337,7 @@ export function AdminClientDashboard({
 
             {/* Refresh */}
             <button
-              onClick={load}
+              onClick={() => void load()}
               disabled={loading}
               className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/60 hover:bg-white/5 hover:text-white transition disabled:opacity-40"
             >
@@ -1254,6 +1388,83 @@ export function AdminClientDashboard({
             </span>
             <button onClick={() => setSyncNotice(null)} className="text-cyan-400 hover:text-white">
               <X className="size-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Real-Time New Incoming Order Alert Banner */}
+        {incomingOrderAlert && (
+          <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-emerald-400/50 bg-emerald-500/15 p-4 text-xs text-emerald-100 shadow-lg shadow-emerald-500/10 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <AlertsBellIcon className="size-5 text-emerald-300 shrink-0 mt-0.5 animate-bounce" />
+              <div>
+                <p className="font-bold text-sm text-white">
+                  🛒 Order Came! #{incomingOrderAlert.tracking_number || incomingOrderAlert.id.slice(0, 8)} · {incomingOrderAlert.customer_name} ({formatINR(incomingOrderAlert.subtotal)})
+                </p>
+                <div className="mt-1 space-y-0.5 text-xs text-emerald-100/85">
+                  {incomingOrderAlert.items.map((it, idx) => (
+                    <p key={idx} className="whitespace-normal break-words">
+                      • {resolveOrderItemName(it, catalogNameMap)} × {it.quantity}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setViewOrder(incomingOrderAlert)
+                  setIncomingOrderAlert(null)
+                }}
+                className="rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-emerald-400 cursor-pointer"
+              >
+                Inspect Order
+              </button>
+              <button
+                type="button"
+                onClick={() => setIncomingOrderAlert(null)}
+                className="rounded-lg p-1 text-emerald-200/70 hover:text-white"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* WhatsApp Agent Setup Banner if not connected */}
+        {whatsappConfigured === false && activeSection !== "alerts" && (
+          <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/8 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <AlertsBellIcon className="size-5 text-emerald-400 shrink-0" />
+              <div>
+                <p className="text-sm font-semibold text-emerald-300">
+                  WhatsApp &quot;Order Came!&quot; Agent is Ready to Activate
+                </p>
+                <p className="text-xs text-white/65">
+                  Connect CallMeBot (30s free), Twilio WhatsApp, Meta Cloud API, or a custom webhook so every customer order alerts your WhatsApp automatically.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveSection("photos")}
+              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                activeSection === "photos"
+                  ? "bg-cyan-400 text-black shadow-lg shadow-cyan-400/25"
+                  : "text-white/60 hover:text-white hover:bg-white/6"
+              }`}
+            >
+              <PhotosIcon className="size-3.5" />
+              <span>📸 Received Photos</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSection("alerts")}
+              className="shrink-0 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black hover:bg-emerald-400 transition cursor-pointer"
+            >
+              Setup WhatsApp Alerts
             </button>
           </div>
         )}
@@ -1364,6 +1575,37 @@ export function AdminClientDashboard({
 
             <button
               type="button"
+              onClick={() => setActiveSection("photos")}
+              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                activeSection === "photos"
+                  ? "bg-cyan-400 text-black shadow-lg shadow-cyan-400/25"
+                  : "text-white/60 hover:text-white hover:bg-white/6"
+              }`}
+            >
+              <PhotosIcon className="size-3.5" />
+              <span>📸 Received Photos</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSection("alerts")}
+              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                activeSection === "alerts"
+                  ? "bg-emerald-400 text-black shadow-lg shadow-emerald-400/25"
+                  : "text-white/60 hover:text-white hover:bg-white/6"
+              }`}
+            >
+              <AlertsBellIcon className="size-3.5" />
+              <span>🔔 WhatsApp Alerts</span>
+              {whatsappConfigured === false && (
+                <span className="rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[10px] text-amber-300">
+                  Setup
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveSection("zoho")}
               className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
                 activeSection === "zoho"
@@ -1397,6 +1639,16 @@ export function AdminClientDashboard({
                 <CustomersIcon className="size-3.5 text-teal-400" />
                 <span>Customer List · Custom Profiles &amp; Order Ledger</span>
               </div>
+            ) : activeSection === "photos" ? (
+              <div className="flex items-center gap-2 text-xs text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 px-3 py-1.5 rounded-xl">
+                <PhotosIcon className="size-3.5 text-cyan-400" />
+                <span>Customer Delivery Proof · Uploaded Component Photos</span>
+              </div>
+            ) : activeSection === "alerts" ? (
+              <div className="flex items-center gap-2 text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl">
+                <AlertsBellIcon className="size-3.5 text-emerald-400" />
+                <span>Automated WhatsApp Order Agent &amp; Delivery Audit Logs</span>
+              </div>
             ) : activeSection === "invoices" ? (
               <div className="flex items-center gap-2 text-xs text-violet-300 bg-violet-500/10 border border-violet-500/20 px-3 py-1.5 rounded-xl">
                 <Receipt className="size-3.5 text-violet-400" />
@@ -1414,6 +1666,10 @@ export function AdminClientDashboard({
         {/* ── SECTION CONTENT SWITCHER ── */}
         {activeSection === "components" ? (
           <AdminComponentsTab />
+        ) : activeSection === "photos" ? (
+          <AdminReceivedPhotosTab />
+        ) : activeSection === "alerts" ? (
+          <AdminAlertsTab />
         ) : activeSection === "customers" ? (
           <AdminCustomersTab
             orders={orders}
@@ -1821,6 +2077,7 @@ export function AdminClientDashboard({
                   <tr>
                     <th className="px-4 py-3.5 font-medium">Customer & Date</th>
                     <th className="px-4 py-3.5 font-medium">Contact</th>
+                    <th className="px-4 py-3.5 font-medium">Components Ordered</th>
                     <th className="px-4 py-3.5 font-medium">Delivery Mode</th>
                     <th className="px-4 py-3.5 font-medium">Order Status</th>
                     <th className="px-4 py-3.5 font-medium">Order Revenue</th>
@@ -1846,6 +2103,16 @@ export function AdminClientDashboard({
                       </td>
                       <td className="px-4 py-3.5 font-mono text-xs text-white/70">
                         +91 {order.phone}
+                      </td>
+                      <td className="px-4 py-3.5 max-w-md">
+                        <div className="space-y-1 text-xs">
+                          {(order.items || []).map((it, idx) => (
+                            <p key={idx} className="whitespace-normal break-words leading-snug text-white/85">
+                              • {resolveOrderItemName(it, catalogNameMap)}{" "}
+                              <span className="font-mono text-emerald-300">×{it.quantity}</span>
+                            </p>
+                          ))}
+                        </div>
                       </td>
                       <td className="px-4 py-3.5">
                         {order.delivery_mode === "buzz" ? (
@@ -2000,20 +2267,30 @@ export function AdminClientDashboard({
                     </span>
                   </div>
 
-                  <div className="mb-3 flex items-center justify-between text-xs">
-                    <div>
-                      <span className="font-mono text-sm font-bold text-emerald-400">
-                        {formatINR(order.subtotal)}
-                      </span>
-                      <span className="text-white/40 ml-2">({order.items.length} items)</span>
+                  <div className="mb-3 space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="font-mono text-sm font-bold text-emerald-400">
+                          {formatINR(order.subtotal)}
+                        </span>
+                        <span className="text-white/40 ml-2">({order.items.length} items)</span>
+                      </div>
+                      {order.delivery_mode === "buzz" ? (
+                        <span className="inline-flex items-center gap-1 text-amber-400 font-semibold">
+                          <Zap className="size-3" /> Buzz Express
+                        </span>
+                      ) : (
+                        <span className="text-white/40">Standard</span>
+                      )}
                     </div>
-                    {order.delivery_mode === "buzz" ? (
-                      <span className="inline-flex items-center gap-1 text-amber-400 font-semibold">
-                        <Zap className="size-3" /> Buzz Express
-                      </span>
-                    ) : (
-                      <span className="text-white/40">Standard</span>
-                    )}
+                    <div className="rounded-xl bg-white/[0.03] px-3 py-2 border border-white/5 space-y-1">
+                      {(order.items || []).map((it, idx) => (
+                        <p key={idx} className="whitespace-normal break-words leading-snug text-[11px] text-white/80">
+                          • {resolveOrderItemName(it, catalogNameMap)}{" "}
+                          <span className="font-mono text-emerald-300">×{it.quantity}</span>
+                        </p>
+                      ))}
+                    </div>
                   </div>
 
                   <div className="flex items-center justify-between pt-1">
@@ -2089,6 +2366,7 @@ export function AdminClientDashboard({
       {viewOrder && !editOrder && (
         <DetailModal
           order={viewOrder}
+          catalogNameMap={catalogNameMap}
           onClose={() => setViewOrder(null)}
           onEdit={() => {
             setEditOrder(viewOrder)

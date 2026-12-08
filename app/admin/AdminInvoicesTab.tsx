@@ -282,7 +282,7 @@ export function AdminInvoicesTab({ orders, onOpenInvoiceModal, onCreateOrder }: 
                     <th className="py-3 pl-4 pr-3">Order ID / Date</th>
                     <th className="px-3 py-3">Customer</th>
                     <th className="px-3 py-3">Delivery</th>
-                    <th className="px-3 py-3 text-right">Items</th>
+                    <th className="px-3 py-3">Components</th>
                     <th className="px-3 py-3 text-right">Amount</th>
                     <th className="px-3 py-3 text-center">Status</th>
                     <th className="py-3 pl-3 pr-4 text-center">Action</th>
@@ -312,8 +312,19 @@ export function AdminInvoicesTab({ orders, onOpenInvoiceModal, onCreateOrder }: 
                           {ord.delivery_mode}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-right font-mono text-xs text-slate-300">
-                        {ord.items ? ord.items.length : 1} items
+                      <td className="px-3 py-3 max-w-xs">
+                        <p className="font-mono text-xs text-slate-300">
+                          {ord.items ? ord.items.length : 1} items
+                        </p>
+                        {ord.items && ord.items.length > 0 && (
+                          <div className="mt-1 space-y-0.5 text-[11px] text-slate-400">
+                            {ord.items.map((it, idx) => (
+                              <p key={idx} className="whitespace-normal break-words leading-snug">
+                                • {it.name || it.itemId} × {it.quantity}
+                              </p>
+                            ))}
+                          </div>
+                        )}
                       </td>
                       <td className="px-3 py-3 text-right font-mono text-sm font-semibold text-emerald-400">
                         {formatINR(ord.subtotal)}
@@ -483,7 +494,7 @@ export function AdminInvoicesTab({ orders, onOpenInvoiceModal, onCreateOrder }: 
                         className="flex w-full items-center justify-between rounded-lg p-2 text-left text-xs transition-colors hover:bg-white/10"
                       >
                         <div className="min-w-0 pr-3">
-                          <p className="truncate font-medium text-white">{it.name}</p>
+                          <p className="whitespace-normal break-words leading-snug font-medium text-white">{it.name}</p>
                           <p className="text-[11px] text-slate-400">
                             {it.category} • ID: {it.id}
                           </p>

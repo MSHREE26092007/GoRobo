@@ -1,8 +1,10 @@
 "use client"
 
 import React, { useState, useEffect, useMemo, useCallback } from "react"
+import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import {
+  Camera,
   CheckCircle2,
   Package,
   Radio,
@@ -699,6 +701,16 @@ export function CustomerOrderTrackingView({
             <MessageCircle className="size-4" />
             <span>WhatsApp Support</span>
           </button>
+
+          {activeStage === 5 && (
+            <Link
+              href={`/received-photos?code=${encodeURIComponent(trackingCode)}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-4 py-2.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25 transition-colors"
+            >
+              <Camera className="size-4" />
+              <span>Upload Received Photos</span>
+            </Link>
+          )}
         </div>
 
         <span className="font-mono text-xs text-slate-400">

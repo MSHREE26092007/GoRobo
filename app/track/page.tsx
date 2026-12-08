@@ -29,6 +29,7 @@ import {
   Layers,
   FileText,
   Download,
+  Camera,
 } from "lucide-react"
 import Link from "next/link"
 import { HyperlocalRadarView } from "@/components/HyperlocalRadarView"
@@ -1147,7 +1148,7 @@ function TrackContent() {
                           <span className="shrink-0 rounded-md bg-white/10 border border-white/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-300">
                             {item.itemId}
                           </span>
-                          <span className="truncate text-white/85 font-medium">{item.name}</span>
+                          <span className="whitespace-normal break-words text-white/85 font-medium">{item.name}</span>
                         </div>
 
                         <div className="flex shrink-0 items-center gap-4 font-mono">
@@ -1201,6 +1202,37 @@ function TrackContent() {
                   <Download className="size-4" />
                   Download Tax Invoice (PDF)
                 </a>
+              </div>
+            )}
+
+            {/* ── CARD: UPLOAD RECEIVED COMPONENTS PHOTOS (DELIVERED) ── */}
+            {order.status === "delivered" && (
+              <div className="rounded-3xl border border-cyan-500/35 bg-gradient-to-r from-cyan-500/15 via-emerald-500/10 to-transparent p-6 sm:p-8 backdrop-blur-xl flex flex-col sm:flex-row items-center justify-between gap-5">
+                <div className="flex items-center gap-4">
+                  <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                    <Camera className="size-7" />
+                  </div>
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/20 px-2.5 py-0.5 text-[11px] font-mono font-semibold text-cyan-300 border border-cyan-500/30 mb-1">
+                      <CheckCircle2 className="size-3" />
+                      DELIVERY VERIFICATION
+                    </div>
+                    <h4 className="text-lg font-bold text-white">
+                      Upload Photos of All Received Components
+                    </h4>
+                    <p className="mt-0.5 text-xs text-white/60">
+                      Confirm every module &amp; part in your package arrived safely by uploading photos of all components received.
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  href={`/received-photos?code=${encodeURIComponent(order.tracking_number || order.id)}`}
+                  className="shrink-0 inline-flex items-center gap-2 rounded-2xl bg-cyan-400 px-6 py-3.5 text-sm font-bold text-black shadow-lg shadow-cyan-500/25 hover:bg-cyan-300 transition active:scale-95"
+                >
+                  <Camera className="size-4" />
+                  Upload Component Photos
+                </Link>
               </div>
             )}
 

@@ -314,6 +314,49 @@ export const adminCustomerPatchSchema = z.object({
   notes: optionalTrimmedString(1500),
 })
 
+// Admin WhatsApp & Order Notification Agent settings
+export const adminNotificationSettingsSchema = z.object({
+  action: z.enum(["save", "test"]),
+  admin_whatsapp_phone: optionalTrimmedString(30),
+  callmebot_api_key: optionalTrimmedString(200),
+  twilio_whatsapp_from: optionalTrimmedString(40),
+  meta_phone_number_id: optionalTrimmedString(80),
+  meta_access_token: optionalTrimmedString(400),
+  webhook_url: optionalTrimmedString(500),
+  twilio_sms_enabled: z.boolean().optional(),
+  email_enabled: z.boolean().optional(),
+  clear_callmebot_key: z.boolean().optional(),
+  clear_meta_token: z.boolean().optional(),
+})
+
+// Customer Received Components Photo Upload schemas
+export const receivedPhotoItemSchema = z.object({
+  itemId: trimmedString(1, 120),
+  itemName: trimmedString(1, 240),
+  imageDataUrl: z
+    .string()
+    .regex(
+      /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i,
+      "Only JPEG, PNG, or WebP images are allowed"
+    )
+    .max(1_800_000, "Each photo must be under ~1.3 MB"),
+  caption: optionalTrimmedString(240),
+})
+
+export const receivedPhotoSubmissionSchema = z.object({
+  codeOrOrderId: trimmedString(1, 120),
+  phoneLast4: z
+    .string()
+    .trim()
+    .regex(/^\d{4}$/, "Last 4 digits must be 4 numbers")
+    .optional(),
+  customerNote: optionalTrimmedString(600),
+  photos: z
+    .array(receivedPhotoItemSchema)
+    .min(1, "Please attach at least one photo of your received components")
+    .max(12, "Maximum 12 photos per upload"),
+})
+
 /**
  * Formats Zod validation issues into a concise client-safe error string.
  */

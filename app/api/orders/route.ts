@@ -22,6 +22,7 @@ import {
 } from "@/lib/validation"
 import { computeAuthoritativeOrderPricing } from "@/lib/order-pricing"
 import { isZohoCrmConfigured, syncOrderToZohoCrm } from "@/lib/zoho-crm"
+import { dispatchOrderCameNotifications } from "@/lib/notifications"
 import { scheduleAfterResponse } from "@/lib/background-task"
 import { z } from "zod"
 
@@ -256,11 +257,24 @@ export async function POST(req: NextRequest) {
       payment_status: "pending",
     })
 
-    if (isZohoCrmConfigured()) {
-      scheduleAfterResponse("orders-zoho-create", async () => {
-        await syncOrderToZohoCrm(order)
-      })
-    }
+    scheduleAfterResponse("orders-notify-and-zoho", async () => {
+      await Promise.allSettled([
+        dispatchOrderCameNotifications({
+          id: order.id,
+          tracking_number: order.tracking_number,
+          customer_name: order.customer_name,
+          customer_email: safeEmail || undefined,
+          phone: order.phone,
+          delivery_mode: order.delivery_mode,
+          items: pricing.items,
+          subtotal: pricing.subtotal,
+          total: pricing.total,
+          doorstep_address: addressString || null,
+          maps_url: safeMapsUrl || null,
+        }),
+        isZohoCrmConfigured() ? syncOrderToZohoCrm(order) : Promise.resolve(),
+      ])
+    })
 
     return jsonWithCors(
       req,

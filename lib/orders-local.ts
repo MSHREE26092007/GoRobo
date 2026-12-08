@@ -189,3 +189,78 @@ export const STATUS_ORDER: OrderStatus[] = [
   "out_for_delivery",
   "delivered",
 ]
+
+/** Resolves the most descriptive component name from an order item and optional catalog lookup. */
+export function resolveOrderItemName(
+  item: Pick<OrderItem, "itemId" | "name"> & { quantity?: number; price?: number },
+  catalogNameMap?: ReadonlyMap<string, string> | Record<string, string>
+): string {
+  const rawName = (item.name || "").trim()
+  const isGeneric =
+    !rawName ||
+    rawName.toLowerCase() === "electronic component" ||
+    rawName === item.itemId
+
+  if (!isGeneric) return rawName
+
+  const key = String(item.itemId || "").trim().toLowerCase()
+  if (key && catalogNameMap) {
+    const mapped =
+      typeof (catalogNameMap as ReadonlyMap<string, string>).get === "function"
+        ? (catalogNameMap as ReadonlyMap<string, string>).get(key)
+        : (catalogNameMap as Record<string, string>)[key]
+    if (mapped) return mapped
+  }
+
+  return rawName || item.itemId || "Robotics Component"
+}
+
+/** Builds a clean WhatsApp/agent alert message with full component names for new orders. */
+export function buildOrderAlertMessage(input: {
+  orderId: string
+  trackingNumber?: string | null
+  customerName: string
+  phone: string
+  deliveryMode: string
+  items: OrderItem[]
+  total: number
+  address?: string | null
+  mapsUrl?: string | null
+  appUrl?: string
+  catalogNameMap?: ReadonlyMap<string, string> | Record<string, string>
+}): string {
+  const code = input.trackingNumber || input.orderId
+  const modeLabel =
+    input.deliveryMode === "buzz"
+      ? "Buzz Delivery (Chennai Express)"
+      : input.deliveryMode === "bolt"
+      ? "Bolt Delivery"
+      : "Normal Delivery"
+
+  const itemLines = (input.items || []).map((item) => {
+    const fullName = resolveOrderItemName(item, input.catalogNameMap)
+    const qty = Number(item.quantity || 1)
+    const linePrice = Number(item.price || 0) * qty
+    return linePrice > 0
+      ? `• ${fullName} x ${qty} — ₹${linePrice.toLocaleString("en-IN")}`
+      : `• ${fullName} x ${qty}`
+  })
+
+  const lines = [
+    `🛒 Order Came! Go RoBo (#${code})`,
+    `👤 Customer: ${input.customerName}`,
+    `📞 Phone: +91 ${input.phone.replace(/\D/g, "").slice(-10) || input.phone}`,
+    `🚚 Delivery: ${modeLabel}`,
+    `📦 Components (${itemLines.length}):`,
+    ...itemLines,
+    `💰 Total: ₹${Number(input.total || 0).toLocaleString("en-IN")}`,
+  ]
+
+  if (input.address) lines.push(`🏠 Address: ${input.address}`)
+  if (input.mapsUrl) lines.push(`📍 Location: ${input.mapsUrl}`)
+
+  const baseUrl = (input.appUrl || "https://go-robo.vercel.app").replace(/\/+$/, "")
+  lines.push(`🔗 Open Admin: ${baseUrl}/admin`)
+
+  return lines.join("\n")
+}
