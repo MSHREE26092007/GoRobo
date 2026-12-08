@@ -150,4 +150,13 @@ describe("Supabase fallback and reachability resilience", () => {
     expect(prod.image).toBe("/images/products/_placeholder.svg")
     expect(prod.inStock).toBe(true)
   })
+
+  it("never false-matches non-existent letter-only GRB tracking codes onto unrelated orders", async () => {
+    delete process.env.DATABASE_URL
+    delete process.env.POSTGRES_URL
+    markSupabaseUnavailable("Offline fallback test")
+
+    const foundMissing = await findOrderByTracking("GRB-NONEX")
+    expect(foundMissing).toBeNull()
+  })
 })

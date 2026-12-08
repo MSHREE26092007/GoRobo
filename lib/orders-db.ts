@@ -784,17 +784,28 @@ export async function findOrderByTracking(searchQuery: string): Promise<Order | 
     console.warn("[findOrderByTracking] Supabase search note:", err)
   }
 
-  // 2. Fallback to local storage
+  // 3. Fallback to local storage (exact tracking/ID match strictly before partial/phone match)
   const local = getLocalOrders()
-  const match = local.find(
+  const direct = local.find(
     (o) =>
       o.tracking_number?.toLowerCase() === cleanLower ||
-      o.id.toLowerCase() === cleanLower ||
-      o.id.toLowerCase().startsWith(cleanLower) ||
-      (clean.length >= 6 && o.phone?.replace(/\D/g, "").includes(clean.replace(/\D/g, "")))
+      o.id.toLowerCase() === cleanLower
   )
+  if (direct) return direct
 
-  return match ?? null
+  const prefixMatch =
+    cleanLower.length >= 6
+      ? local.find((o) => o.id.toLowerCase().startsWith(cleanLower))
+      : undefined
+  if (prefixMatch) return prefixMatch
+
+  const cleanDigits = clean.replace(/\D/g, "")
+  const phoneMatch =
+    cleanDigits.length >= 6 && !cleanLower.startsWith("grb-")
+      ? local.find((o) => (o.phone || "").replace(/\D/g, "").includes(cleanDigits))
+      : undefined
+
+  return phoneMatch ?? null
 }
 
 export const STATUS_LABELS: Record<OrderStatus, string> = {
