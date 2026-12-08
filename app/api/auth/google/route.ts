@@ -12,6 +12,20 @@ import { createSignedEphemeralToken, sanitizeRedirectPath } from "@/lib/security
 
 export const dynamic = "force-dynamic"
 
+function getRequestOrigin(req: NextRequest): string {
+  try {
+    const fwdHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim().toLowerCase()
+    const fwdProto = (req.headers.get("x-forwarded-proto") || "https").split(",")[0]?.trim()
+    if (fwdHost) {
+      const proto = fwdProto === "http" && fwdHost.startsWith("localhost") ? "http" : "https"
+      return `${proto}://${fwdHost}`
+    }
+    return new URL(req.url).origin
+  } catch {
+    return ""
+  }
+}
+
 /**
  * Initiates Direct Google OAuth 2.0 Authorization Code + PKCE flow.
  */
@@ -30,6 +44,17 @@ export async function GET(req: NextRequest) {
     "/dashboard/orders"
   )
 
+  const redirectUri = getGoogleCallbackUrl(req)
+  const callbackOrigin = new URL(redirectUri).origin
+  const incomingOrigin = getRequestOrigin(req)
+
+  // Ensure the host-only state cookie is always set on the exact host that will receive Google's callback.
+  if (incomingOrigin && incomingOrigin !== callbackOrigin) {
+    return NextResponse.redirect(
+      `${callbackOrigin}/api/auth/google?next=${encodeURIComponent(safeNext)}`
+    )
+  }
+
   const { record } = await getEffectiveGoogleAuthSettings()
   if (!record.google_client_id || !record.google_client_secret) {
     return NextResponse.redirect(`${origin}/dashboard/orders?auth_error=google_not_configured`)
@@ -37,7 +62,6 @@ export async function GET(req: NextRequest) {
 
   const state = crypto.randomBytes(24).toString("base64url")
   const { codeVerifier, codeChallenge } = generatePkcePair()
-  const redirectUri = getGoogleCallbackUrl(req)
 
   const signedStateToken = createSignedEphemeralToken({
     state,

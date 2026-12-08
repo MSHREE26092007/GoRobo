@@ -8,21 +8,26 @@ import type { ReceivedComponentPhotoRecord } from "@/lib/received-photos-db"
 export function AdminReceivedPhotosTab() {
   const [photos, setPhotos] = useState<ReceivedComponentPhotoRecord[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
 
   const loadPhotos = async () => {
     setLoading(true)
+    setError(null)
     try {
       const res = await fetch("/api/orders/received-photos?all=1", {
         credentials: "include",
         cache: "no-store",
       })
-      const data = await res.json()
-      if (res.ok && Array.isArray(data.photos)) {
-        setPhotos(data.photos as ReceivedComponentPhotoRecord[])
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !Array.isArray(data.photos)) {
+        setError(data?.error || `Failed to load received photos (HTTP ${res.status}).`)
+        return
       }
+      setPhotos(data.photos as ReceivedComponentPhotoRecord[])
     } catch (err) {
       console.error("[AdminReceivedPhotosTab] Failed to load:", err)
+      setError("Network error while loading received component photos.")
     } finally {
       setLoading(false)
     }
@@ -30,14 +35,20 @@ export function AdminReceivedPhotosTab() {
 
   useEffect(() => {
     let active = true
+    setError(null)
     fetch("/api/orders/received-photos?all=1", { credentials: "include", cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (active && data && Array.isArray(data.photos)) {
+      .then(async (r) => ({ ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) }))
+      .then(({ ok, status, data }) => {
+        if (!active) return
+        if (ok && Array.isArray(data?.photos)) {
           setPhotos(data.photos as ReceivedComponentPhotoRecord[])
+        } else {
+          setError(data?.error || `Failed to load received photos (HTTP ${status}).`)
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) setError("Network error while loading received component photos.")
+      })
       .finally(() => {
         if (active) setLoading(false)
       })
@@ -85,6 +96,18 @@ export function AdminReceivedPhotosTab() {
         <div className="flex flex-col items-center justify-center rounded-2xl border border-white/8 bg-white/2 py-16 text-white/40">
           <RefreshCw className="mb-3 size-7 animate-spin" />
           <p className="text-sm">Loading uploaded photos from Neon Postgres...</p>
+        </div>
+      ) : error ? (
+        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 py-12 px-6 text-center text-rose-200">
+          <p className="text-sm font-semibold">{error}</p>
+          <button
+            type="button"
+            onClick={() => void loadPhotos()}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-rose-400/40 bg-rose-500/20 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-500/30 transition cursor-pointer"
+          >
+            <RefreshCw className="size-3.5" />
+            Retry
+          </button>
         </div>
       ) : photos.length === 0 ? (
         <div className="rounded-2xl border border-white/8 bg-white/3 py-14 text-center text-white/50">

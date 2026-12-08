@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server"
 import { findOrderByTracking } from "@/lib/orders-db"
-import { resolveOrderItemName } from "@/lib/orders-local"
+import { resolveOrderItemName, type Order } from "@/lib/orders-local"
 import {
   deleteReceivedPhoto,
   getAllReceivedPhotos,
@@ -8,15 +8,36 @@ import {
   saveReceivedPhotos,
 } from "@/lib/received-photos-db"
 import { dispatchReceivedPhotosAlert, enrichOrderItemsWithFullNames } from "@/lib/notifications"
-import { getAuthenticatedSession } from "@/lib/auth-server"
-import { verifyAdminRequest, maskCustomerName, maskPhone } from "@/lib/security"
+import {
+  getAuthenticatedSession,
+  isAuthorizedAdminRequest,
+  type AuthenticatedSession,
+} from "@/lib/auth-server"
+import { maskCustomerName, maskPhone } from "@/lib/security"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
-import { receivedPhotoSubmissionSchema, formatZodError } from "@/lib/validation"
+import { escapeHtml, receivedPhotoSubmissionSchema, formatZodError } from "@/lib/validation"
 import { scheduleAfterResponse } from "@/lib/background-task"
 import { sendInquiryEmail } from "@/lib/email"
 
 export const dynamic = "force-dynamic"
+
+function isOrderOwnerSession(session: AuthenticatedSession, order: Order): boolean {
+  if (!session.authenticated || !session.userId) return false
+  if (session.role === "admin") return true
+  if (order.user_id && order.user_id === session.userId) return true
+  const sessionDigits = (session.phone || "").replace(/\D/g, "").slice(-10)
+  const orderDigits = (order.phone || "").replace(/\D/g, "").slice(-10)
+  if (sessionDigits.length === 10 && sessionDigits === orderDigits) return true
+  if (
+    session.email &&
+    order.customer_email &&
+    session.email.trim().toLowerCase() === order.customer_email.trim().toLowerCase()
+  ) {
+    return true
+  }
+  return false
+}
 
 export async function OPTIONS(req: NextRequest) {
   return handleCorsPreflight(req, "GET, POST, DELETE, OPTIONS")
@@ -36,7 +57,7 @@ export async function GET(req: NextRequest) {
     const showAll = searchParams.get("all") === "1"
 
     if (showAll) {
-      if (!verifyAdminRequest(req)) {
+      if (!(await isAuthorizedAdminRequest(req))) {
         return jsonWithCors(req, { success: false, error: "Unauthorized" }, { status: 401 })
       }
       const photos = await getAllReceivedPhotos(80)
@@ -52,15 +73,25 @@ export async function GET(req: NextRequest) {
       )
     }
 
-    const order = await findOrderByTracking(code)
+    // Require exact tracking code or order ID (never resolve via phone enumeration)
+    const order = await findOrderByTracking(code, { allowPhone: false })
     if (!order) {
       return jsonWithCors(req, { success: false, error: "Order not found" }, { status: 404 })
     }
 
-    const [enrichedItems, photos] = await Promise.all([
+    const [isAdmin, session, enrichedItems] = await Promise.all([
+      isAuthorizedAdminRequest(req),
+      getAuthenticatedSession(req),
       enrichOrderItemsWithFullNames(order.items || []),
-      getReceivedPhotosByOrder(order.id, order.tracking_number),
     ])
+    const canViewPhotos = isAdmin || isOrderOwnerSession(session, order)
+
+    const rawPhotos = canViewPhotos
+      ? await getReceivedPhotosByOrder(order.id, order.tracking_number)
+      : []
+    const photos = isAdmin
+      ? rawPhotos
+      : rawPhotos.map((p) => ({ ...p, customer_name: maskCustomerName(p.customer_name) }))
 
     const isDelivered = order.status === "delivered"
     return jsonWithCors(req, {
@@ -80,8 +111,9 @@ export async function GET(req: NextRequest) {
           quantity: it.quantity,
           price: it.price || 0,
         })),
-        can_upload_directly: isDelivered,
-        requires_phone_last4: !isDelivered,
+        requires_auth: !canViewPhotos,
+        can_upload_directly: canViewPhotos && isDelivered,
+        requires_phone_last4: canViewPhotos && !isDelivered,
       },
       photos,
     })
@@ -116,32 +148,34 @@ export async function POST(req: NextRequest) {
     }
 
     const data = parsed.data
-    const order = await findOrderByTracking(data.codeOrOrderId)
+    const order = await findOrderByTracking(data.codeOrOrderId, { allowPhone: false })
     if (!order) {
       return jsonWithCors(req, { success: false, error: "Order not found" }, { status: 404 })
     }
 
-    const isAdmin = verifyAdminRequest(req)
-    const session = await getAuthenticatedSession(req)
-    const sessionMatchesPhone =
-      session.authenticated &&
-      session.phone &&
-      order.phone &&
-      session.phone.replace(/\D/g, "").slice(-10) === order.phone.replace(/\D/g, "").slice(-10)
+    const [isAdmin, session] = await Promise.all([
+      isAuthorizedAdminRequest(req),
+      getAuthenticatedSession(req),
+    ])
+    const isOwner = isOrderOwnerSession(session, order)
 
-    if (order.status !== "delivered" && !isAdmin && !sessionMatchesPhone) {
-      const expectedLast4 = String(order.phone || "").replace(/\D/g, "").slice(-4)
-      if (!data.phoneLast4 || !expectedLast4 || data.phoneLast4 !== expectedLast4) {
-        return jsonWithCors(
-          req,
-          {
-            success: false,
-            error:
-              "This order is not yet marked Delivered. Please enter the last 4 digits of your order phone number to confirm receipt and upload photos.",
-          },
-          { status: 403 }
-        )
-      }
+    if (!isAdmin && !isOwner) {
+      return jsonWithCors(
+        req,
+        {
+          success: false,
+          error: "Please sign in with the email or mobile number used on this order to upload delivery photos.",
+        },
+        { status: session.authenticated ? 403 : 401 }
+      )
+    }
+
+    if (order.status !== "delivered" && !isAdmin && !isOwner) {
+      return jsonWithCors(
+        req,
+        { success: false, error: "Unauthorized order upload" },
+        { status: 403 }
+      )
     }
 
     const saved = await saveReceivedPhotos({
@@ -158,7 +192,7 @@ export async function POST(req: NextRequest) {
     })
 
     const trackingLabel = order.tracking_number || order.id.slice(0, 8).toUpperCase()
-    const summaryList = saved.map((s) => `• ${s.item_name}`).join("\n")
+    const summaryList = saved.map((s) => `• ${escapeHtml(s.item_name)}`).join("\n")
 
     scheduleAfterResponse("received-photos-notify", async () => {
       await Promise.allSettled([
@@ -176,15 +210,18 @@ export async function POST(req: NextRequest) {
           customerEmail: order.customer_email || "goroboservices@gmail.com",
           customerPhone: order.phone,
           subject: `📸 Received Component Photos Uploaded (#${trackingLabel})`,
-          message: `Customer ${order.customer_name} uploaded ${saved.length} photo(s) of received components for Order #${trackingLabel}:\n${summaryList}${
-            data.customerNote ? `\n\nCustomer Note: ${data.customerNote}` : ""
+          message: `Customer ${escapeHtml(order.customer_name)} uploaded ${saved.length} photo(s) of received components for Order #${escapeHtml(trackingLabel)}:\n${summaryList}${
+            data.customerNote ? `\n\nCustomer Note: ${escapeHtml(data.customerNote)}` : ""
           }`,
           source: "Received Components Photo Proof",
         }),
       ])
     })
 
-    const allPhotos = await getReceivedPhotosByOrder(order.id, order.tracking_number)
+    const rawPhotos = await getReceivedPhotosByOrder(order.id, order.tracking_number)
+    const allPhotos = isAdmin
+      ? rawPhotos
+      : rawPhotos.map((p) => ({ ...p, customer_name: maskCustomerName(p.customer_name) }))
     return jsonWithCors(
       req,
       {
@@ -212,7 +249,7 @@ export async function DELETE(req: NextRequest) {
     windowMs: 60_000,
   })
   if (blocked) return blocked
-  if (!verifyAdminRequest(req)) {
+  if (!(await isAuthorizedAdminRequest(req))) {
     return jsonWithCors(req, { success: false, error: "Unauthorized" }, { status: 401 })
   }
 

@@ -37,8 +37,7 @@ export async function GET(req: NextRequest) {
   const origin = resolveSafeGoogleOrigin(req)
   const isProd = process.env.NODE_ENV === "production"
 
-  const redirectWithError = (reason: string) => {
-    const res = NextResponse.redirect(`${origin}/dashboard/orders?auth_error=${encodeURIComponent(reason)}`)
+  const clearStateCookie = (res: NextResponse) => {
     res.cookies.set("gorobo_google_oauth_state", "", {
       httpOnly: true,
       secure: isProd,
@@ -46,41 +45,58 @@ export async function GET(req: NextRequest) {
       path: "/",
       maxAge: 0,
     })
+  }
+
+  const redirectWithError = (reason: string, shouldClearState: boolean) => {
+    const res = NextResponse.redirect(`${origin}/dashboard/orders?auth_error=${encodeURIComponent(reason)}`)
+    if (shouldClearState) {
+      clearStateCookie(res)
+    }
     return res
   }
 
   const { searchParams } = new URL(req.url)
   const errorParam = searchParams.get("error")
-  if (errorParam) {
-    return redirectWithError("oauth_denied")
-  }
-
   const code = searchParams.get("code") || ""
   const state = searchParams.get("state") || ""
-  if (!code || !state) {
-    return redirectWithError("missing_code")
-  }
 
   const stateCookie = req.cookies.get("gorobo_google_oauth_state")?.value
   const parsedState = parseSignedEphemeralToken<GoogleOAuthStatePayload>(stateCookie, 10 * 60 * 1000)
-  if (!parsedState || !parsedState.state || !parsedState.codeVerifier || !parsedState.redirectUri) {
-    return redirectWithError("invalid_oauth_state")
+  const cookieValid = Boolean(
+    parsedState && parsedState.state && parsedState.codeVerifier && parsedState.redirectUri
+  )
+  const ownsCookie = Boolean(
+    cookieValid && state && safeTimingCompare(state, parsedState!.state)
+  )
+
+  if (errorParam) {
+    // Only clear state cookie if it is invalid/expired or actually belongs to this callback attempt
+    return redirectWithError("oauth_denied", !cookieValid || ownsCookie)
   }
 
-  if (!safeTimingCompare(state, parsedState.state)) {
-    return redirectWithError("state_mismatch")
+  if (!code || !state) {
+    return redirectWithError("missing_code", !cookieValid || ownsCookie)
+  }
+
+  if (!cookieValid) {
+    return redirectWithError("invalid_oauth_state", Boolean(stateCookie))
+  }
+
+  if (!ownsCookie) {
+    // Preserve newer sign-in state cookie if an older tab finished out of order
+    return redirectWithError("state_mismatch", false)
   }
 
   const { record } = await getEffectiveGoogleAuthSettings()
   if (!record.google_client_id || !record.google_client_secret) {
-    return redirectWithError("google_not_configured")
+    return redirectWithError("google_not_configured", true)
   }
 
   try {
     const googleUser = await exchangeGoogleCodeForUser({
       code,
-      codeVerifier: parsedState.codeVerifier,
-      redirectUri: parsedState.redirectUri,
+      codeVerifier: parsedState!.codeVerifier,
+      redirectUri: parsedState!.redirectUri,
       clientId: record.google_client_id,
       clientSecret: record.google_client_secret,
     })
@@ -94,15 +110,21 @@ export async function GET(req: NextRequest) {
       provider: "google",
     })
 
-    const safeNext = sanitizeRedirectPath(parsedState.next, "/dashboard/orders")
+    const safeNext = sanitizeRedirectPath(parsedState!.next, "/dashboard/orders")
     const res = NextResponse.redirect(`${origin}${safeNext}`)
-    res.cookies.set("gorobo_google_oauth_state", "", {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 0,
-    })
+    clearStateCookie(res)
+    // Clear any stale Supabase auth cookies so the newly completed Google sign-in owns the session
+    for (const cookie of req.cookies.getAll()) {
+      if (cookie.name.startsWith("sb-")) {
+        res.cookies.set(cookie.name, "", {
+          httpOnly: true,
+          secure: isProd,
+          sameSite: "lax",
+          path: "/",
+          maxAge: 0,
+        })
+      }
+    }
     res.cookies.set("gorobo_user_session", sessionToken, {
       httpOnly: true,
       secure: isProd,
@@ -113,6 +135,10 @@ export async function GET(req: NextRequest) {
     return res
   } catch (err) {
     console.error("[api/auth/google/callback] Exchange failed:", err)
-    return redirectWithError("google_exchange_failed")
+    const reason =
+      err instanceof Error && err.message === "EMAIL_BOUND_TO_OTHER_ACCOUNT"
+        ? "email_account_conflict"
+        : "google_exchange_failed"
+    return redirectWithError(reason, true)
   }
 }

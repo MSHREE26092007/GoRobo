@@ -1,10 +1,30 @@
-import { describe, expect, it } from "vitest"
+import fs from "fs"
+import os from "os"
+import path from "path"
+import { afterAll, describe, expect, it, vi } from "vitest"
+
+const TEST_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "gorobo-photos-test-"))
+process.env.GOROBO_TEST_DATA_DIR = TEST_DIR
+
+vi.mock("./postgres-db", () => ({
+  isPostgresConfigured: () => false,
+  queryNeon: vi.fn(),
+}))
+
 import { receivedPhotoSubmissionSchema } from "./validation"
 import {
   deleteReceivedPhoto,
   getReceivedPhotosByOrder,
   saveReceivedPhotos,
 } from "./received-photos-db"
+
+afterAll(() => {
+  try {
+    fs.rmSync(TEST_DIR, { recursive: true, force: true })
+  } catch {
+    // ignore
+  }
+})
 
 const SAMPLE_1X1_PNG =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="

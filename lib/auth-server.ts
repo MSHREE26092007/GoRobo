@@ -67,6 +67,21 @@ export async function getAuthenticatedSession(
     }
   }
 
+  // Read signed httpOnly user session cookie up front so a newer Google/OTP sign-in
+  // is never overridden by an older Supabase cookie left in the same browser.
+  let signedToken: string | undefined
+  try {
+    if (req && req instanceof NextRequest) {
+      signedToken = req.cookies.get("gorobo_user_session")?.value
+    } else {
+      const cookieStore = await cookies()
+      signedToken = cookieStore.get("gorobo_user_session")?.value
+    }
+  } catch {
+    signedToken = undefined
+  }
+  const verifiedCustomSession = parseVerifiedUserSessionToken(signedToken)
+
   // 2. Supabase SSR Auth (only attempt if a Supabase session cookie exists and Supabase is reachable)
   try {
     const cookieList =
@@ -85,43 +100,50 @@ export async function getAuthenticatedSession(
       } = await supabase.auth.getUser()
 
       if (!error && user) {
-        // Never read role from user_metadata (client-writable). Only trust app_metadata or DB profile.
-        let role: AuthenticatedRole = normalizeRole(user.app_metadata?.role)
-        let dbName: string | null =
-          (typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name) ||
-          (typeof user.user_metadata?.name === "string" && user.user_metadata.name) ||
-          null
-        let dbPhone: string | null = user.phone || null
+        const sbSignInMs = user.last_sign_in_at ? Date.parse(user.last_sign_in_at) || 0 : 0
+        const customIsNewer =
+          Boolean(verifiedCustomSession) &&
+          verifiedCustomSession!.issuedAt >= sbSignInMs
 
-        if (isSupabaseCloudConfigured() && (await isSupabaseReachable()).reachable) {
-          try {
-            const admin = getSupabaseAdmin()
-            const { data: profile } = await admin
-              .from("users")
-              .select("role, name, phone")
-              .eq("id", user.id)
-              .maybeSingle()
+        if (!customIsNewer) {
+          // Never read role from user_metadata (client-writable). Only trust app_metadata or DB profile.
+          let role: AuthenticatedRole = normalizeRole(user.app_metadata?.role)
+          let dbName: string | null =
+            (typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name) ||
+            (typeof user.user_metadata?.name === "string" && user.user_metadata.name) ||
+            null
+          let dbPhone: string | null = user.phone || null
 
-            if (profile) {
-              if (profile.role === "admin" || profile.role === "delivery_agent") {
-                role = profile.role
+          if (isSupabaseCloudConfigured() && (await isSupabaseReachable()).reachable) {
+            try {
+              const admin = getSupabaseAdmin()
+              const { data: profile } = await admin
+                .from("users")
+                .select("role, name, phone")
+                .eq("id", user.id)
+                .maybeSingle()
+
+              if (profile) {
+                if (profile.role === "admin" || profile.role === "delivery_agent") {
+                  role = profile.role
+                }
+                if (profile.name) dbName = profile.name
+                if (profile.phone) dbPhone = profile.phone
               }
-              if (profile.name) dbName = profile.name
-              if (profile.phone) dbPhone = profile.phone
+            } catch {
+              // Graceful fallback if public.users row doesn't exist yet
             }
-          } catch {
-            // Graceful fallback if public.users row doesn't exist yet
           }
-        }
 
-        return {
-          authenticated: true,
-          userId: user.id,
-          email: user.email || null,
-          phone: dbPhone,
-          name: dbName,
-          role,
-          provider: "supabase",
+          return {
+            authenticated: true,
+            userId: user.id,
+            email: user.email || null,
+            phone: dbPhone,
+            name: dbName,
+            role,
+            provider: "supabase",
+          }
         }
       }
     }
@@ -131,15 +153,7 @@ export async function getAuthenticatedSession(
 
   // 3. Signed httpOnly session cookie (Google OAuth or Phone OTP)
   try {
-    let token: string | undefined
-    if (req && req instanceof NextRequest) {
-      token = req.cookies.get("gorobo_user_session")?.value
-    } else {
-      const cookieStore = await cookies()
-      token = cookieStore.get("gorobo_user_session")?.value
-    }
-
-    const verified = parseVerifiedUserSessionToken(token)
+    const verified = verifiedCustomSession
     if (verified) {
       let role: AuthenticatedRole = "customer"
       let name: string | null = verified.name || "Go-RoBo Maker"
@@ -152,8 +166,8 @@ export async function getAuthenticatedSession(
       // Prefer Neon Postgres user record (always live even when Supabase is paused)
       const neonProfile = await getUserProfileFromNeon({
         userId: verified.userId || null,
-        email: verified.email || null,
-        phone: verified.phone || null,
+        email: verified.provider === "google" ? null : verified.email || null,
+        phone: verified.provider === "google" ? null : verified.phone || null,
       }).catch(() => null)
 
       if (neonProfile) {
@@ -209,4 +223,18 @@ export async function getAuthenticatedSession(
     role: null,
     provider: null,
   }
+}
+
+/**
+ * Checks whether a request belongs to an authorized administrator either via
+ * operator key/admin session (`verifyAdminRequest`) or a verified Supabase/Neon admin session.
+ */
+export async function isAuthorizedAdminRequest(
+  req?: NextRequest | Request | null
+): Promise<boolean> {
+  if (req && req instanceof NextRequest && verifyAdminRequest(req)) {
+    return true
+  }
+  const session = await getAuthenticatedSession(req)
+  return Boolean(session.authenticated && session.role === "admin")
 }

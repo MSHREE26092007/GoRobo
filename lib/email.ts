@@ -37,11 +37,7 @@ export interface SendEmailResult {
   message: string
 }
 
-function extractResendSandboxOwner(errMsg: unknown): string | null {
-  const txt = typeof errMsg === "string" ? errMsg : JSON.stringify(errMsg || "")
-  const match = txt.match(/own email address \(([^)\s]+@[^)\s]+)\)/i)
-  return match?.[1] || null
-}
+const SANDBOX_FALLBACK_EMAIL = (process.env.RESEND_SANDBOX_FALLBACK_EMAIL || "").trim()
 
 async function sendResendViaFetch(
   apiKey: string,
@@ -175,7 +171,6 @@ export async function sendInquiryEmail(
   const resendApiKey = process.env.RESEND_API_KEY
   if (resendApiKey) {
     try {
-      // Try official Resend SDK first
       let resendResult: any = null
       try {
         const { Resend } = await import("resend")
@@ -196,53 +191,21 @@ export async function sendInquiryEmail(
           resendResult?.id
         )
       } catch (sdkErr: any) {
-        const ownerFallback = extractResendSandboxOwner(sdkErr?.message || sdkErr)
-        if (ownerFallback && ownerFallback.toLowerCase() !== targetEmail.toLowerCase()) {
-          resendResult = await sendResendViaFetch(
-            resendApiKey,
-            ownerFallback,
-            data.customerEmail,
-            subject,
-            htmlContent
-          )
-          console.log(
-            "[lib/email] Delivered via Resend verified owner fallback:",
-            ownerFallback,
-            resendResult?.id
-          )
-        } else {
-          // Resend SDK unavailable — fallback to raw fetch
-          console.warn(
-            "[lib/email] Resend SDK unavailable, using fetch:",
-            sdkErr?.message?.slice(0, 60)
-          )
-          try {
-            resendResult = await sendResendViaFetch(
-              resendApiKey,
-              targetEmail,
-              data.customerEmail,
-              subject,
-              htmlContent
-            )
-          } catch (fetchErr: any) {
-            const fetchOwner = extractResendSandboxOwner(fetchErr?.message)
-            if (fetchOwner && fetchOwner.toLowerCase() !== targetEmail.toLowerCase()) {
-              resendResult = await sendResendViaFetch(
-                resendApiKey,
-                fetchOwner,
-                data.customerEmail,
-                subject,
-                htmlContent
-              )
-            } else {
-              throw fetchErr
-            }
-          }
-          console.log(
-            "[lib/email] Email sent via Resend fetch:",
-            resendResult?.id
-          )
-        }
+        console.warn(
+          "[lib/email] Resend SDK unavailable, using fetch:",
+          sdkErr?.message?.slice(0, 60)
+        )
+        resendResult = await sendResendViaFetch(
+          resendApiKey,
+          targetEmail,
+          data.customerEmail,
+          subject,
+          htmlContent
+        )
+        console.log(
+          "[lib/email] Email sent via Resend fetch:",
+          resendResult?.id
+        )
       }
 
       return {
@@ -292,6 +255,31 @@ export async function sendInquiryEmail(
       }
     } catch (err: any) {
       console.warn("[lib/email] Nodemailer SMTP attempt failed:", err?.message)
+    }
+  }
+
+  // 2b. Optional operator-explicit sandbox fallback ONLY after primary & SMTP fail
+  if (
+    resendApiKey &&
+    SANDBOX_FALLBACK_EMAIL &&
+    SANDBOX_FALLBACK_EMAIL.toLowerCase() !== targetEmail.toLowerCase()
+  ) {
+    try {
+      const sandboxRes = await sendResendViaFetch(
+        resendApiKey,
+        SANDBOX_FALLBACK_EMAIL,
+        data.customerEmail,
+        subject,
+        htmlContent
+      )
+      return {
+        success: true,
+        id: sandboxRes?.id,
+        provider: "resend",
+        message: "Email delivered via operator-configured sandbox fallback address.",
+      }
+    } catch (err: any) {
+      console.warn("[lib/email] Explicit sandbox fallback failed:", err?.message)
     }
   }
 

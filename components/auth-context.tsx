@@ -187,7 +187,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           : "/dashboard/orders"
 
       const statusRes = await fetch("/api/auth/google/status", {
-        signal: AbortSignal.timeout(4000),
+        signal: AbortSignal.timeout(9000),
         cache: "no-store",
       }).catch(() => null)
 
@@ -220,13 +220,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      const { error } = (await supabaseSignInWithGoogle(`${origin}/auth/callback?next=${encodeURIComponent(currentPath)}`)) as {
-        error?: { message?: string } | null
+      // If /api/auth/google/status timed out or failed transiently, still prefer Direct Google OAuth
+      // server-side (/api/auth/google validates Neon credentials directly without selecting Supabase blindly).
+      if (typeof window !== "undefined") {
+        window.location.href = `/api/auth/google?next=${encodeURIComponent(currentPath)}`
+        return {}
       }
-      if (error) {
-        return { error: error.message || "Google sign-in is currently unavailable." }
-      }
-      return {}
+
+      return { error: "Google sign-in is currently unavailable." }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Google sign-in failed."
       return { error: message }

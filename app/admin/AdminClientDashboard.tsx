@@ -17,14 +17,15 @@ import {
 } from "@/lib/orders-local"
 import { products as staticCatalogProducts } from "@/lib/products"
 
-async function apiFetchAllOrders(): Promise<Order[]> {
+async function apiFetchAllOrders(): Promise<{ ok: boolean; orders: Order[] }> {
   try {
     const res = await fetch("/api/orders", { credentials: "include", cache: "no-store" })
-    if (!res.ok) return []
+    if (!res.ok) return { ok: false, orders: [] }
     const data = await res.json()
-    return Array.isArray(data?.orders) ? data.orders : []
+    if (!Array.isArray(data?.orders)) return { ok: false, orders: [] }
+    return { ok: true, orders: data.orders }
   } catch {
-    return []
+    return { ok: false, orders: [] }
   }
 }
 
@@ -1006,7 +1007,8 @@ export function AdminClientDashboard({
   const [dbStatus, setDbStatus] = useState<{ connected: boolean; tableExists: boolean; error?: string } | null>(null)
   const [activeSection, setActiveSection] = useState<"live" | "past" | "components" | "customers" | "invoices" | "photos" | "alerts" | "zoho">("live")
   const [whatsappConfigured, setWhatsappConfigured] = useState<boolean | null>(null)
-  const [incomingOrderAlert, setIncomingOrderAlert] = useState<Order | null>(null)
+  const [incomingOrderAlerts, setIncomingOrderAlerts] = useState<Order[]>([])
+  const incomingOrderAlert = incomingOrderAlerts[0] ?? null
   const seenOrderIdsRef = useRef<Set<string> | null>(null)
   const [catalogNameMap, setCatalogNameMap] = useState<Map<string, string>>(() => {
     const map = new Map<string, string>()
@@ -1048,27 +1050,35 @@ export function AdminClientDashboard({
 
   const load = useCallback(async (opts?: { silent?: boolean }) => {
     if (!opts?.silent) setLoading(true)
-    const [data, status] = await Promise.all([
+    const [fetchRes, status] = await Promise.all([
       apiFetchAllOrders(),
       apiCheckSupabaseStatus(),
     ])
-    if (seenOrderIdsRef.current) {
-      const newlyArrived = data.find(
-        (o) => !seenOrderIdsRef.current!.has(o.id) && !isHistoricalOrder(o)
-      )
-      if (newlyArrived) {
-        setIncomingOrderAlert(newlyArrived)
-        if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
-          try {
-            new Notification(`🛒 Order Came! (#${newlyArrived.tracking_number || newlyArrived.id.slice(0, 8)})`, {
-              body: `${newlyArrived.customer_name} · ₹${newlyArrived.subtotal} · ${newlyArrived.items.length} item(s)`,
-            })
-          } catch {}
+    if (fetchRes.ok) {
+      const data = fetchRes.orders
+      if (seenOrderIdsRef.current) {
+        const newlyArrivedList = data.filter(
+          (o) => !seenOrderIdsRef.current!.has(o.id) && !isHistoricalOrder(o)
+        )
+        if (newlyArrivedList.length > 0) {
+          setIncomingOrderAlerts((prev) => {
+            const existingIds = new Set(prev.map((p) => p.id))
+            return [...newlyArrivedList.filter((o) => !existingIds.has(o.id)), ...prev]
+          })
+          if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+            for (const newlyArrived of newlyArrivedList) {
+              try {
+                new Notification(`🛒 Order Came! (#${newlyArrived.tracking_number || newlyArrived.id.slice(0, 8)})`, {
+                  body: `${newlyArrived.customer_name} · ₹${newlyArrived.subtotal} · ${newlyArrived.items.length} item(s)`,
+                })
+              } catch {}
+            }
+          }
         }
       }
+      seenOrderIdsRef.current = new Set(data.map((o) => o.id))
+      setOrders(data)
     }
-    seenOrderIdsRef.current = new Set(data.map((o) => o.id))
-    setOrders(data)
     setDbStatus(status)
     setLastRefresh(new Date())
     if (!opts?.silent) setLoading(false)
@@ -1400,6 +1410,11 @@ export function AdminClientDashboard({
               <div>
                 <p className="font-bold text-sm text-white">
                   🛒 Order Came! #{incomingOrderAlert.tracking_number || incomingOrderAlert.id.slice(0, 8)} · {incomingOrderAlert.customer_name} ({formatINR(incomingOrderAlert.subtotal)})
+                  {incomingOrderAlerts.length > 1 && (
+                    <span className="ml-2 rounded-full bg-emerald-400/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
+                      +{incomingOrderAlerts.length - 1} more queued
+                    </span>
+                  )}
                 </p>
                 <div className="mt-1 space-y-0.5 text-xs text-emerald-100/85">
                   {incomingOrderAlert.items.map((it, idx) => (
@@ -1415,7 +1430,7 @@ export function AdminClientDashboard({
                 type="button"
                 onClick={() => {
                   setViewOrder(incomingOrderAlert)
-                  setIncomingOrderAlert(null)
+                  setIncomingOrderAlerts((prev) => prev.slice(1))
                 }}
                 className="rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-emerald-400 cursor-pointer"
               >
@@ -1423,7 +1438,7 @@ export function AdminClientDashboard({
               </button>
               <button
                 type="button"
-                onClick={() => setIncomingOrderAlert(null)}
+                onClick={() => setIncomingOrderAlerts((prev) => prev.slice(1))}
                 className="rounded-lg p-1 text-emerald-200/70 hover:text-white"
               >
                 <X className="size-4" />
@@ -1669,7 +1684,7 @@ export function AdminClientDashboard({
         ) : activeSection === "photos" ? (
           <AdminReceivedPhotosTab />
         ) : activeSection === "alerts" ? (
-          <AdminAlertsTab />
+          <AdminAlertsTab onStatusChange={(s) => setWhatsappConfigured(s.whatsapp_configured)} />
         ) : activeSection === "customers" ? (
           <AdminCustomersTab
             orders={orders}

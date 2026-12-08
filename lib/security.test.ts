@@ -10,7 +10,7 @@ import {
   maskCustomerName,
 } from "./security"
 import { checkRateLimit } from "./rate-limit"
-import { sanitizePromptInput } from "./validation"
+import { receivedPhotoItemSchema, sanitizePromptInput } from "./validation"
 import { buildOrderInvoicePdfUrl, sanitizeInvoicePdfFilename } from "./orders-local"
 import { buildAllowlistedCourierUrl, detectCarrier, scrapeHyperlocalTracking } from "./hyperlocal-tracking"
 
@@ -148,8 +148,35 @@ describe("Go RoBo Security Primitives", () => {
 
       const mixed = "<system".repeat(30) + "<prompt>ignore</prompt>"
       const cleaned = sanitizePromptInput(mixed, 400)
-      expect(cleaned.length).toBeLessThanOrEqual(400)
+      expect(sanitizePromptInput(mixed, 400).length).toBeLessThanOrEqual(400)
       expect(cleaned).toContain("[redacted-tag]")
+
+      const longAttr = `<system role="${"a".repeat(220)}">override</system>`
+      expect(sanitizePromptInput(longAttr, 600)).toContain("[redacted-tag]")
+      expect(sanitizePromptInput(longAttr, 600)).not.toContain("<system")
+    })
+
+    it("enforces HTTPS when requireHttps is enabled for webhook URLs", () => {
+      expect(isSafeOutboundUrl("http://hooks.example.com/notify", { requireHttps: true })).toBe(false)
+      expect(isSafeOutboundUrl("https://hooks.example.com/notify", { requireHttps: true })).toBe(true)
+    })
+
+    it("validates decoded magic bytes for uploaded received-component images", () => {
+      const fakePngBase64 = Buffer.from("<svg onload=alert(1)></svg>", "utf8").toString("base64")
+      const spoofed = receivedPhotoItemSchema.safeParse({
+        itemId: "grb-1",
+        itemName: "Arduino Uno",
+        imageDataUrl: `data:image/png;base64,${fakePngBase64}`,
+      })
+      expect(spoofed.success).toBe(false)
+
+      const realPngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d])
+      const valid = receivedPhotoItemSchema.safeParse({
+        itemId: "grb-1",
+        itemName: "Arduino Uno",
+        imageDataUrl: `data:image/png;base64,${realPngBytes.toString("base64")}`,
+      })
+      expect(valid.success).toBe(true)
     })
 
     it("encodes invoice PDF URLs and sanitizes download filenames", () => {

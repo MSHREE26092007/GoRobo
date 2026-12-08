@@ -94,12 +94,14 @@ async function runSecuritySuite() {
     )
   }
 
-  // ── TEST 5: Strict Admin Cloaking ──────────────────────────────────────────
-  console.log("\n🔹 TEST 5: Strict Admin Console Cloaking")
-  const publicAdmin = await fetch(`${BASE_URL}/admin`)
+  // ── TEST 5: Strict Admin Cloaking / Auth Redirect ────────────────────────────
+  console.log("\n🔹 TEST 5: Strict Admin Console Auth Redirect")
+  const publicAdmin = await fetch(`${BASE_URL}/admin`, { redirect: "manual" })
+  const redirectLocation = publicAdmin.headers.get("location") || ""
+  const redirectPathname = redirectLocation ? new URL(redirectLocation, BASE_URL).pathname : ""
   assert(
-    publicAdmin.status === 404,
-    `Public GET /admin returns HTTP 404 Not Found (Cloaked: ${publicAdmin.status})`
+    [301, 302, 303, 307, 308].includes(publicAdmin.status) && redirectPathname === "/admin/login",
+    `Public GET /admin redirects unauthenticated callers to /admin/login (${publicAdmin.status} -> ${redirectPathname || "none"})`
   )
 
   if (OWNER_KEY) {

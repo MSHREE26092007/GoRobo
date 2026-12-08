@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server"
-import { verifyAdminRequest } from "@/lib/security"
+import { isAuthorizedAdminRequest } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import {
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     windowMs: 60_000,
   })
   if (blocked) return blocked
-  if (!verifyAdminRequest(req)) {
+  if (!(await isAuthorizedAdminRequest(req))) {
     return jsonWithCors(req, { success: false, error: "Unauthorized" }, { status: 401 })
   }
 
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
     windowMs: 60_000,
   })
   if (blocked) return blocked
-  if (!verifyAdminRequest(req)) {
+  if (!(await isAuthorizedAdminRequest(req))) {
     return jsonWithCors(req, { success: false, error: "Unauthorized" }, { status: 401 })
   }
 
@@ -67,6 +67,16 @@ export async function POST(req: NextRequest) {
     const status = await getMaskedGoogleAuthStatus(req)
     return jsonWithCors(req, { success: true, status })
   } catch (err: unknown) {
+    if (err instanceof Error && err.message === "CLIENT_SECRET_REQUIRED_FOR_NEW_CLIENT_ID") {
+      return jsonWithCors(
+        req,
+        {
+          success: false,
+          error: "Please enter the matching Client Secret when changing the Google Client ID.",
+        },
+        { status: 400 }
+      )
+    }
     console.error("[api/admin/google-auth POST] Error:", err)
     return jsonWithCors(
       req,

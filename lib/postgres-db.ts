@@ -207,8 +207,20 @@ export async function pgInsertOrder(order: Order, structuredNotes: string): Prom
 }
 
 export async function pgFetchAllOrders(): Promise<Order[]> {
-  const rows = await queryNeon("SELECT * FROM public.orders ORDER BY created_at DESC LIMIT 1000")
-  return rows.map(mapPostgresOrderRow)
+  const pageSize = 1000
+  const maxPages = 20
+  const allRows: Record<string, unknown>[] = []
+
+  for (let page = 0; page < maxPages; page++) {
+    const rows = await queryNeon(
+      "SELECT * FROM public.orders ORDER BY created_at DESC LIMIT $1 OFFSET $2",
+      [pageSize, page * pageSize]
+    )
+    allRows.push(...rows)
+    if (rows.length < pageSize) break
+  }
+
+  return allRows.map(mapPostgresOrderRow)
 }
 
 export async function pgUpdateOrder(
@@ -244,12 +256,16 @@ export async function pgDeleteOrder(id: string): Promise<boolean> {
   return true
 }
 
-export async function pgFindOrderByTracking(searchQuery: string): Promise<Order | null> {
+export async function pgFindOrderByTracking(
+  searchQuery: string,
+  options: { allowPhone?: boolean } = {}
+): Promise<Order | null> {
   const clean = searchQuery.trim()
   if (!clean) return null
   const cleanLower = clean.toLowerCase()
   const digits = clean.replace(/\D/g, "")
-  const last5 = digits.length >= 5 ? digits.slice(-5) : ""
+  const allowPhoneMatch =
+    options.allowPhone !== false && digits.length >= 6 && !cleanLower.startsWith("grb-")
 
   let rows: Record<string, unknown>[]
   if (UUID_RE.test(clean)) {
@@ -259,34 +275,35 @@ export async function pgFindOrderByTracking(searchQuery: string): Promise<Order 
        ORDER BY created_at DESC LIMIT 5`,
       [clean, cleanLower]
     )
-  } else if (last5) {
+  } else if (allowPhoneMatch) {
+    const phoneDigitsTail = digits.slice(-10)
     rows = await queryNeon(
       `SELECT * FROM public.orders
        WHERE LOWER(tracking_number) = $1
           OR phone ILIKE $2
           OR regexp_replace(phone, '\\D', '', 'g') LIKE $3
        ORDER BY created_at DESC LIMIT 5`,
-      [cleanLower, `%${clean}%`, `%${last5}`]
+      [cleanLower, `%${clean}%`, `%${phoneDigitsTail}%`]
     )
   } else {
     rows = await queryNeon(
       `SELECT * FROM public.orders
-       WHERE LOWER(tracking_number) = $1 OR phone ILIKE $2
+       WHERE LOWER(tracking_number) = $1
        ORDER BY created_at DESC LIMIT 5`,
-      [cleanLower, `%${clean}%`]
+      [cleanLower]
     )
   }
 
   if (rows.length === 0) return null
   const mapped = rows.map(mapPostgresOrderRow)
   const direct = mapped.find(
-    (d) => d.tracking_number?.toLowerCase() === cleanLower || d.id === clean
+    (d) => d.tracking_number?.toLowerCase() === cleanLower || d.id.toLowerCase() === cleanLower
   )
-  const phoneMatch =
-    digits.length >= 6
-      ? mapped.find((d) => (d.phone || "").replace(/\D/g, "").includes(digits))
-      : undefined
-  return direct || phoneMatch || mapped[0]
+  if (direct) return direct
+
+  if (!allowPhoneMatch) return null
+  const phoneMatch = mapped.find((d) => (d.phone || "").replace(/\D/g, "").includes(digits))
+  return phoneMatch || null
 }
 
 export async function pgSyncOrders(

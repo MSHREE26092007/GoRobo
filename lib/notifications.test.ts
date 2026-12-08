@@ -1,13 +1,36 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest"
+
+vi.mock("./postgres-db", () => ({
+  isPostgresConfigured: () => false,
+  queryNeon: vi.fn(),
+}))
+
 import { buildOrderAlertMessage, resolveOrderItemName } from "./orders-local"
 import {
   buildMaskedNotificationStatus,
+  getEffectiveNotificationSettings,
   normalizeToE164,
+  saveNotificationSettings,
   type NotificationSettingsRecord,
 } from "./notifications"
 
+const originalTestDataDir = process.env.GOROBO_TEST_DATA_DIR
+const originalWebhookEnv = process.env.WHATSAPP_AGENT_WEBHOOK_URL
+const tempNotificationDir = fs.mkdtempSync(path.join(os.tmpdir(), "gorobo-notifications-test-"))
+
 afterEach(() => {
   vi.restoreAllMocks()
+  if (originalTestDataDir === undefined) delete process.env.GOROBO_TEST_DATA_DIR
+  else process.env.GOROBO_TEST_DATA_DIR = originalTestDataDir
+  if (originalWebhookEnv === undefined) delete process.env.WHATSAPP_AGENT_WEBHOOK_URL
+  else process.env.WHATSAPP_AGENT_WEBHOOK_URL = originalWebhookEnv
+})
+
+afterAll(() => {
+  fs.rmSync(tempNotificationDir, { recursive: true, force: true })
 })
 
 describe("order alert formatting & item name resolution", () => {
@@ -78,8 +101,11 @@ describe("WhatsApp agent settings helpers", () => {
       admin_whatsapp_phone: "9150474495",
       callmebot_api_key: "",
       twilio_whatsapp_from: "",
+      twilio_content_sid: "",
       meta_phone_number_id: "",
       meta_access_token: "",
+      meta_template_name: "",
+      meta_template_language: "en",
       webhook_url: "",
       twilio_sms_enabled: false,
       email_enabled: true,
@@ -98,5 +124,17 @@ describe("WhatsApp agent settings helpers", () => {
     expect(withCallMeBot.has_callmebot_key).toBe(true)
     expect(withCallMeBot.active_channels).toContain("CallMeBot WhatsApp")
     expect(JSON.stringify(withCallMeBot)).not.toContain("secret-key-123")
+  })
+
+  it("keeps explicitly cleared webhook_url empty instead of falling back to env defaults", async () => {
+    process.env.GOROBO_TEST_DATA_DIR = tempNotificationDir
+    process.env.WHATSAPP_AGENT_WEBHOOK_URL = "https://env-default.example.com/hook"
+
+    const initial = await getEffectiveNotificationSettings()
+    expect(initial.webhook_url).toBe("https://env-default.example.com/hook")
+
+    await saveNotificationSettings({ clear_webhook_url: true })
+    const afterClear = await getEffectiveNotificationSettings()
+    expect(afterClear.webhook_url).toBe("")
   })
 })

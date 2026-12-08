@@ -704,7 +704,7 @@ export function CustomerOrderTrackingView({
 
           {activeStage === 5 && (
             <Link
-              href={`/received-photos?code=${encodeURIComponent(trackingCode)}`}
+              href={`/received-photos?code=${encodeURIComponent(order.tracking_number || order.id)}`}
               className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-4 py-2.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25 transition-colors"
             >
               <Camera className="size-4" />

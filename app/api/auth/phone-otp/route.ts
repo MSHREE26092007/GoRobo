@@ -1,17 +1,16 @@
 import { NextRequest } from "next/server"
 import crypto from "crypto"
-import fs from "fs"
-import os from "os"
-import path from "path"
 import { sendTwilioVerificationCode, checkTwilioVerificationCode, sendTwilioSms, isTelephonyConfigured } from "@/lib/twilio"
 import { getSupabaseAdmin, isSupabaseCloudConfigured, isSupabaseReachable } from "@/lib/supabase-server"
 import { createUserSessionToken } from "@/lib/security"
-import { getAuthenticatedSession } from "@/lib/auth-server"
+import { getAuthenticatedSession, type AuthenticatedSession } from "@/lib/auth-server"
 import { guardApiRequest, checkDistributedRateLimit } from "@/lib/api-guard"
 import { getClientIp } from "@/lib/rate-limit"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import { formatZodError, phoneOtpActionSchema } from "@/lib/validation"
 import { getUserProfileFromNeon, saveUserAddressesInNeon, updateUserNameInNeon } from "@/lib/google-auth"
+import { isPostgresConfigured } from "@/lib/postgres-db"
+import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "@/lib/local-store"
 import { isZohoCrmConfigured, upsertContactToZohoCrm } from "@/lib/zoho-crm"
 
 /**
@@ -51,33 +50,116 @@ function cleanPhone(raw: string): string {
   return digits
 }
 
-const DATA_DIR = path.join(process.cwd(), "data")
-const USERS_FILE = path.join(DATA_DIR, "users_auth.json")
-const TMP_USERS_FILE = path.join(os.tmpdir(), "gorobo-users-auth.json")
-
-function readLocalUsers(): Record<string, Record<string, unknown>> {
-  for (const file of [TMP_USERS_FILE, USERS_FILE]) {
-    try {
-      if (fs.existsSync(/*turbopackIgnore: true*/ file)) {
-        return JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8"))
-      }
-    } catch {}
-  }
-  return {}
+function getUsersStorePaths() {
+  return resolveLocalStorePaths("users_auth.json", "gorobo-users-auth.json")
 }
 
-function writeLocalUsers(data: Record<string, Record<string, unknown>>): void {
-  const payload = JSON.stringify(data, null, 2)
-  try {
-    if (!fs.existsSync(/*turbopackIgnore: true*/ DATA_DIR)) {
-      fs.mkdirSync(/*turbopackIgnore: true*/ DATA_DIR, { recursive: true })
+function readLocalUsers(): Record<string, Record<string, unknown>> {
+  const { data } = readJsonStore<Record<string, Record<string, unknown>>>(
+    getUsersStorePaths(),
+    {},
+    (v): v is Record<string, Record<string, unknown>> => Boolean(v && typeof v === "object" && !Array.isArray(v))
+  )
+  return data
+}
+
+function writeLocalUsers(data: Record<string, Record<string, unknown>>, required = false): void {
+  writeJsonStore(getUsersStorePaths(), data, { required })
+}
+
+async function resolveAuthoritativeAddresses(
+  session: AuthenticatedSession,
+  storageKey: string,
+  localUsers: Record<string, Record<string, unknown>>
+): Promise<{ foundUser: boolean; addresses: Address[] }> {
+  const pgEnabled = isPostgresConfigured()
+  const neonUser = pgEnabled
+    ? await getUserProfileFromNeon({
+        userId: session.userId,
+        email: session.provider === "google" ? null : session.email,
+        phone: session.provider === "phone_otp" ? session.phone : null,
+        throwOnPgError: true,
+      })
+    : null
+
+  if (neonUser && Array.isArray(neonUser.saved_addresses)) {
+    return { foundUser: true, addresses: [...(neonUser.saved_addresses as Address[])] }
+  }
+
+  if (isSupabaseCloudConfigured() && session.provider === "supabase" && session.userId) {
+    try {
+      if ((await isSupabaseReachable()).reachable) {
+        const admin = getSupabaseAdmin()
+        const { data: profile } = await admin
+          .from("users")
+          .select("saved_addresses")
+          .eq("id", session.userId)
+          .maybeSingle()
+        if (profile && Array.isArray(profile.saved_addresses)) {
+          return { foundUser: true, addresses: [...(profile.saved_addresses as Address[])] }
+        }
+      }
+    } catch {
+      // fall back to local below only when Postgres is not authoritative
     }
-    fs.writeFileSync(/*turbopackIgnore: true*/ USERS_FILE, payload, "utf-8")
-    return
-  } catch {}
-  try {
-    fs.writeFileSync(/*turbopackIgnore: true*/ TMP_USERS_FILE, payload, "utf-8")
-  } catch {}
+  }
+
+  const localEntry = localUsers[storageKey] as { addresses?: Address[] } | undefined
+  if (localEntry) {
+    return {
+      foundUser: true,
+      addresses: Array.isArray(localEntry.addresses) ? [...localEntry.addresses] : [],
+    }
+  }
+
+  return { foundUser: Boolean(neonUser), addresses: [] }
+}
+
+async function persistAuthoritativeAddresses(
+  session: AuthenticatedSession,
+  storageKey: string,
+  localUsers: Record<string, Record<string, unknown>>,
+  addresses: Address[],
+  fallbackName?: string
+): Promise<void> {
+  const pgEnabled = isPostgresConfigured()
+  const resolvedName = fallbackName || session.name || "Go-RoBo Maker"
+
+  // Persist to authoritative DB first before confirming or updating local cache
+  if (pgEnabled && session.userId) {
+    await saveUserAddressesInNeon({
+      userId: session.userId,
+      email: session.email,
+      phone: session.phone,
+      name: resolvedName,
+      addresses,
+    })
+  }
+
+  if (isSupabaseCloudConfigured() && session.provider === "supabase" && session.userId) {
+    const admin = getSupabaseAdmin()
+    const { error } = await admin
+      .from("users")
+      .update({ saved_addresses: addresses, updated_at: new Date().toISOString() })
+      .eq("id", session.userId)
+    if (error && !pgEnabled) {
+      throw new Error(error.message)
+    }
+  }
+
+  const existing = (localUsers[storageKey] as Record<string, unknown> | undefined) || {
+    uid: session.userId,
+    phone: session.phone || "",
+    name: resolvedName,
+    email: session.email || "",
+    created_at: new Date().toISOString(),
+    role: "customer",
+  }
+  localUsers[storageKey] = {
+    ...existing,
+    addresses,
+  }
+  writeLocalUsers(localUsers, !pgEnabled)
 }
 
 export async function OPTIONS(req: NextRequest) {
@@ -318,6 +400,19 @@ export async function POST(req: NextRequest) {
         { headers: { "Cache-Control": "no-store, max-age=0" } }
       )
 
+      // Clear any stale Supabase auth cookies so the newly verified OTP session owns auth
+      for (const cookie of req.cookies.getAll()) {
+        if (cookie.name.startsWith("sb-")) {
+          res.cookies.set(cookie.name, "", {
+            httpOnly: true,
+            secure: isProd,
+            sameSite: "lax",
+            path: "/",
+            maxAge: 0,
+          })
+        }
+      }
+
       res.cookies.set("gorobo_user_session", token, {
         httpOnly: true,
         secure: isProd,
@@ -329,7 +424,7 @@ export async function POST(req: NextRequest) {
       return res
     }
 
-    // 4. AUTHENTICATED PROFILE & ADDRESS MUTATIONS (NEVER trust unauthenticated body.phone!)
+    // 4. AUTHENTICATED PROFILE & ADDRESS MUTATIONS (STRICTLY bound to verified session ID/phone!)
     const session = await getAuthenticatedSession(req)
     if (!session.authenticated || !session.userId) {
       return jsonWithCors(
@@ -339,14 +434,9 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Determine authoritative storage key bound strictly to the verified session
+    // Never trust top-level body.phone as an account lookup key for Google or Supabase accounts.
     const sessionPhone = session.phone ? cleanPhone(session.phone) : ""
-    const targetPhone =
-      session.provider === "phone_otp"
-        ? sessionPhone
-        : cleanPhone(String(("phone" in body ? body.phone : "") || sessionPhone || ""))
-
-    if (session.provider === "phone_otp" && targetPhone !== sessionPhone) {
+    if (session.provider === "phone_otp" && sessionPhone.length !== 10) {
       return jsonWithCors(
         req,
         { success: false, error: "Unauthorized session for this phone number." },
@@ -354,39 +444,18 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const storageKey = targetPhone.length === 10 ? targetPhone : session.userId
+    const storageKey =
+      session.provider === "phone_otp" ? sessionPhone : session.userId
+    const pgEnabled = isPostgresConfigured()
 
     if (body.action === "save-address") {
       const addressData = body.address
       const localUsers = readLocalUsers()
-      const neonUser = await getUserProfileFromNeon({
-        userId: session.userId,
-        email: session.email,
-        phone: session.phone,
-      }).catch(() => null)
-      const user = (localUsers[storageKey] as {
-        uid: string
-        phone: string
-        name: string
-        email: string
-        avatar_url: string
-        created_at: string
-        role: "customer" | "admin" | "delivery_agent"
-        addresses: Address[]
-      }) || {
-        uid: session.userId,
-        phone: targetPhone || session.phone || neonUser?.phone || "",
-        name: session.name || neonUser?.name || addressData.recipientName || addressData.fullName || "Maker",
-        email: session.email || neonUser?.email || "",
-        avatar_url:
-          neonUser?.avatar_url ||
-          `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(session.userId)}`,
-        created_at: new Date().toISOString(),
-        role: "customer",
-        addresses: Array.isArray(neonUser?.saved_addresses) ? (neonUser.saved_addresses as Address[]) : [],
-      }
+      const { addresses } = await resolveAuthoritativeAddresses(session, storageKey, localUsers)
+      const recipientNameFallback =
+        session.name || addressData.recipientName || addressData.fullName || "Maker"
+      const recipientPhone = cleanPhone(addressData.phone || sessionPhone || "")
 
-      const addresses: Address[] = Array.isArray(user.addresses) ? user.addresses : []
       const addressId =
         addressData.id || `addr_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`
 
@@ -394,8 +463,8 @@ export async function POST(req: NextRequest) {
       const newAddress: Address = {
         id: addressId,
         tag: addressData.tag || "Home",
-        recipientName: (addressData.recipientName || addressData.fullName || user.name).trim(),
-        phone: cleanPhone(addressData.phone || targetPhone || user.phone),
+        recipientName: (addressData.recipientName || addressData.fullName || recipientNameFallback).trim(),
+        phone: recipientPhone,
         addressLine: (addressData.addressLine || addressData.addressLine1 || "").trim(),
         city: addressData.city.trim(),
         state: addressData.state.trim(),
@@ -416,24 +485,7 @@ export async function POST(req: NextRequest) {
         addresses.unshift(newAddress)
       }
 
-      user.addresses = addresses
-      localUsers[storageKey] = user
-      writeLocalUsers(localUsers)
-
-      await saveUserAddressesInNeon({
-        userId: session.userId,
-        email: session.email,
-        phone: session.phone,
-        name: user.name,
-        addresses,
-      }).catch(() => {})
-
-      if (isSupabaseCloudConfigured() && session.provider === "supabase") {
-        try {
-          const admin = getSupabaseAdmin()
-          await admin.from("users").update({ saved_addresses: addresses, updated_at: new Date().toISOString() }).eq("id", session.userId)
-        } catch {}
-      }
+      await persistAuthoritativeAddresses(session, storageKey, localUsers, addresses, recipientNameFallback)
 
       return jsonWithCors(req, {
         success: true,
@@ -445,101 +497,47 @@ export async function POST(req: NextRequest) {
 
     if (body.action === "delete-address") {
       const localUsers = readLocalUsers()
-      const neonUser = await getUserProfileFromNeon({
-        userId: session.userId,
-        email: session.email,
-        phone: session.phone,
-      }).catch(() => null)
-      const user =
-        (localUsers[storageKey] as { addresses?: Address[] } | undefined) ||
-        (neonUser ? { addresses: neonUser.saved_addresses as Address[] } : undefined)
-      if (!user) {
+      const { foundUser, addresses } = await resolveAuthoritativeAddresses(session, storageKey, localUsers)
+      if (!foundUser) {
         return jsonWithCors(req, { success: false, error: "User not found." }, { status: 404 })
       }
 
-      user.addresses = (user.addresses || []).filter((a) => a.id !== body.addressId)
-      localUsers[storageKey] = user
-      writeLocalUsers(localUsers)
-
-      await saveUserAddressesInNeon({
-        userId: session.userId,
-        email: session.email,
-        phone: session.phone,
-        name: session.name,
-        addresses: user.addresses,
-      }).catch(() => {})
-
-      if (isSupabaseCloudConfigured() && session.provider === "supabase") {
-        try {
-          const admin = getSupabaseAdmin()
-          await admin.from("users").update({ saved_addresses: user.addresses, updated_at: new Date().toISOString() }).eq("id", session.userId)
-        } catch {}
-      }
+      const nextAddresses = addresses.filter((a) => a.id !== body.addressId)
+      await persistAuthoritativeAddresses(session, storageKey, localUsers, nextAddresses)
 
       return jsonWithCors(req, {
         success: true,
         message: "Address removed.",
-        addresses: user.addresses,
+        addresses: nextAddresses,
       })
     }
 
     if (body.action === "set-default-address") {
       const localUsers = readLocalUsers()
-      const neonUser = await getUserProfileFromNeon({
-        userId: session.userId,
-        email: session.email,
-        phone: session.phone,
-      }).catch(() => null)
-      const user =
-        (localUsers[storageKey] as { addresses?: Address[] } | undefined) ||
-        (neonUser ? { addresses: neonUser.saved_addresses as Address[] } : undefined)
-      if (!user) {
+      const { foundUser, addresses } = await resolveAuthoritativeAddresses(session, storageKey, localUsers)
+      if (!foundUser) {
         return jsonWithCors(req, { success: false, error: "User not found." }, { status: 404 })
       }
 
-      user.addresses = (user.addresses || []).map((a) => ({
+      const nextAddresses = addresses.map((a) => ({
         ...a,
         isDefault: a.id === body.addressId,
       }))
-
-      localUsers[storageKey] = user
-      writeLocalUsers(localUsers)
-
-      await saveUserAddressesInNeon({
-        userId: session.userId,
-        email: session.email,
-        phone: session.phone,
-        name: session.name,
-        addresses: user.addresses,
-      }).catch(() => {})
-
-      if (isSupabaseCloudConfigured() && session.provider === "supabase") {
-        try {
-          const admin = getSupabaseAdmin()
-          await admin.from("users").update({ saved_addresses: user.addresses, updated_at: new Date().toISOString() }).eq("id", session.userId)
-        } catch {}
-      }
+      await persistAuthoritativeAddresses(session, storageKey, localUsers, nextAddresses)
 
       return jsonWithCors(req, {
         success: true,
         message: "Default address updated.",
-        addresses: user.addresses,
+        addresses: nextAddresses,
       })
     }
 
     if (body.action === "update-profile") {
-      const localUsers = readLocalUsers()
-      const existingUser = (localUsers[storageKey] as Record<string, unknown>) || { uid: session.userId }
-      if (body.name) existingUser.name = body.name
-      if (body.email && session.provider === "phone_otp") existingUser.email = body.email
-      localUsers[storageKey] = existingUser
-      writeLocalUsers(localUsers)
-
-      if (body.name) {
+      if (body.name && pgEnabled) {
         await updateUserNameInNeon({
           userId: session.userId,
           name: body.name,
-        }).catch(() => {})
+        })
       }
 
       if (isSupabaseCloudConfigured() && session.provider === "supabase") {
@@ -548,8 +546,17 @@ export async function POST(req: NextRequest) {
           const updateFields: Record<string, unknown> = { updated_at: new Date().toISOString() }
           if (body.name) updateFields.name = body.name
           await admin.from("users").update(updateFields).eq("id", session.userId)
-        } catch {}
+        } catch (err) {
+          if (!pgEnabled) throw err
+        }
       }
+
+      const localUsers = readLocalUsers()
+      const existingUser = (localUsers[storageKey] as Record<string, unknown>) || { uid: session.userId }
+      if (body.name) existingUser.name = body.name
+      if (body.email && session.provider === "phone_otp") existingUser.email = body.email
+      localUsers[storageKey] = existingUser
+      writeLocalUsers(localUsers, !pgEnabled)
 
       return jsonWithCors(req, { success: true, message: "Profile updated." })
     }

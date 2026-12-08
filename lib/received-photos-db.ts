@@ -1,8 +1,6 @@
-import fs from "fs"
-import os from "os"
-import path from "path"
 import crypto from "crypto"
 import { isPostgresConfigured, queryNeon } from "@/lib/postgres-db"
+import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "@/lib/local-store"
 
 export interface ReceivedComponentPhotoRecord {
   id: string
@@ -26,46 +24,21 @@ export interface SaveReceivedPhotoInput {
 
 let tableReadyPromise: Promise<void> | null = null
 
-function getPrimaryPhotosFile(): string {
-  return path.join(process.cwd(), "data", "received_photos.json")
-}
-
-function getTmpPhotosFile(): string {
-  return path.join(os.tmpdir(), "gorobo-received-photos.json")
+function getPhotosStorePaths() {
+  return resolveLocalStorePaths("received_photos.json", "gorobo-received-photos.json")
 }
 
 function readLocalPhotos(): ReceivedComponentPhotoRecord[] {
-  for (const file of [getTmpPhotosFile(), getPrimaryPhotosFile()]) {
-    try {
-      if (fs.existsSync(/*turbopackIgnore: true*/ file)) {
-        const parsed = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8"))
-        if (Array.isArray(parsed)) return parsed as ReceivedComponentPhotoRecord[]
-      }
-    } catch {
-      // try next path
-    }
-  }
-  return []
+  const { data } = readJsonStore<ReceivedComponentPhotoRecord[]>(
+    getPhotosStorePaths(),
+    [],
+    (v): v is ReceivedComponentPhotoRecord[] => Array.isArray(v)
+  )
+  return data
 }
 
-function writeLocalPhotos(records: ReceivedComponentPhotoRecord[]): void {
-  const payload = JSON.stringify(records, null, 2)
-  try {
-    const primary = getPrimaryPhotosFile()
-    const dir = path.dirname(primary)
-    if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) {
-      fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true })
-    }
-    fs.writeFileSync(/*turbopackIgnore: true*/ primary, payload, "utf-8")
-    return
-  } catch {
-    // read-only serverless bundle
-  }
-  try {
-    fs.writeFileSync(/*turbopackIgnore: true*/ getTmpPhotosFile(), payload, "utf-8")
-  } catch {
-    // ignore
-  }
+function writeLocalPhotos(records: ReceivedComponentPhotoRecord[], required = false): void {
+  writeJsonStore(getPhotosStorePaths(), records, { required })
 }
 
 async function ensurePhotosTable(): Promise<void> {
@@ -134,35 +107,35 @@ export async function saveReceivedPhotos(input: {
     created_at: now,
   }))
 
-  const localExisting = readLocalPhotos()
-  writeLocalPhotos([...created, ...localExisting].slice(0, 200))
-
-  if (isPostgresConfigured()) {
+  const pgEnabled = isPostgresConfigured()
+  if (pgEnabled) {
     await ensurePhotosTable()
-    for (const rec of created) {
-      await queryNeon(
-        `INSERT INTO public.received_component_photos (
-          id, order_id, tracking_number, customer_name, item_id, item_name,
-          image_data_url, caption, customer_note, created_at
-        ) VALUES (
-          $1::uuid, $2, $3, $4, $5, $6,
-          $7, $8, $9, $10::timestamptz
-        )`,
-        [
-          rec.id,
-          rec.order_id,
-          rec.tracking_number,
-          rec.customer_name,
-          rec.item_id,
-          rec.item_name,
-          rec.image_data_url,
-          rec.caption,
-          rec.customer_note,
-          rec.created_at,
-        ]
+    await queryNeon(
+      `INSERT INTO public.received_component_photos (
+        id, order_id, tracking_number, customer_name, item_id, item_name,
+        image_data_url, caption, customer_note, created_at
       )
-    }
+      SELECT
+        t.id, t.order_id, t.tracking_number, t.customer_name, t.item_id, t.item_name,
+        t.image_data_url, t.caption, t.customer_note, t.created_at
+      FROM jsonb_to_recordset($1::jsonb) AS t(
+        id uuid,
+        order_id text,
+        tracking_number text,
+        customer_name text,
+        item_id text,
+        item_name text,
+        image_data_url text,
+        caption text,
+        customer_note text,
+        created_at timestamptz
+      )`,
+      [JSON.stringify(created)]
+    )
   }
+
+  const localExisting = readLocalPhotos()
+  writeLocalPhotos([...created, ...localExisting].slice(0, 200), !pgEnabled)
 
   return created
 }
@@ -218,15 +191,12 @@ export async function getAllReceivedPhotos(limit = 60): Promise<ReceivedComponen
 
 /** Deletes a specific uploaded photo by ID (admin only). */
 export async function deleteReceivedPhoto(id: string): Promise<boolean> {
-  if (isPostgresConfigured()) {
-    try {
-      await ensurePhotosTable()
-      await queryNeon(`DELETE FROM public.received_component_photos WHERE id = $1::uuid`, [id])
-    } catch (err) {
-      console.warn("[received-photos-db] Delete warning:", err)
-    }
+  const pgEnabled = isPostgresConfigured()
+  if (pgEnabled) {
+    await ensurePhotosTable()
+    await queryNeon(`DELETE FROM public.received_component_photos WHERE id = $1::uuid`, [id])
   }
   const filtered = readLocalPhotos().filter((p) => p.id !== id)
-  writeLocalPhotos(filtered)
+  writeLocalPhotos(filtered, !pgEnabled)
   return true
 }

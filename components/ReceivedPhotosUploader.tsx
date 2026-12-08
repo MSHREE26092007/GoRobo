@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react"
 import { formatINR } from "@/lib/products"
+import { useAuth } from "@/components/auth-context"
 import type { ReceivedComponentPhotoRecord } from "@/lib/received-photos-db"
 
 interface OrderLookupItem {
@@ -38,6 +39,7 @@ interface OrderLookupInfo {
   subtotal: number
   created_at: string
   items: OrderLookupItem[]
+  requires_auth?: boolean
   can_upload_directly: boolean
   requires_phone_last4: boolean
 }
@@ -113,8 +115,10 @@ export function ReceivedPhotosUploader() {
   const [processingFiles, setProcessingFiles] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitFeedback, setSubmitFeedback] = useState<{ tone: "ok" | "err"; text: string } | null>(null)
+  const { isAuthenticated, openAuthModal } = useAuth()
   const [previewLightboxUrl, setPreviewLightboxUrl] = useState<string | null>(null)
   const photoSeqRef = useRef(0)
+  const orderGenRef = useRef(0)
 
   const lookupInputId = useId()
   const mainFileInputId = useId()
@@ -127,17 +131,21 @@ export function ReceivedPhotosUploader() {
       setLookupError("Please enter your tracking number (e.g. GRB-1AAC9) or Order ID.")
       return
     }
+    const gen = ++orderGenRef.current
     setLoadingOrder(true)
     setLookupError(null)
     setSubmitFeedback(null)
     try {
       const res = await fetch(`/api/orders/received-photos?code=${encodeURIComponent(clean)}`, {
+        credentials: "include",
         cache: "no-store",
       })
       const data = await res.json().catch(() => ({}))
+      if (gen !== orderGenRef.current) return
       if (!res.ok || !data.success || !data.order) {
         setOrder(null)
         setUploadedPhotos([])
+        setStagedPhotos([])
         setLookupError(data.error || "Could not find an order matching that tracking code.")
         return
       }
@@ -145,23 +153,32 @@ export function ReceivedPhotosUploader() {
       setUploadedPhotos(Array.isArray(data.photos) ? (data.photos as ReceivedComponentPhotoRecord[]) : [])
       setStagedPhotos([])
     } catch {
-      setLookupError("Network error while looking up your order.")
+      if (gen === orderGenRef.current) {
+        setLookupError("Network error while looking up your order.")
+      }
     } finally {
-      setLoadingOrder(false)
+      if (gen === orderGenRef.current) {
+        setLoadingOrder(false)
+      }
     }
   }, [])
 
   useEffect(() => {
     const clean = initialCode.trim()
     if (!clean) return
+    const gen = ++orderGenRef.current
     let active = true
-    fetch(`/api/orders/received-photos?code=${encodeURIComponent(clean)}`, { cache: "no-store" })
+    fetch(`/api/orders/received-photos?code=${encodeURIComponent(clean)}`, {
+      credentials: "include",
+      cache: "no-store",
+    })
       .then(async (res) => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
       .then(({ ok, data }) => {
-        if (!active) return
+        if (!active || gen !== orderGenRef.current) return
         if (!ok || !data.success || !data.order) {
           setOrder(null)
           setUploadedPhotos([])
+          setStagedPhotos([])
           setLookupError(data.error || "Could not find an order matching that tracking code.")
           return
         }
@@ -170,12 +187,14 @@ export function ReceivedPhotosUploader() {
         setStagedPhotos([])
       })
       .catch(() => {
-        if (active) setLookupError("Network error while looking up your order.")
+        if (active && gen === orderGenRef.current) {
+          setLookupError("Network error while looking up your order.")
+        }
       })
     return () => {
       active = false
     }
-  }, [initialCode])
+  }, [initialCode, isAuthenticated])
 
   async function handleFilesChosen(files: FileList | null, targetItem?: { itemId: string; itemName: string }) {
     if (!files || files.length === 0) return
@@ -185,6 +204,7 @@ export function ReceivedPhotosUploader() {
       return
     }
 
+    const gen = orderGenRef.current
     const chosenTarget = targetItem || activeTargetItem
     setProcessingFiles(true)
     setSubmitFeedback(null)
@@ -193,6 +213,7 @@ export function ReceivedPhotosUploader() {
       const slice = Array.from(files).slice(0, remainingSlots)
       for (const file of slice) {
         const imageDataUrl = await compressImageFileToDataUrl(file)
+        if (gen !== orderGenRef.current) return
         photoSeqRef.current += 1
         nextStaged.push({
           localId: `staged-${photoSeqRef.current}`,
@@ -203,20 +224,33 @@ export function ReceivedPhotosUploader() {
           fileName: file.name,
         })
       }
+      if (gen !== orderGenRef.current) return
       setStagedPhotos((prev) => [...prev, ...nextStaged])
     } catch (err) {
-      setSubmitFeedback({
-        tone: "err",
-        text: err instanceof Error ? err.message : "Could not process selected photo.",
-      })
+      if (gen === orderGenRef.current) {
+        setSubmitFeedback({
+          tone: "err",
+          text: err instanceof Error ? err.message : "Could not process selected photo.",
+        })
+      }
     } finally {
-      setProcessingFiles(false)
+      if (gen === orderGenRef.current) {
+        setProcessingFiles(false)
+      }
     }
   }
 
   async function handleSubmitPhotos(e: React.FormEvent) {
     e.preventDefault()
     if (!order || stagedPhotos.length === 0) return
+    if (order.requires_auth) {
+      setSubmitFeedback({
+        tone: "err",
+        text: "Please sign in with the email or mobile number used for this order before uploading.",
+      })
+      openAuthModal()
+      return
+    }
     if (order.requires_phone_last4 && !/^\d{4}$/.test(phoneLast4.trim())) {
       setSubmitFeedback({
         tone: "err",
@@ -225,17 +259,21 @@ export function ReceivedPhotosUploader() {
       return
     }
 
+    const gen = orderGenRef.current
+    const batch = [...stagedPhotos]
+    const submittedIds = new Set(batch.map((p) => p.localId))
     setSubmitting(true)
     setSubmitFeedback(null)
     try {
       const res = await fetch("/api/orders/received-photos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({
           codeOrOrderId: order.tracking_number || order.id,
           ...(order.requires_phone_last4 ? { phoneLast4: phoneLast4.trim() } : {}),
           customerNote: customerNote.trim() || undefined,
-          photos: stagedPhotos.map((p) => ({
+          photos: batch.map((p) => ({
             itemId: p.itemId,
             itemName: p.itemName,
             imageDataUrl: p.imageDataUrl,
@@ -244,6 +282,7 @@ export function ReceivedPhotosUploader() {
         }),
       })
       const data = await res.json().catch(() => ({}))
+      if (gen !== orderGenRef.current) return
       if (!res.ok || !data.success) {
         setSubmitFeedback({
           tone: "err",
@@ -254,16 +293,20 @@ export function ReceivedPhotosUploader() {
       if (Array.isArray(data.photos)) {
         setUploadedPhotos(data.photos as ReceivedComponentPhotoRecord[])
       }
-      setStagedPhotos([])
+      setStagedPhotos((prev) => prev.filter((p) => !submittedIds.has(p.localId)))
       setCustomerNote("")
       setSubmitFeedback({
         tone: "ok",
         text: `Uploaded ${data.uploadedCount ?? 1} photo(s) successfully! Go RoBo has received your confirmation.`,
       })
     } catch {
-      setSubmitFeedback({ tone: "err", text: "Network error while uploading photos." })
+      if (gen === orderGenRef.current) {
+        setSubmitFeedback({ tone: "err", text: "Network error while uploading photos." })
+      }
     } finally {
-      setSubmitting(false)
+      if (gen === orderGenRef.current) {
+        setSubmitting(false)
+      }
     }
   }
 
@@ -439,6 +482,26 @@ export function ReceivedPhotosUploader() {
 
             {/* Main Upload Form */}
             <section className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-white/4 to-transparent p-5 sm:p-6">
+              {order.requires_auth && (
+                <div className="mb-4 flex flex-col gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="text-xs text-amber-100">
+                    <p className="font-semibold text-amber-300">
+                      Sign in required to view &amp; upload delivery proof photos
+                    </p>
+                    <p className="mt-0.5 text-amber-200/80">
+                      Sign in with the Google email or mobile number used on this order to protect customer privacy.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal()}
+                    className="shrink-0 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-black hover:bg-amber-300 transition cursor-pointer"
+                  >
+                    Sign In to Verify Order
+                  </button>
+                </div>
+              )}
+
               <form onSubmit={handleSubmitPhotos} className="space-y-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>

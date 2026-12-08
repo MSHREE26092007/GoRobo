@@ -1,6 +1,3 @@
-import fs from "fs"
-import os from "os"
-import path from "path"
 import crypto from "crypto"
 import { isPostgresConfigured, queryNeon } from "@/lib/postgres-db"
 import { getLiveProducts } from "@/lib/products-db"
@@ -20,13 +17,17 @@ import {
   sendTwilioSms,
 } from "@/lib/twilio"
 import { isSafeOutboundUrl } from "@/lib/security"
+import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "@/lib/local-store"
 
 export interface NotificationSettingsRecord {
   admin_whatsapp_phone: string
   callmebot_api_key: string
   twilio_whatsapp_from: string
+  twilio_content_sid: string
   meta_phone_number_id: string
   meta_access_token: string
+  meta_template_name: string
+  meta_template_language: string
   webhook_url: string
   twilio_sms_enabled: boolean
   email_enabled: boolean
@@ -54,9 +55,12 @@ export interface MaskedNotificationStatus {
   has_admin_whatsapp_phone: boolean
   has_callmebot_key: boolean
   twilio_whatsapp_from: string
+  twilio_content_sid: string
   has_twilio_creds: boolean
   meta_phone_number_id: string
   has_meta_token: boolean
+  meta_template_name: string
+  meta_template_language: string
   webhook_url: string
   twilio_sms_enabled: boolean
   email_enabled: boolean
@@ -67,77 +71,43 @@ export interface MaskedNotificationStatus {
 
 let tablesReadyPromise: Promise<void> | null = null
 
-function getPrimarySettingsFile(): string {
-  return path.join(process.cwd(), "data", "notification_settings.json")
+function getSettingsPaths() {
+  return resolveLocalStorePaths("notification_settings.json", "gorobo-notification-settings.json")
 }
 
-function getTmpSettingsFile(): string {
-  return path.join(os.tmpdir(), "gorobo-notification-settings.json")
-}
-
-function getTmpLogsFile(): string {
-  return path.join(os.tmpdir(), "gorobo-notification-logs.json")
+function getLogsPaths() {
+  return resolveLocalStorePaths("notification_logs.json", "gorobo-notification-logs.json")
 }
 
 function readLocalSettings(): Partial<NotificationSettingsRecord> | null {
-  for (const file of [getTmpSettingsFile(), getPrimarySettingsFile()]) {
-    try {
-      if (fs.existsSync(/*turbopackIgnore: true*/ file)) {
-        return JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8")) as Partial<NotificationSettingsRecord>
-      }
-    } catch {
-      // try next path
-    }
-  }
-  return null
+  const { exists, data } = readJsonStore<Partial<NotificationSettingsRecord> | null>(
+    getSettingsPaths(),
+    null,
+    (v): v is Partial<NotificationSettingsRecord> => Boolean(v && typeof v === "object" && !Array.isArray(v))
+  )
+  return exists ? data : null
 }
 
-function writeLocalSettings(settings: NotificationSettingsRecord): void {
-  const payload = JSON.stringify(settings, null, 2)
-  try {
-    const primary = getPrimarySettingsFile()
-    const dir = path.dirname(primary)
-    if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) {
-      fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true })
-    }
-    fs.writeFileSync(/*turbopackIgnore: true*/ primary, payload, "utf-8")
-    return
-  } catch {
-    // read-only serverless bundle
-  }
-  try {
-    fs.writeFileSync(/*turbopackIgnore: true*/ getTmpSettingsFile(), payload, "utf-8")
-  } catch {
-    // ignore
-  }
+function writeLocalSettings(settings: NotificationSettingsRecord, required = false): void {
+  writeJsonStore(getSettingsPaths(), settings, { required })
 }
 
 function appendLocalLog(entry: NotificationLogEntry): void {
   try {
-    let logs: NotificationLogEntry[] = []
-    const file = getTmpLogsFile()
-    if (fs.existsSync(/*turbopackIgnore: true*/ file)) {
-      const parsed = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8"))
-      if (Array.isArray(parsed)) logs = parsed as NotificationLogEntry[]
-    }
-    logs.unshift(entry)
-    fs.writeFileSync(/*turbopackIgnore: true*/ file, JSON.stringify(logs.slice(0, 50), null, 2), "utf-8")
+    const existing = readLocalLogs()
+    writeJsonStore(getLogsPaths(), [entry, ...existing].slice(0, 50), { required: false })
   } catch {
-    // ignore
+    // ignore log failures
   }
 }
 
 function readLocalLogs(): NotificationLogEntry[] {
-  try {
-    const file = getTmpLogsFile()
-    if (fs.existsSync(/*turbopackIgnore: true*/ file)) {
-      const parsed = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8"))
-      if (Array.isArray(parsed)) return parsed as NotificationLogEntry[]
-    }
-  } catch {
-    // ignore
-  }
-  return []
+  const { data } = readJsonStore<NotificationLogEntry[]>(
+    getLogsPaths(),
+    [],
+    (v): v is NotificationLogEntry[] => Array.isArray(v)
+  )
+  return data
 }
 
 /** Normalizes a phone string into E.164 format (+91... fallback for 10-digit Indian numbers). */
@@ -167,14 +137,20 @@ async function ensureNotificationTables(): Promise<void> {
           admin_whatsapp_phone text,
           callmebot_api_key text,
           twilio_whatsapp_from text,
+          twilio_content_sid text,
           meta_phone_number_id text,
           meta_access_token text,
+          meta_template_name text,
+          meta_template_language text,
           webhook_url text,
           twilio_sms_enabled boolean NOT NULL DEFAULT false,
           email_enabled boolean NOT NULL DEFAULT true,
           updated_at timestamptz NOT NULL DEFAULT now()
         )
       `)
+      await queryNeon(`ALTER TABLE public.notification_settings ADD COLUMN IF NOT EXISTS twilio_content_sid text`)
+      await queryNeon(`ALTER TABLE public.notification_settings ADD COLUMN IF NOT EXISTS meta_template_name text`)
+      await queryNeon(`ALTER TABLE public.notification_settings ADD COLUMN IF NOT EXISTS meta_template_language text`)
       await queryNeon(`
         CREATE TABLE IF NOT EXISTS public.notification_logs (
           id uuid PRIMARY KEY,
@@ -194,15 +170,25 @@ async function ensureNotificationTables(): Promise<void> {
   await tablesReadyPromise
 }
 
+function resolveFieldWithClear(storedVal: string | null | undefined, envVal: string | undefined): string {
+  // Distinguish undefined (never configured -> allow env default) from explicit "" (operator cleared it)
+  if (typeof storedVal === "string") return storedVal.trim()
+  return (envVal || "").trim()
+}
+
 function mergeWithEnvDefaults(stored?: Partial<NotificationSettingsRecord> | null): NotificationSettingsRecord {
   const envAdminPhone = process.env.ADMIN_WHATSAPP_TO || getAdminPhone() || ""
   return {
-    admin_whatsapp_phone: stored?.admin_whatsapp_phone?.trim() || envAdminPhone.trim(),
-    callmebot_api_key: stored?.callmebot_api_key?.trim() || (process.env.CALLMEBOT_API_KEY || "").trim(),
-    twilio_whatsapp_from: stored?.twilio_whatsapp_from?.trim() || (process.env.TWILIO_WHATSAPP_FROM || "").trim(),
-    meta_phone_number_id: stored?.meta_phone_number_id?.trim() || (process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim(),
-    meta_access_token: stored?.meta_access_token?.trim() || (process.env.WHATSAPP_CLOUD_TOKEN || "").trim(),
-    webhook_url: stored?.webhook_url?.trim() || (process.env.WHATSAPP_AGENT_WEBHOOK_URL || "").trim(),
+    admin_whatsapp_phone: resolveFieldWithClear(stored?.admin_whatsapp_phone, envAdminPhone),
+    callmebot_api_key: resolveFieldWithClear(stored?.callmebot_api_key, process.env.CALLMEBOT_API_KEY),
+    twilio_whatsapp_from: resolveFieldWithClear(stored?.twilio_whatsapp_from, process.env.TWILIO_WHATSAPP_FROM),
+    twilio_content_sid: resolveFieldWithClear(stored?.twilio_content_sid, process.env.TWILIO_WHATSAPP_CONTENT_SID),
+    meta_phone_number_id: resolveFieldWithClear(stored?.meta_phone_number_id, process.env.WHATSAPP_PHONE_NUMBER_ID),
+    meta_access_token: resolveFieldWithClear(stored?.meta_access_token, process.env.WHATSAPP_CLOUD_TOKEN),
+    meta_template_name: resolveFieldWithClear(stored?.meta_template_name, process.env.WHATSAPP_TEMPLATE_NAME),
+    meta_template_language:
+      resolveFieldWithClear(stored?.meta_template_language, process.env.WHATSAPP_TEMPLATE_LANGUAGE) || "en",
+    webhook_url: resolveFieldWithClear(stored?.webhook_url, process.env.WHATSAPP_AGENT_WEBHOOK_URL),
     twilio_sms_enabled:
       typeof stored?.twilio_sms_enabled === "boolean"
         ? stored.twilio_sms_enabled
@@ -219,13 +205,18 @@ export async function getEffectiveNotificationSettings(): Promise<NotificationSe
       const rows = await queryNeon(`SELECT * FROM public.notification_settings WHERE id = 'default' LIMIT 1`)
       if (rows.length > 0) {
         const r = rows[0]
+        const strOrUndef = (v: unknown) =>
+          v === null || v === undefined ? undefined : String(v)
         const dbStored: Partial<NotificationSettingsRecord> = {
-          admin_whatsapp_phone: r.admin_whatsapp_phone ? String(r.admin_whatsapp_phone) : undefined,
-          callmebot_api_key: r.callmebot_api_key ? String(r.callmebot_api_key) : undefined,
-          twilio_whatsapp_from: r.twilio_whatsapp_from ? String(r.twilio_whatsapp_from) : undefined,
-          meta_phone_number_id: r.meta_phone_number_id ? String(r.meta_phone_number_id) : undefined,
-          meta_access_token: r.meta_access_token ? String(r.meta_access_token) : undefined,
-          webhook_url: r.webhook_url ? String(r.webhook_url) : undefined,
+          admin_whatsapp_phone: strOrUndef(r.admin_whatsapp_phone),
+          callmebot_api_key: strOrUndef(r.callmebot_api_key),
+          twilio_whatsapp_from: strOrUndef(r.twilio_whatsapp_from),
+          twilio_content_sid: strOrUndef(r.twilio_content_sid),
+          meta_phone_number_id: strOrUndef(r.meta_phone_number_id),
+          meta_access_token: strOrUndef(r.meta_access_token),
+          meta_template_name: strOrUndef(r.meta_template_name),
+          meta_template_language: strOrUndef(r.meta_template_language),
+          webhook_url: strOrUndef(r.webhook_url),
           twilio_sms_enabled: Boolean(r.twilio_sms_enabled),
           email_enabled: r.email_enabled === undefined ? true : Boolean(r.email_enabled),
           updated_at:
@@ -244,13 +235,17 @@ export async function saveNotificationSettings(patch: {
   admin_whatsapp_phone?: string | null
   callmebot_api_key?: string | null
   twilio_whatsapp_from?: string | null
+  twilio_content_sid?: string | null
   meta_phone_number_id?: string | null
   meta_access_token?: string | null
+  meta_template_name?: string | null
+  meta_template_language?: string | null
   webhook_url?: string | null
   twilio_sms_enabled?: boolean
   email_enabled?: boolean
   clear_callmebot_key?: boolean
   clear_meta_token?: boolean
+  clear_webhook_url?: boolean
 }): Promise<NotificationSettingsRecord> {
   const current = await getEffectiveNotificationSettings()
   const next: NotificationSettingsRecord = {
@@ -267,6 +262,10 @@ export async function saveNotificationSettings(patch: {
       patch.twilio_whatsapp_from !== undefined
         ? String(patch.twilio_whatsapp_from || "").trim()
         : current.twilio_whatsapp_from,
+    twilio_content_sid:
+      patch.twilio_content_sid !== undefined
+        ? String(patch.twilio_content_sid || "").trim()
+        : current.twilio_content_sid,
     meta_phone_number_id:
       patch.meta_phone_number_id !== undefined
         ? String(patch.meta_phone_number_id || "").trim()
@@ -276,32 +275,45 @@ export async function saveNotificationSettings(patch: {
       : patch.meta_access_token && patch.meta_access_token.trim()
       ? patch.meta_access_token.trim()
       : current.meta_access_token,
-    webhook_url:
-      patch.webhook_url !== undefined ? String(patch.webhook_url || "").trim() : current.webhook_url,
+    meta_template_name:
+      patch.meta_template_name !== undefined
+        ? String(patch.meta_template_name || "").trim()
+        : current.meta_template_name,
+    meta_template_language:
+      patch.meta_template_language !== undefined
+        ? String(patch.meta_template_language || "").trim() || "en"
+        : current.meta_template_language || "en",
+    webhook_url: patch.clear_webhook_url
+      ? ""
+      : patch.webhook_url !== undefined
+      ? String(patch.webhook_url || "").trim()
+      : current.webhook_url,
     twilio_sms_enabled:
       patch.twilio_sms_enabled !== undefined ? patch.twilio_sms_enabled : current.twilio_sms_enabled,
     email_enabled: patch.email_enabled !== undefined ? patch.email_enabled : current.email_enabled,
     updated_at: new Date().toISOString(),
   }
 
-  writeLocalSettings(next)
-
-  if (isPostgresConfigured()) {
+  const pgEnabled = isPostgresConfigured()
+  if (pgEnabled) {
     await ensureNotificationTables()
     await queryNeon(
       `INSERT INTO public.notification_settings (
-        id, admin_whatsapp_phone, callmebot_api_key, twilio_whatsapp_from,
-        meta_phone_number_id, meta_access_token, webhook_url,
-        twilio_sms_enabled, email_enabled, updated_at
+        id, admin_whatsapp_phone, callmebot_api_key, twilio_whatsapp_from, twilio_content_sid,
+        meta_phone_number_id, meta_access_token, meta_template_name, meta_template_language,
+        webhook_url, twilio_sms_enabled, email_enabled, updated_at
       ) VALUES (
-        'default', $1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz
+        'default', $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::timestamptz
       )
       ON CONFLICT (id) DO UPDATE SET
         admin_whatsapp_phone = EXCLUDED.admin_whatsapp_phone,
         callmebot_api_key = EXCLUDED.callmebot_api_key,
         twilio_whatsapp_from = EXCLUDED.twilio_whatsapp_from,
+        twilio_content_sid = EXCLUDED.twilio_content_sid,
         meta_phone_number_id = EXCLUDED.meta_phone_number_id,
         meta_access_token = EXCLUDED.meta_access_token,
+        meta_template_name = EXCLUDED.meta_template_name,
+        meta_template_language = EXCLUDED.meta_template_language,
         webhook_url = EXCLUDED.webhook_url,
         twilio_sms_enabled = EXCLUDED.twilio_sms_enabled,
         email_enabled = EXCLUDED.email_enabled,
@@ -310,8 +322,11 @@ export async function saveNotificationSettings(patch: {
         next.admin_whatsapp_phone,
         next.callmebot_api_key,
         next.twilio_whatsapp_from,
+        next.twilio_content_sid,
         next.meta_phone_number_id,
         next.meta_access_token,
+        next.meta_template_name,
+        next.meta_template_language,
         next.webhook_url,
         next.twilio_sms_enabled,
         next.email_enabled,
@@ -319,6 +334,8 @@ export async function saveNotificationSettings(patch: {
       ]
     )
   }
+
+  writeLocalSettings(next, !pgEnabled)
 
   return next
 }
@@ -349,9 +366,12 @@ export function buildMaskedNotificationStatus(settings: NotificationSettingsReco
     has_admin_whatsapp_phone: Boolean(settings.admin_whatsapp_phone),
     has_callmebot_key: Boolean(settings.callmebot_api_key),
     twilio_whatsapp_from: settings.twilio_whatsapp_from,
+    twilio_content_sid: settings.twilio_content_sid,
     has_twilio_creds: hasTwilioCreds,
     meta_phone_number_id: settings.meta_phone_number_id,
     has_meta_token: Boolean(settings.meta_access_token),
+    meta_template_name: settings.meta_template_name,
+    meta_template_language: settings.meta_template_language,
     webhook_url: settings.webhook_url,
     twilio_sms_enabled: settings.twilio_sms_enabled,
     email_enabled: settings.email_enabled,
@@ -452,7 +472,9 @@ async function sendViaCallMeBot(
 async function sendViaTwilioWhatsApp(
   phoneE164: string,
   fromRaw: string,
-  message: string
+  message: string,
+  contentSid?: string,
+  templateVars?: Record<string, string>
 ): Promise<NotificationDeliveryResult> {
   const sid = getTelephonySid()
   const token = getTelephonyToken()
@@ -465,7 +487,13 @@ async function sendViaTwilioWhatsApp(
   }
   const normalizedFrom = fromRaw.startsWith("whatsapp:") ? fromRaw : `whatsapp:${normalizeToE164(fromRaw)}`
   const normalizedTo = `whatsapp:${phoneE164}`
-  const form = new URLSearchParams({ From: normalizedFrom, To: normalizedTo, Body: message })
+  const form = new URLSearchParams({ From: normalizedFrom, To: normalizedTo })
+  if (contentSid) {
+    form.set("ContentSid", contentSid)
+    form.set("ContentVariables", JSON.stringify(templateVars || { "1": message.slice(0, 900) }))
+  } else {
+    form.set("Body", message)
+  }
   const authHeader = "Basic " + Buffer.from(`${sid}:${token}`).toString("base64")
   try {
     const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
@@ -503,9 +531,42 @@ async function sendViaMetaWhatsApp(
   phoneE164: string,
   phoneNumberId: string,
   accessToken: string,
-  message: string
+  message: string,
+  templateName?: string,
+  templateLang = "en",
+  templateParams: string[] = []
 ): Promise<NotificationDeliveryResult> {
   const recipient = phoneE164.replace(/\D/g, "")
+  const payload = templateName
+    ? {
+        messaging_product: "whatsapp",
+        to: recipient,
+        type: "template",
+        template: {
+          name: templateName,
+          language: { code: templateLang || "en" },
+          ...(templateParams.length > 0
+            ? {
+                components: [
+                  {
+                    type: "body",
+                    parameters: templateParams.slice(0, 4).map((text) => ({
+                      type: "text",
+                      text: text.slice(0, 500),
+                    })),
+                  },
+                ],
+              }
+            : {}),
+        },
+      }
+    : {
+        messaging_product: "whatsapp",
+        to: recipient,
+        type: "text",
+        text: { preview_url: false, body: message },
+      }
+
   try {
     const res = await fetch(`https://graph.facebook.com/v20.0/${encodeURIComponent(phoneNumberId)}/messages`, {
       method: "POST",
@@ -513,12 +574,7 @@ async function sendViaMetaWhatsApp(
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        to: recipient,
-        type: "text",
-        text: { preview_url: false, body: message },
-      }),
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(10000),
     })
     const body = (await res.json().catch(() => ({}))) as {
@@ -550,11 +606,11 @@ async function sendViaAgentWebhook(
   webhookUrl: string,
   payload: Record<string, unknown>
 ): Promise<NotificationDeliveryResult> {
-  if (!isSafeOutboundUrl(webhookUrl)) {
+  if (!isSafeOutboundUrl(webhookUrl, { requireHttps: true })) {
     return {
       channel: "agent_webhook",
       status: "failed",
-      detail: "Blocked unsafe webhook URL",
+      detail: "Blocked unsafe webhook URL (HTTPS required)",
     }
   }
   try {
@@ -562,6 +618,7 @@ async function sendViaAgentWebhook(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+      redirect: "error",
       signal: AbortSignal.timeout(10000),
     })
     if (!res.ok) {
@@ -631,7 +688,18 @@ async function deliverTextAlertAcrossChannels(input: {
 
   if (settings.twilio_whatsapp_from && adminPhoneE164) {
     hasWhatsappTransport = true
-    tasks.push(sendViaTwilioWhatsApp(adminPhoneE164, settings.twilio_whatsapp_from, message))
+    tasks.push(
+      sendViaTwilioWhatsApp(
+        adminPhoneE164,
+        settings.twilio_whatsapp_from,
+        message,
+        settings.twilio_content_sid || undefined,
+        {
+          "1": trackingNumber || orderId,
+          "2": message.slice(0, 900),
+        }
+      )
+    )
   }
 
   if (settings.meta_access_token && settings.meta_phone_number_id && adminPhoneE164) {
@@ -641,7 +709,10 @@ async function deliverTextAlertAcrossChannels(input: {
         adminPhoneE164,
         settings.meta_phone_number_id,
         settings.meta_access_token,
-        message
+        message,
+        settings.meta_template_name || undefined,
+        settings.meta_template_language || "en",
+        [trackingNumber || orderId, message.slice(0, 500)]
       )
     )
   }

@@ -39,8 +39,12 @@ export default function OrdersHistoryPage() {
       invalid_oauth_state: "Sign-in session expired. Please try Continue with Google again.",
       state_mismatch: "Sign-in security state mismatch. Please try again.",
       missing_code: "Google did not return an authorization code. Please try again.",
+      email_account_conflict:
+        "This email is already linked to another account. Please sign in with your original account first.",
     }
-    const msg = map[param] || "Google sign-in could not be completed. Please try again."
+    const msg = Object.hasOwn(map, param)
+      ? map[param]
+      : "Google sign-in could not be completed. Please try again."
     Promise.resolve().then(() => setAuthError(msg))
   }, [])
 

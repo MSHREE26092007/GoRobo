@@ -36,7 +36,11 @@ function formatLogTime(iso: string): string {
 }
 
 /** Admin Alerts & WhatsApp Order Agent setup + live delivery log viewer. */
-export function AdminAlertsTab() {
+export function AdminAlertsTab({
+  onStatusChange,
+}: {
+  onStatusChange?: (status: MaskedNotificationStatus) => void
+} = {}) {
   const [status, setStatus] = useState<MaskedNotificationStatus | null>(null)
   const [logs, setLogs] = useState<NotificationLogEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -48,8 +52,11 @@ export function AdminAlertsTab() {
   const [adminPhone, setAdminPhone] = useState("")
   const [callmebotKey, setCallmebotKey] = useState("")
   const [twilioWhatsappFrom, setTwilioWhatsappFrom] = useState("")
+  const [twilioContentSid, setTwilioContentSid] = useState("")
   const [metaPhoneId, setMetaPhoneId] = useState("")
   const [metaToken, setMetaToken] = useState("")
+  const [metaTemplateName, setMetaTemplateName] = useState("")
+  const [metaTemplateLang, setMetaTemplateLang] = useState("en")
   const [webhookUrl, setWebhookUrl] = useState("")
   const [twilioSmsEnabled, setTwilioSmsEnabled] = useState(false)
   const [emailEnabled, setEmailEnabled] = useState(true)
@@ -57,9 +64,28 @@ export function AdminAlertsTab() {
   const phoneInputId = useId()
   const callmebotInputId = useId()
   const twilioFromId = useId()
+  const twilioContentSidId = useId()
   const metaPhoneIdInput = useId()
   const metaTokenInput = useId()
+  const metaTemplateInput = useId()
   const webhookInputId = useId()
+
+  const applyLoadedStatus = useCallback(
+    (s: MaskedNotificationStatus, nextLogs: NotificationLogEntry[]) => {
+      setStatus(s)
+      setLogs(nextLogs)
+      setTwilioWhatsappFrom(s.twilio_whatsapp_from || "")
+      setTwilioContentSid(s.twilio_content_sid || "")
+      setMetaPhoneId(s.meta_phone_number_id || "")
+      setMetaTemplateName(s.meta_template_name || "")
+      setMetaTemplateLang(s.meta_template_language || "en")
+      setWebhookUrl(s.webhook_url || "")
+      setTwilioSmsEnabled(s.twilio_sms_enabled)
+      setEmailEnabled(s.email_enabled)
+      onStatusChange?.(s)
+    },
+    [onStatusChange]
+  )
 
   const loadConfig = useCallback(async () => {
     try {
@@ -69,21 +95,17 @@ export function AdminAlertsTab() {
       })
       const data = await res.json()
       if (res.ok && data.status) {
-        const s = data.status as MaskedNotificationStatus
-        setStatus(s)
-        setLogs(Array.isArray(data.logs) ? (data.logs as NotificationLogEntry[]) : [])
-        setTwilioWhatsappFrom(s.twilio_whatsapp_from || "")
-        setMetaPhoneId(s.meta_phone_number_id || "")
-        setWebhookUrl(s.webhook_url || "")
-        setTwilioSmsEnabled(s.twilio_sms_enabled)
-        setEmailEnabled(s.email_enabled)
+        applyLoadedStatus(
+          data.status as MaskedNotificationStatus,
+          Array.isArray(data.logs) ? (data.logs as NotificationLogEntry[]) : []
+        )
       }
     } catch (err) {
       console.error("[AdminAlertsTab] Failed to load:", err)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [applyLoadedStatus])
 
   useEffect(() => {
     let active = true
@@ -91,14 +113,10 @@ export function AdminAlertsTab() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data?.status) return
-        const s = data.status as MaskedNotificationStatus
-        setStatus(s)
-        setLogs(Array.isArray(data.logs) ? (data.logs as NotificationLogEntry[]) : [])
-        setTwilioWhatsappFrom(s.twilio_whatsapp_from || "")
-        setMetaPhoneId(s.meta_phone_number_id || "")
-        setWebhookUrl(s.webhook_url || "")
-        setTwilioSmsEnabled(s.twilio_sms_enabled)
-        setEmailEnabled(s.email_enabled)
+        applyLoadedStatus(
+          data.status as MaskedNotificationStatus,
+          Array.isArray(data.logs) ? (data.logs as NotificationLogEntry[]) : []
+        )
       })
       .catch(() => {})
       .finally(() => {
@@ -107,7 +125,7 @@ export function AdminAlertsTab() {
     return () => {
       active = false
     }
-  }, [])
+  }, [applyLoadedStatus])
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
@@ -123,9 +141,13 @@ export function AdminAlertsTab() {
           ...(adminPhone.trim() ? { admin_whatsapp_phone: adminPhone.trim() } : {}),
           ...(callmebotKey.trim() ? { callmebot_api_key: callmebotKey.trim() } : {}),
           twilio_whatsapp_from: twilioWhatsappFrom.trim() || null,
+          twilio_content_sid: twilioContentSid.trim() || null,
           meta_phone_number_id: metaPhoneId.trim() || null,
           ...(metaToken.trim() ? { meta_access_token: metaToken.trim() } : {}),
+          meta_template_name: metaTemplateName.trim() || null,
+          meta_template_language: metaTemplateLang.trim() || "en",
           webhook_url: webhookUrl.trim() || null,
+          clear_webhook_url: !webhookUrl.trim() && Boolean(status?.webhook_url),
           twilio_sms_enabled: twilioSmsEnabled,
           email_enabled: emailEnabled,
         }),
@@ -135,7 +157,9 @@ export function AdminAlertsTab() {
         setFeedback({ tone: "err", text: data.error || "Failed to save notification settings." })
         return
       }
-      setStatus(data.status as MaskedNotificationStatus)
+      const nextStatus = data.status as MaskedNotificationStatus
+      setStatus(nextStatus)
+      onStatusChange?.(nextStatus)
       setLogs(Array.isArray(data.logs) ? (data.logs as NotificationLogEntry[]) : [])
       setCallmebotKey("")
       setMetaToken("")
@@ -367,6 +391,18 @@ export function AdminAlertsTab() {
               placeholder="whatsapp:+14155238886"
               className="w-full rounded-xl border border-white/10 bg-black/50 px-3 py-2 font-mono text-xs text-white placeholder-white/35 outline-none focus:border-cyan-400"
             />
+            <div>
+              <label htmlFor={twilioContentSidId} className="mb-1 block text-[11px] text-white/55">
+                Optional Twilio Content Template SID (for business-initiated alerts outside 24h window)
+              </label>
+              <input
+                id={twilioContentSidId}
+                value={twilioContentSid}
+                onChange={(e) => setTwilioContentSid(e.target.value)}
+                placeholder="HXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+                className="w-full rounded-xl border border-white/10 bg-black/50 px-3 py-2 font-mono text-xs text-white placeholder-white/35 outline-none focus:border-cyan-400"
+              />
+            </div>
           </div>
 
           {/* Option 3: Meta WhatsApp Cloud API */}
@@ -402,6 +438,29 @@ export function AdminAlertsTab() {
                   value={metaToken}
                   onChange={(e) => setMetaToken(e.target.value)}
                   placeholder={status?.has_meta_token ? "Token saved (blank to keep)" : "EAAG..."}
+                  className="w-full rounded-xl border border-white/10 bg-black/50 px-3 py-2 font-mono text-xs text-white placeholder-white/35 outline-none focus:border-cyan-400"
+                />
+              </div>
+              <div>
+                <label htmlFor={metaTemplateInput} className="mb-1 block text-[11px] text-white/55">
+                  Optional Template Name (required outside 24h session)
+                </label>
+                <input
+                  id={metaTemplateInput}
+                  value={metaTemplateName}
+                  onChange={(e) => setMetaTemplateName(e.target.value)}
+                  placeholder="e.g. order_alert_template"
+                  className="w-full rounded-xl border border-white/10 bg-black/50 px-3 py-2 font-mono text-xs text-white placeholder-white/35 outline-none focus:border-cyan-400"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] text-white/55">
+                  Template Language Code
+                </label>
+                <input
+                  value={metaTemplateLang}
+                  onChange={(e) => setMetaTemplateLang(e.target.value)}
+                  placeholder="en"
                   className="w-full rounded-xl border border-white/10 bg-black/50 px-3 py-2 font-mono text-xs text-white placeholder-white/35 outline-none focus:border-cyan-400"
                 />
               </div>

@@ -292,11 +292,23 @@ export const reverseGeocodeSchema = z.object({
   lng: z.coerce.number().finite().min(-180).max(180),
 })
 
+const dialablePhoneString = (label = "Phone number") =>
+  z
+    .string()
+    .trim()
+    .min(1, `${label} is required`)
+    .max(20, `${label} is too long`)
+    .refine((val) => {
+      if (!/^[+]?[\d\s\-().]{6,20}$/.test(val)) return false
+      const digits = val.replace(/\D/g, "")
+      return digits.length >= 6 && digits.length <= 15
+    }, `${label} must include at least 6 digits`)
+
 // Admin Customer List schemas
 export const adminCustomerCreateSchema = z.object({
   name: trimmedString(1, 120),
   custom_name: optionalTrimmedString(120),
-  phone: trimmedString(1, 20),
+  phone: dialablePhoneString("Mobile number"),
   email: z.union([emailSchema, z.literal(""), z.null()]).optional(),
   maps_url: optionalTrimmedString(500),
   doorstep_address: optionalTrimmedString(500),
@@ -305,9 +317,9 @@ export const adminCustomerCreateSchema = z.object({
 
 export const adminCustomerPatchSchema = z.object({
   id: trimmedString(1, 120),
-  name: optionalTrimmedString(120),
+  name: trimmedString(1, 120).optional(),
   custom_name: optionalTrimmedString(120),
-  phone: optionalTrimmedString(20),
+  phone: dialablePhoneString("Mobile number").optional(),
   email: z.union([emailSchema, z.literal(""), z.null()]).optional(),
   maps_url: optionalTrimmedString(500),
   doorstep_address: optionalTrimmedString(500),
@@ -320,13 +332,17 @@ export const adminNotificationSettingsSchema = z.object({
   admin_whatsapp_phone: optionalTrimmedString(30),
   callmebot_api_key: optionalTrimmedString(200),
   twilio_whatsapp_from: optionalTrimmedString(40),
+  twilio_content_sid: optionalTrimmedString(80),
   meta_phone_number_id: optionalTrimmedString(80),
   meta_access_token: optionalTrimmedString(400),
+  meta_template_name: optionalTrimmedString(120),
+  meta_template_language: optionalTrimmedString(20),
   webhook_url: optionalTrimmedString(500),
   twilio_sms_enabled: z.boolean().optional(),
   email_enabled: z.boolean().optional(),
   clear_callmebot_key: z.boolean().optional(),
   clear_meta_token: z.boolean().optional(),
+  clear_webhook_url: z.boolean().optional(),
 })
 
 // Admin Google OAuth 2.0 Settings
@@ -337,17 +353,67 @@ export const adminGoogleAuthSettingsSchema = z.object({
   clear_client_secret: z.boolean().optional(),
 })
 
+function hasValidImageMagicBytes(dataUrl: string): boolean {
+  const match = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/i.exec(dataUrl)
+  if (!match) return false
+
+  const subtype = match[1].toLowerCase()
+  const b64 = match[2]
+  if (b64.length < 16 || b64.length % 4 === 1) return false
+
+  let bytes: Buffer
+  try {
+    bytes = Buffer.from(b64, "base64")
+  } catch {
+    return false
+  }
+  if (bytes.length < 12) return false
+
+  // Re-verify base64 canonical length / padding didn't silently ignore garbage
+  if ((subtype === "jpeg" || subtype === "jpg") && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return true
+  }
+  if (
+    subtype === "png" &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return true
+  }
+  if (
+    subtype === "webp" &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return true
+  }
+  return false
+}
+
 // Customer Received Components Photo Upload schemas
 export const receivedPhotoItemSchema = z.object({
   itemId: trimmedString(1, 120),
   itemName: trimmedString(1, 240),
   imageDataUrl: z
     .string()
+    .max(1_800_000, "Each photo must be under ~1.3 MB")
     .regex(
       /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i,
       "Only JPEG, PNG, or WebP images are allowed"
     )
-    .max(1_800_000, "Each photo must be under ~1.3 MB"),
+    .refine(hasValidImageMagicBytes, "Image data could not be decoded as a valid JPEG, PNG, or WebP image"),
   caption: optionalTrimmedString(240),
 })
 
@@ -390,6 +456,36 @@ export function escapeHtml(input: string): string {
     .replace(/'/g, "&#39;")
 }
 
+function redactPromptTags(text: string): string {
+  const tagStartRe = /<\/?(?:system|instruction|prompt|tool_call|function_call|assistant)(?=[\s>])/gi
+  let result = ""
+  let cursor = 0
+
+  while (cursor < text.length) {
+    tagStartRe.lastIndex = cursor
+    const match = tagStartRe.exec(text)
+    if (!match) {
+      result += text.slice(cursor)
+      break
+    }
+
+    const matchStart = match.index
+    const afterTagName = matchStart + match[0].length
+    const closeIdx = text.indexOf(">", afterTagName)
+    const nestedLtIdx = text.indexOf("<", afterTagName)
+
+    if (closeIdx !== -1 && (nestedLtIdx === -1 || closeIdx < nestedLtIdx)) {
+      result += text.slice(cursor, matchStart) + "[redacted-tag]"
+      cursor = closeIdx + 1
+    } else {
+      result += text.slice(cursor, afterTagName)
+      cursor = afterTagName
+    }
+  }
+
+  return result
+}
+
 /**
  * Wraps untrusted user input cleanly for prompt-injection defense in LLM calls.
  */
@@ -397,11 +493,7 @@ export function sanitizePromptInput(input: string, maxLength = 1500): string {
   const safeBound = input
     .slice(0, Math.max(maxLength * 2, 100))
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, " ")
-  return safeBound
-    .replace(
-      /<\/?(?:system|instruction|prompt|tool_call|function_call|assistant)(?:\s[^<>]{0,120})?>/gi,
-      "[redacted-tag]"
-    )
+  return redactPromptTags(safeBound)
     .trim()
     .slice(0, maxLength)
 }

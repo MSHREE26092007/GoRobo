@@ -176,12 +176,7 @@ async function safeCourierFetch(
         if (location.startsWith("https://") || location.startsWith("http://")) {
           nextCandidate = location
         } else {
-          const base = new URL(currentUrl)
-          const next = new URL(base.origin)
-          const [rawPath, rawSearch] = location.split("?")
-          next.pathname = `/${(rawPath || "").replace(/^\/+/, "")}`
-          next.search = rawSearch ? `?${rawSearch}` : ""
-          nextCandidate = next.toString()
+          nextCandidate = new URL(location, currentUrl).toString()
         }
         const safeNext = buildAllowlistedCourierUrl(nextCandidate)
         if (!safeNext) {

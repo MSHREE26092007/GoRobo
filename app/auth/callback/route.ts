@@ -87,6 +87,15 @@ export async function GET(request: NextRequest) {
     // Sync profile safely server-side (without mutating role to admin)
     await syncUserProfileAndMarketing(data.user)
 
+    // Clear any stale custom Google/OTP session cookie so Supabase owns the active session
+    response.cookies.set("gorobo_user_session", "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isProd,
+      path: "/",
+      maxAge: 0,
+    })
+
     return response
   } catch (err) {
     console.error("[Auth Callback] Exchange exception:", err)

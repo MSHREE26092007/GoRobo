@@ -6,7 +6,8 @@ import {
   getRecentNotificationLogs,
   saveNotificationSettings,
 } from "@/lib/notifications"
-import { verifyAdminRequest, isSafeOutboundUrl } from "@/lib/security"
+import { isSafeOutboundUrl } from "@/lib/security"
+import { isAuthorizedAdminRequest } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import { adminNotificationSettingsSchema, formatZodError } from "@/lib/validation"
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
     windowMs: 60_000,
   })
   if (blocked) return blocked
-  if (!verifyAdminRequest(req)) return unauthorizedResponse(req)
+  if (!(await isAuthorizedAdminRequest(req))) return unauthorizedResponse(req)
 
   try {
     const [settings, logs] = await Promise.all([
@@ -63,7 +64,7 @@ export async function POST(req: NextRequest) {
     windowMs: 60_000,
   })
   if (blocked) return blocked
-  if (!verifyAdminRequest(req)) return unauthorizedResponse(req)
+  if (!(await isAuthorizedAdminRequest(req))) return unauthorizedResponse(req)
 
   try {
     const rawBody = await req.json().catch(() => null)
@@ -77,7 +78,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = parsed.data
-    if (body.webhook_url && !isSafeOutboundUrl(body.webhook_url)) {
+    if (body.webhook_url && !isSafeOutboundUrl(body.webhook_url, { requireHttps: true })) {
       return jsonWithCors(
         req,
         { success: false, error: "Invalid webhook URL (must be public HTTPS endpoint)" },
@@ -90,13 +91,17 @@ export async function POST(req: NextRequest) {
         admin_whatsapp_phone: body.admin_whatsapp_phone,
         callmebot_api_key: body.callmebot_api_key,
         twilio_whatsapp_from: body.twilio_whatsapp_from,
+        twilio_content_sid: body.twilio_content_sid,
         meta_phone_number_id: body.meta_phone_number_id,
         meta_access_token: body.meta_access_token,
+        meta_template_name: body.meta_template_name,
+        meta_template_language: body.meta_template_language,
         webhook_url: body.webhook_url,
         twilio_sms_enabled: body.twilio_sms_enabled,
         email_enabled: body.email_enabled,
         clear_callmebot_key: body.clear_callmebot_key,
         clear_meta_token: body.clear_meta_token,
+        clear_webhook_url: body.clear_webhook_url,
       })
       const logs = await getRecentNotificationLogs(25)
       return jsonWithCors(req, {

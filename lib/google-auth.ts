@@ -1,10 +1,8 @@
 import crypto from "crypto"
-import fs from "fs"
-import os from "os"
-import path from "path"
 import type { NextRequest } from "next/server"
 import { isPostgresConfigured, queryNeon } from "@/lib/postgres-db"
 import { isSupabaseReachable } from "@/lib/supabase-server"
+import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "@/lib/local-store"
 
 export interface GoogleAuthSettingsRecord {
   google_client_id: string
@@ -46,86 +44,38 @@ const KNOWN_PROD_ORIGINS = new Set([
 
 let authTablesReadyPromise: Promise<void> | null = null
 
-function getPrimarySettingsFile(): string {
-  return path.join(process.cwd(), "data", "auth_settings.json")
+function getSettingsPaths() {
+  return resolveLocalStorePaths("auth_settings.json", "gorobo-auth-settings.json")
 }
 
-function getTmpSettingsFile(): string {
-  return path.join(os.tmpdir(), "gorobo-auth-settings.json")
-}
-
-function getPrimaryUsersFile(): string {
-  return path.join(process.cwd(), "data", "neon_users_fallback.json")
-}
-
-function getTmpUsersFile(): string {
-  return path.join(os.tmpdir(), "gorobo-neon-users.json")
+function getUsersPaths() {
+  return resolveLocalStorePaths("neon_users_fallback.json", "gorobo-neon-users.json")
 }
 
 function readLocalSettings(): Partial<GoogleAuthSettingsRecord> | null {
-  for (const file of [getTmpSettingsFile(), getPrimarySettingsFile()]) {
-    try {
-      if (fs.existsSync(/*turbopackIgnore: true*/ file)) {
-        return JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8")) as Partial<GoogleAuthSettingsRecord>
-      }
-    } catch {
-      // try next path
-    }
-  }
-  return null
+  const { exists, data } = readJsonStore<Partial<GoogleAuthSettingsRecord> | null>(
+    getSettingsPaths(),
+    null,
+    (v): v is Partial<GoogleAuthSettingsRecord> => Boolean(v && typeof v === "object" && !Array.isArray(v))
+  )
+  return exists ? data : null
 }
 
-function writeLocalSettings(settings: GoogleAuthSettingsRecord): void {
-  const payload = JSON.stringify(settings, null, 2)
-  try {
-    const primary = getPrimarySettingsFile()
-    const dir = path.dirname(primary)
-    if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) {
-      fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true })
-    }
-    fs.writeFileSync(/*turbopackIgnore: true*/ primary, payload, "utf-8")
-    return
-  } catch {
-    // read-only container
-  }
-  try {
-    fs.writeFileSync(/*turbopackIgnore: true*/ getTmpSettingsFile(), payload, "utf-8")
-  } catch {
-    // ignore
-  }
+function writeLocalSettings(settings: GoogleAuthSettingsRecord, required = false): void {
+  writeJsonStore(getSettingsPaths(), settings, { required })
 }
 
 function readLocalUsersMap(): Record<string, NeonUserRecord> {
-  for (const file of [getTmpUsersFile(), getPrimaryUsersFile()]) {
-    try {
-      if (fs.existsSync(/*turbopackIgnore: true*/ file)) {
-        return JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8")) as Record<string, NeonUserRecord>
-      }
-    } catch {
-      // try next
-    }
-  }
-  return {}
+  const { data } = readJsonStore<Record<string, NeonUserRecord>>(
+    getUsersPaths(),
+    {},
+    (v): v is Record<string, NeonUserRecord> => Boolean(v && typeof v === "object" && !Array.isArray(v))
+  )
+  return data
 }
 
-function writeLocalUsersMap(users: Record<string, NeonUserRecord>): void {
-  const payload = JSON.stringify(users, null, 2)
-  try {
-    const primary = getPrimaryUsersFile()
-    const dir = path.dirname(primary)
-    if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) {
-      fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true })
-    }
-    fs.writeFileSync(/*turbopackIgnore: true*/ primary, payload, "utf-8")
-    return
-  } catch {
-    // read-only FS
-  }
-  try {
-    fs.writeFileSync(/*turbopackIgnore: true*/ getTmpUsersFile(), payload, "utf-8")
-  } catch {
-    // ignore
-  }
+function writeLocalUsersMap(users: Record<string, NeonUserRecord>, required = false): void {
+  writeJsonStore(getUsersPaths(), users, { required })
 }
 
 export async function ensureAuthTablesReady(): Promise<void> {
@@ -251,14 +201,22 @@ export async function getEffectiveGoogleAuthSettings(): Promise<{
 
   const dbId = String(dbRow?.google_client_id || "").trim()
   const dbSecret = String(dbRow?.google_client_secret || "").trim()
-  const clientId = dbId || envClientId
-  const clientSecret = dbSecret || envClientSecret
+  const hasStoredRow = Boolean(dbRow)
 
+  // Resolve stored DB credentials and environment defaults as matched pairs so
+  // clearing or updating one field never pairs a DB client ID with an env secret.
+  let clientId = ""
+  let clientSecret = ""
   let source: MaskedGoogleAuthStatus["source"] = "unconfigured"
-  if (clientId && clientSecret) {
-    if (dbId && dbSecret) source = "database"
-    else if (envClientId && envClientSecret && !dbId && !dbSecret) source = "env"
-    else source = "mixed"
+
+  if (hasStoredRow && (dbId || dbSecret)) {
+    clientId = dbId
+    clientSecret = dbSecret
+    if (clientId && clientSecret) source = "database"
+  } else if (!hasStoredRow && envClientId && envClientSecret) {
+    clientId = envClientId
+    clientSecret = envClientSecret
+    source = "env"
   }
 
   return {
@@ -283,24 +241,38 @@ export async function saveGoogleAuthSettings(input: {
   const current = await getEffectiveGoogleAuthSettings()
   const now = new Date().toISOString()
 
-  const next: GoogleAuthSettingsRecord = input.clear_all
-    ? { google_client_id: "", google_client_secret: "", updated_at: now }
-    : {
-        google_client_id:
-          input.google_client_id !== undefined
-            ? String(input.google_client_id || "").trim()
-            : current.record.google_client_id,
-        google_client_secret: input.clear_client_secret
-          ? ""
-          : input.google_client_secret && input.google_client_secret.trim()
-          ? input.google_client_secret.trim()
-          : current.record.google_client_secret,
-        updated_at: now,
-      }
+  let next: GoogleAuthSettingsRecord
+  if (input.clear_all) {
+    next = { google_client_id: "", google_client_secret: "", updated_at: now }
+  } else {
+    const nextClientId =
+      input.google_client_id !== undefined
+        ? String(input.google_client_id || "").trim()
+        : current.record.google_client_id
+    const idChanged = Boolean(nextClientId && nextClientId !== current.record.google_client_id)
+    const suppliedSecret = input.google_client_secret ? input.google_client_secret.trim() : ""
 
-  writeLocalSettings(next)
+    if (idChanged && !suppliedSecret && !input.clear_client_secret) {
+      throw new Error("CLIENT_SECRET_REQUIRED_FOR_NEW_CLIENT_ID")
+    }
 
-  if (isPostgresConfigured()) {
+    const nextClientSecret = input.clear_client_secret
+      ? ""
+      : suppliedSecret
+      ? suppliedSecret
+      : idChanged
+      ? ""
+      : current.record.google_client_secret
+
+    next = {
+      google_client_id: nextClientId,
+      google_client_secret: nextClientSecret,
+      updated_at: now,
+    }
+  }
+
+  const pgEnabled = isPostgresConfigured()
+  if (pgEnabled) {
     await ensureAuthTablesReady()
     await queryNeon(
       `INSERT INTO public.auth_settings (id, google_client_id, google_client_secret, updated_at)
@@ -312,6 +284,8 @@ export async function saveGoogleAuthSettings(input: {
       [next.google_client_id || null, next.google_client_secret || null, next.updated_at]
     )
   }
+
+  writeLocalSettings(next, !pgEnabled)
 
   return getEffectiveGoogleAuthSettings()
 }
@@ -445,61 +419,67 @@ export async function upsertGoogleUserInNeon(googleUser: GoogleUserInfo): Promis
     googleUser.picture ||
     `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(googleUser.email)}`
 
-  if (isPostgresConfigured()) {
+  const pgEnabled = isPostgresConfigured()
+  if (pgEnabled) {
     await ensureAuthTablesReady()
-    const existing = await queryNeon<NeonUserRecord>(
-      `SELECT id, google_sub, email, name, phone, avatar_url, role, auth_provider, saved_addresses, created_at, updated_at
-       FROM public.users
-       WHERE google_sub = $1 OR LOWER(email) = LOWER($2)
-       LIMIT 1`,
-      [googleUser.sub, googleUser.email]
-    )
-
-    if (existing[0]) {
-      const row = existing[0]
-      const preservedRole =
-        row.role === "admin" || row.role === "delivery_agent" ? row.role : "customer"
-      const updated = await queryNeon<NeonUserRecord>(
-        `UPDATE public.users
-         SET google_sub = COALESCE(google_sub, $2),
-             email = $3,
-             name = COALESCE(NULLIF($4, ''), name),
-             avatar_url = COALESCE(NULLIF($5, ''), avatar_url),
-             role = $6,
-             auth_provider = 'google',
-             updated_at = $7::timestamptz
-         WHERE id = $1
+    try {
+      const upserted = await queryNeon<NeonUserRecord>(
+        `INSERT INTO public.users (id, google_sub, email, name, avatar_url, role, auth_provider, saved_addresses, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, 'customer', 'google', '[]'::jsonb, $6::timestamptz, $6::timestamptz)
+         ON CONFLICT (google_sub) DO UPDATE SET
+           email = EXCLUDED.email,
+           name = COALESCE(NULLIF(public.users.name, ''), EXCLUDED.name),
+           avatar_url = COALESCE(NULLIF(EXCLUDED.avatar_url, ''), public.users.avatar_url),
+           auth_provider = 'google',
+           updated_at = EXCLUDED.updated_at
          RETURNING id, google_sub, email, name, phone, avatar_url, role, auth_provider, saved_addresses, created_at, updated_at`,
-        [row.id, googleUser.sub, googleUser.email, displayName, avatar, preservedRole, now]
+        [stableId, googleUser.sub, googleUser.email, displayName, avatar, now]
       )
-      return updated[0] || row
+      if (upserted[0]) {
+        const record: NeonUserRecord = {
+          ...upserted[0],
+          role: normalizeUserRole(upserted[0].role),
+          saved_addresses: Array.isArray(upserted[0].saved_addresses)
+            ? upserted[0].saved_addresses
+            : [],
+        }
+        const localUsers = readLocalUsersMap()
+        localUsers[record.id] = record
+        writeLocalUsersMap(localUsers, false)
+        return record
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err)
+      if (/users_email_key|duplicate key value violates unique constraint/i.test(msg)) {
+        throw new Error("EMAIL_BOUND_TO_OTHER_ACCOUNT")
+      }
+      throw err
     }
-
-    const inserted = await queryNeon<NeonUserRecord>(
-      `INSERT INTO public.users (id, google_sub, email, name, avatar_url, role, auth_provider, saved_addresses, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, 'customer', 'google', '[]'::jsonb, $6::timestamptz, $6::timestamptz)
-       RETURNING id, google_sub, email, name, phone, avatar_url, role, auth_provider, saved_addresses, created_at, updated_at`,
-      [stableId, googleUser.sub, googleUser.email, displayName, avatar, now]
-    )
-    if (inserted[0]) return inserted[0]
   }
 
   const users = readLocalUsersMap()
-  const existingLocal =
-    Object.values(users).find(
-      (u) => u.google_sub === googleUser.sub || u.email?.toLowerCase() === googleUser.email
-    ) || null
+  const existingBySub =
+    Object.values(users).find((u) => u.google_sub === googleUser.sub) || null
 
-  const record: NeonUserRecord = existingLocal
+  if (!existingBySub) {
+    const emailConflict = Object.values(users).find(
+      (u) => u.email?.toLowerCase() === googleUser.email && u.google_sub !== googleUser.sub
+    )
+    if (emailConflict) {
+      throw new Error("EMAIL_BOUND_TO_OTHER_ACCOUNT")
+    }
+  }
+
+  const record: NeonUserRecord = existingBySub
     ? {
-        ...existingLocal,
-        google_sub: existingLocal.google_sub || googleUser.sub,
+        ...existingBySub,
+        google_sub: googleUser.sub,
         email: googleUser.email,
-        name: displayName || existingLocal.name,
-        avatar_url: avatar || existingLocal.avatar_url,
+        name: existingBySub.name && existingBySub.name.trim() ? existingBySub.name : displayName,
+        avatar_url: avatar || existingBySub.avatar_url,
         role:
-          existingLocal.role === "admin" || existingLocal.role === "delivery_agent"
-            ? existingLocal.role
+          existingBySub.role === "admin" || existingBySub.role === "delivery_agent"
+            ? existingBySub.role
             : "customer",
         auth_provider: "google",
         updated_at: now,
@@ -519,7 +499,7 @@ export async function upsertGoogleUserInNeon(googleUser: GoogleUserInfo): Promis
       }
 
   users[record.id] = record
-  writeLocalUsersMap(users)
+  writeLocalUsersMap(users, !pgEnabled)
   return record
 }
 
@@ -527,10 +507,12 @@ export async function getUserProfileFromNeon(lookup: {
   userId?: string | null
   email?: string | null
   phone?: string | null
+  throwOnPgError?: boolean
 }): Promise<NeonUserRecord | null> {
   const userId = lookup.userId?.trim()
   const email = lookup.email?.trim().toLowerCase()
   const cleanPhone10 = (lookup.phone || "").replace(/\D/g, "").slice(-10)
+  const isGoogleId = Boolean(userId && userId.startsWith("usr_google_"))
 
   if (isPostgresConfigured()) {
     try {
@@ -550,8 +532,9 @@ export async function getUserProfileFromNeon(lookup: {
             saved_addresses: Array.isArray(rows[0].saved_addresses) ? rows[0].saved_addresses : [],
           }
         }
+        if (isGoogleId) return null
       }
-      if (email) {
+      if (!userId && email) {
         const rows = await queryNeon<NeonUserRecord>(
           `SELECT id, google_sub, email, name, phone, avatar_url, role, auth_provider, saved_addresses, created_at, updated_at
            FROM public.users
@@ -567,7 +550,7 @@ export async function getUserProfileFromNeon(lookup: {
           }
         }
       }
-      if (cleanPhone10.length === 10) {
+      if (!userId && cleanPhone10.length === 10) {
         const rows = await queryNeon<NeonUserRecord>(
           `SELECT id, google_sub, email, name, phone, avatar_url, role, auth_provider, saved_addresses, created_at, updated_at
            FROM public.users
@@ -583,7 +566,9 @@ export async function getUserProfileFromNeon(lookup: {
           }
         }
       }
+      return null
     } catch (err) {
+      if (lookup.throwOnPgError) throw err
       console.warn("[lib/google-auth] getUserProfileFromNeon error:", err)
     }
   }
@@ -593,8 +578,10 @@ export async function getUserProfileFromNeon(lookup: {
     localUsers.find(
       (u) =>
         (userId && u.id === userId) ||
-        (email && u.email?.toLowerCase() === email) ||
-        (cleanPhone10.length === 10 &&
+        (!isGoogleId && !userId && email && u.email?.toLowerCase() === email) ||
+        (!isGoogleId &&
+          !userId &&
+          cleanPhone10.length === 10 &&
           (u.phone || "").replace(/\D/g, "").slice(-10) === cleanPhone10)
     ) || null
   )
@@ -608,27 +595,27 @@ export async function saveUserAddressesInNeon(input: {
   addresses: unknown[]
 }): Promise<void> {
   const now = new Date().toISOString()
-  if (isPostgresConfigured()) {
+  const pgEnabled = isPostgresConfigured()
+  if (pgEnabled) {
     await ensureAuthTablesReady()
-    const existing = await getUserProfileFromNeon({
-      userId: input.userId,
-      email: input.email,
-      phone: input.phone,
-    })
-    const targetId = existing?.id || input.userId
+    const rows = await queryNeon<{ id: string }>(
+      `SELECT id FROM public.users WHERE id = $1 LIMIT 1`,
+      [input.userId]
+    )
+    const targetId = rows[0]?.id || input.userId
     await queryNeon(
       `INSERT INTO public.users (id, email, name, phone, role, auth_provider, saved_addresses, created_at, updated_at)
        VALUES ($1, $2, $3, $4, 'customer', $5, $6::jsonb, $7::timestamptz, $7::timestamptz)
        ON CONFLICT (id) DO UPDATE SET
          saved_addresses = EXCLUDED.saved_addresses,
-         name = COALESCE(NULLIF(EXCLUDED.name, ''), public.users.name),
+         name = COALESCE(NULLIF(public.users.name, ''), NULLIF(EXCLUDED.name, '')),
          updated_at = EXCLUDED.updated_at`,
       [
         targetId,
         input.email ? input.email.toLowerCase() : null,
-        input.name || existing?.name || "Go-RoBo Maker",
-        input.phone || existing?.phone || null,
-        existing?.auth_provider || "phone_otp",
+        input.name || "Go-RoBo Maker",
+        input.phone || null,
+        input.userId.startsWith("usr_google_") ? "google" : "phone_otp",
         JSON.stringify(input.addresses || []),
         now,
       ]
@@ -641,16 +628,16 @@ export async function saveUserAddressesInNeon(input: {
     id: input.userId,
     google_sub: prev?.google_sub || null,
     email: input.email?.toLowerCase() || prev?.email || null,
-    name: input.name || prev?.name || "Go-RoBo Maker",
+    name: prev?.name || input.name || "Go-RoBo Maker",
     phone: input.phone || prev?.phone || null,
     avatar_url: prev?.avatar_url || null,
     role: prev?.role || "customer",
-    auth_provider: prev?.auth_provider || "phone_otp",
+    auth_provider: prev?.auth_provider || (input.userId.startsWith("usr_google_") ? "google" : "phone_otp"),
     saved_addresses: input.addresses || [],
     created_at: prev?.created_at || now,
     updated_at: now,
   }
-  writeLocalUsersMap(users)
+  writeLocalUsersMap(users, !pgEnabled)
 }
 
 export async function updateUserNameInNeon(input: {
@@ -659,7 +646,8 @@ export async function updateUserNameInNeon(input: {
 }): Promise<void> {
   if (!input.name) return
   const now = new Date().toISOString()
-  if (isPostgresConfigured()) {
+  const pgEnabled = isPostgresConfigured()
+  if (pgEnabled) {
     await ensureAuthTablesReady()
     await queryNeon(
       `UPDATE public.users SET name = $2, updated_at = $3::timestamptz WHERE id = $1`,
@@ -669,6 +657,6 @@ export async function updateUserNameInNeon(input: {
   const users = readLocalUsersMap()
   if (users[input.userId]) {
     users[input.userId] = { ...users[input.userId], name: input.name.trim(), updated_at: now }
-    writeLocalUsersMap(users)
+    writeLocalUsersMap(users, !pgEnabled)
   }
 }

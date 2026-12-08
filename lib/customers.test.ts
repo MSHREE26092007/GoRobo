@@ -101,33 +101,66 @@ describe("customers-local helpers", () => {
         doorstep_address: null,
         notes: "Order 1 (Sep 9 Buzz ₹490) + Order 2 (Dec 6 Normal ₹388)",
         source: "custom",
-        historical_orders: [],
+        historical_orders: [
+          {
+            id: "1aac9a13-b7f3-4b2d-8b0a-ad61de4a6473",
+            created_at: "2026-09-09T13:30:40.188Z",
+            customer_name: "Harshan (Harshan B)",
+            phone: "8248231897",
+            delivery_mode: "buzz",
+            items: [
+              { itemId: "GRB-5952", name: "Flame Sensor Module for Fire Detection & Safety Systems", quantity: 2, price: 60 },
+              { itemId: "GRB-5263", name: "LM2596 Buck Converter Module DC-DC Step Down Power Supply", quantity: 1, price: 100 },
+              { itemId: "GRB-5594", name: "1 Channel 5V Relay Module for Arduino, Raspberry Pi & Microcontrollers", quantity: 1, price: 90 },
+              { itemId: "extra-charges", name: "Extra Charges (Buzz Express Delivery & Handling)", quantity: 1, price: 180 },
+            ],
+            subtotal: 490,
+            status: "delivered",
+            tracking_number: "GRB-1AAC9",
+            carrier: "GoRoBo Express (Electric Scooter)",
+            notes: null,
+            maps_url: "https://share.google/rV1moJYM4mMZFYNcI",
+            is_historical: true,
+          },
+          {
+            id: "06122026-4a75-4c8d-9f1e-824823189702",
+            created_at: "2026-12-06T12:00:00.000Z",
+            customer_name: "Harshan (Harshan B)",
+            phone: "8248231897",
+            delivery_mode: "normal",
+            items: [
+              { itemId: "GRB-1753", name: "ESP32 CAM WiFi Module Programmer board", quantity: 1, price: 100 },
+            ],
+            subtotal: 100, // Stale archived snapshot overridden by live order subtotal (388)
+            status: "processing",
+            tracking_number: "GRB-HAR02",
+            carrier: "Standard Surface Dispatch",
+            notes: null,
+            maps_url: "https://share.google/rV1moJYM4mMZFYNcI",
+            is_historical: true,
+          },
+        ],
         created_at: "2026-09-09T13:30:40.188Z",
         updated_at: "2026-12-06T12:00:00.000Z",
+      },
+      // Duplicate historical archive row arriving AFTER custom row must not hide custom_name or notes
+      {
+        id: "22222222-2222-4222-a222-222222222222",
+        name: "Harshan B",
+        custom_name: null,
+        phone: "8248231897",
+        email: null,
+        maps_url: null,
+        doorstep_address: null,
+        notes: null,
+        source: "historical",
+        historical_orders: [],
+        created_at: "2026-09-09T13:30:40.188Z",
+        updated_at: "2026-09-09T13:30:40.188Z",
       },
     ]
 
     const orders: Order[] = [
-      {
-        id: "1aac9a13-b7f3-4b2d-8b0a-ad61de4a6473",
-        created_at: "2026-09-09T13:30:40.188Z",
-        customer_name: "Harshan (Harshan B)",
-        phone: "8248231897",
-        delivery_mode: "buzz",
-        items: [
-          { itemId: "GRB-5952", name: "Flame Sensor Module for Fire Detection & Safety Systems", quantity: 2, price: 60 },
-          { itemId: "GRB-5263", name: "LM2596 Buck Converter Module DC-DC Step Down Power Supply", quantity: 1, price: 100 },
-          { itemId: "GRB-5594", name: "1 Channel 5V Relay Module for Arduino, Raspberry Pi & Microcontrollers", quantity: 1, price: 90 },
-          { itemId: "extra-charges", name: "Extra Charges (Buzz Express Delivery & Handling)", quantity: 1, price: 180 },
-        ],
-        subtotal: 490,
-        status: "delivered",
-        tracking_number: "GRB-1AAC9",
-        carrier: "GoRoBo Express (Electric Scooter)",
-        notes: null,
-        maps_url: "https://share.google/rV1moJYM4mMZFYNcI",
-        is_historical: true,
-      },
       {
         id: "06122026-4a75-4c8d-9f1e-824823189702",
         created_at: "2026-12-06T12:00:00.000Z",
@@ -151,10 +184,35 @@ describe("customers-local helpers", () => {
     const merged = mergeCustomersWithOrders(stored, orders)
     expect(merged).toHaveLength(1)
     expect(merged[0].custom_name).toBe("Harshan")
+    expect(merged[0].notes).toContain("Order 1")
     expect(merged[0].order_count).toBe(2)
     expect(merged[0].buzz_order_count).toBe(1)
     expect(merged[0].total_spent).toBe(878)
     expect(merged[0].orders[0].tracking_number).toBe("GRB-HAR02")
+    expect(merged[0].orders[0].subtotal).toBe(388)
     expect(merged[0].orders[1].tracking_number).toBe("GRB-1AAC9")
+  })
+
+  it("keeps cancelled-only customer total_spent at zero", () => {
+    const merged = mergeCustomersWithOrders([], [
+      {
+        id: "cancel-only-1",
+        created_at: "2026-12-07T10:00:00Z",
+        customer_name: "Cancelled Buyer",
+        phone: "9876543210",
+        delivery_mode: "bolt",
+        items: [{ itemId: "1", name: "Sensor", quantity: 1, price: 250 }],
+        subtotal: 250,
+        status: "cancelled",
+        tracking_number: "GRB-CAN01",
+        carrier: null,
+        notes: null,
+        maps_url: null,
+        is_historical: false,
+      },
+    ])
+
+    expect(merged).toHaveLength(1)
+    expect(merged[0].total_spent).toBe(0)
   })
 })

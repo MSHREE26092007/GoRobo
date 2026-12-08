@@ -1,7 +1,10 @@
 import fs from "fs"
 import os from "os"
 import path from "path"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest"
+
+const TEST_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "gorobo-google-auth-test-"))
+process.env.GOROBO_TEST_DATA_DIR = TEST_DIR
 
 vi.mock("./postgres-db", () => ({
   isPostgresConfigured: () => false,
@@ -27,21 +30,23 @@ import {
   parseVerifiedUserSessionToken,
 } from "./security"
 
-const TEST_FILES = [
-  path.join(process.cwd(), "data", "auth_settings.json"),
-  path.join(process.cwd(), "data", "neon_users_fallback.json"),
-  path.join(os.tmpdir(), "gorobo-auth-settings.json"),
-  path.join(os.tmpdir(), "gorobo-neon-users.json"),
-]
-
 afterEach(() => {
   resetAuthTablesCacheForTests()
-  for (const file of TEST_FILES) {
-    try {
-      if (fs.existsSync(file)) fs.unlinkSync(file)
-    } catch {
-      // ignore cleanup failures
+  try {
+    for (const entry of fs.readdirSync(TEST_DIR, { withFileTypes: true })) {
+      const target = path.join(TEST_DIR, entry.name)
+      fs.rmSync(target, { recursive: true, force: true })
     }
+  } catch {
+    // ignore cleanup failures inside temp dir
+  }
+})
+
+afterAll(() => {
+  try {
+    fs.rmSync(TEST_DIR, { recursive: true, force: true })
+  } catch {
+    // ignore
   }
 })
 

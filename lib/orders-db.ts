@@ -418,12 +418,27 @@ export async function fetchAllOrders(): Promise<Order[]> {
       return local
     }
     const supabase = getSupabase()
-    const { data, error } = await supabase
-      .from("orders")
-      .select("*")
-      .order("created_at", { ascending: false })
+    const pageSize = 1000
+    const maxPages = 20
+    const data: any[] = []
+    let fetchError: unknown = null
 
-    if (!error && data) {
+    for (let page = 0; page < maxPages; page++) {
+      const { data: batch, error } = await supabase
+        .from("orders")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .range(page * pageSize, (page + 1) * pageSize - 1)
+      if (error) {
+        fetchError = error
+        break
+      }
+      if (!batch || batch.length === 0) break
+      data.push(...batch)
+      if (batch.length < pageSize) break
+    }
+
+    if (!fetchError && data.length >= 0) {
       const map = new Map<string, Order>()
       // Supabase orders
       for (const row of data as any[]) {
@@ -701,12 +716,18 @@ export async function syncLocalOrdersToCloud(): Promise<{ syncedCount: number; e
   }
 }
 
-/** Find an order by tracking number, order ID, or phone number — used on the public track page & backend */
-export async function findOrderByTracking(searchQuery: string): Promise<Order | null> {
+/** Find an order by tracking number, order ID, or (optionally) 6+ digit phone number */
+export async function findOrderByTracking(
+  searchQuery: string,
+  options: { allowPhone?: boolean } = {}
+): Promise<Order | null> {
   const clean = searchQuery.trim()
   if (!clean) return null
   const cleanLower = clean.toLowerCase()
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean)
+  const cleanDigits = clean.replace(/\D/g, "")
+  const allowPhoneMatch =
+    options.allowPhone !== false && cleanDigits.length >= 6 && !cleanLower.startsWith("grb-")
 
   // Demo fallback for instant preview & transition testing
   if (cleanLower === "demo" || cleanLower === "grb-demo" || cleanLower === "track-demo") {
@@ -733,7 +754,7 @@ export async function findOrderByTracking(searchQuery: string): Promise<Order | 
   // 1. Check Neon Postgres first when configured
   if (isPostgresConfigured()) {
     try {
-      const pgMatch = await pgFindOrderByTracking(clean)
+      const pgMatch = await pgFindOrderByTracking(clean, options)
       if (pgMatch) return pgMatch
     } catch (err) {
       console.warn("[findOrderByTracking] Neon Postgres search note:", err)
@@ -748,23 +769,27 @@ export async function findOrderByTracking(searchQuery: string): Promise<Order | 
 
       if (isUuid) {
         query = query.or(`id.eq.${clean},tracking_number.ilike.${clean}`)
+      } else if (allowPhoneMatch) {
+        const tailDigits = cleanDigits.slice(-10)
+        query = query.or(
+          `tracking_number.ilike.${clean},phone.ilike.%${clean}%,phone.ilike.%${tailDigits}%`
+        )
       } else {
-        const digits = clean.replace(/\D/g, "")
-        const last5 = digits.length >= 5 ? digits.slice(-5) : ""
-        if (last5) {
-          query = query.or(`tracking_number.ilike.${clean},phone.ilike.%${clean}%,phone.ilike.%${last5}%`)
-        } else {
-          query = query.or(`tracking_number.ilike.${clean},phone.ilike.%${clean}%`)
-        }
+        query = query.ilike("tracking_number", clean)
       }
 
       const { data, error } = await query.limit(5)
 
       if (!error && data && data.length > 0) {
-        const direct = data.find((d: any) => d.tracking_number?.toLowerCase() === cleanLower || d.id === clean)
-        const digits = clean.replace(/\D/g, "")
-        const phoneMatch = digits.length >= 6 ? data.find((d: any) => (d.phone || "").replace(/\D/g, "").includes(digits)) : null
-        const matched = direct || phoneMatch || data[0]
+        const direct = data.find(
+          (d: any) =>
+            d.tracking_number?.toLowerCase() === cleanLower ||
+            d.id?.toLowerCase() === cleanLower
+        )
+        const phoneMatch = allowPhoneMatch
+          ? data.find((d: any) => (d.phone || "").replace(/\D/g, "").includes(cleanDigits))
+          : undefined
+        const matched = direct || phoneMatch || null
 
         if (matched) {
           const parsed = parseOrderNotes(matched.notes)
@@ -794,16 +819,14 @@ export async function findOrderByTracking(searchQuery: string): Promise<Order | 
   if (direct) return direct
 
   const prefixMatch =
-    cleanLower.length >= 6
+    cleanLower.length >= 6 && !cleanLower.startsWith("grb-")
       ? local.find((o) => o.id.toLowerCase().startsWith(cleanLower))
       : undefined
   if (prefixMatch) return prefixMatch
 
-  const cleanDigits = clean.replace(/\D/g, "")
-  const phoneMatch =
-    cleanDigits.length >= 6 && !cleanLower.startsWith("grb-")
-      ? local.find((o) => (o.phone || "").replace(/\D/g, "").includes(cleanDigits))
-      : undefined
+  const phoneMatch = allowPhoneMatch
+    ? local.find((o) => (o.phone || "").replace(/\D/g, "").includes(cleanDigits))
+    : undefined
 
   return phoneMatch ?? null
 }

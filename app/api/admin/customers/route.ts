@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server"
+import { isAuthorizedAdminRequest } from "@/lib/auth-server"
 import {
   deleteCustomerRecord,
   listMergedCustomers,
@@ -6,7 +7,7 @@ import {
   syncHistoricalCustomersToDb,
   upsertCustomerRecord,
 } from "@/lib/customers-db"
-import { verifyAdminRequest, isSafeOutboundUrl } from "@/lib/security"
+import { isSafeOutboundUrl } from "@/lib/security"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import {
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
     windowMs: 60_000,
   })
   if (blocked) return blocked
-  if (!verifyAdminRequest(req)) return unauthorizedResponse(req)
+  if (!(await isAuthorizedAdminRequest(req))) return unauthorizedResponse(req)
 
   try {
     const customers = await listMergedCustomers()
@@ -64,18 +65,29 @@ export async function POST(req: NextRequest) {
     windowMs: 60_000,
   })
   if (blocked) return blocked
-  if (!verifyAdminRequest(req)) return unauthorizedResponse(req)
+  if (!(await isAuthorizedAdminRequest(req))) return unauthorizedResponse(req)
 
   try {
     const rawBody = await req.json().catch(() => null)
     if (rawBody && typeof rawBody === "object" && (rawBody as { action?: string }).action === "sync-historical") {
-      const syncedCount = await syncHistoricalCustomersToDb()
-      const customers = await listMergedCustomers()
+      const { syncedCount, sourceCount, sourceUnavailable } = await syncHistoricalCustomersToDb()
+      let customers: Awaited<ReturnType<typeof listMergedCustomers>> | null = null
+      let refreshWarning: string | undefined
+      try {
+        customers = await listMergedCustomers()
+      } catch (refreshError) {
+        refreshWarning =
+          refreshError instanceof Error
+            ? refreshError.message
+            : "Sync completed, but refreshing customer list failed."
+      }
       return jsonWithCors(req, {
         success: true,
         syncedCount,
-        count: customers.length,
-        customers,
+        sourceCount,
+        sourceUnavailable,
+        ...(customers ? { count: customers.length, customers } : {}),
+        ...(refreshWarning ? { refreshWarning } : {}),
       })
     }
 
@@ -97,16 +109,33 @@ export async function POST(req: NextRequest) {
       name: data.name,
       custom_name: data.custom_name ?? data.name,
       phone: data.phone,
-      email: data.email || null,
-      maps_url: data.maps_url || null,
-      doorstep_address: data.doorstep_address || null,
-      notes: data.notes || null,
+      ...(data.email !== undefined ? { email: data.email || null } : {}),
+      ...(data.maps_url !== undefined ? { maps_url: data.maps_url || null } : {}),
+      ...(data.doorstep_address !== undefined ? { doorstep_address: data.doorstep_address || null } : {}),
+      ...(data.notes !== undefined ? { notes: data.notes || null } : {}),
       source: "custom",
     })
 
-    const customers = await listMergedCustomers()
-    const mergedCustomer = customers.find((c) => c.id === saved.id) || saved
-    return jsonWithCors(req, { success: true, customer: mergedCustomer }, { status: 201 })
+    let mergedCustomer = saved
+    let refreshWarning: string | undefined
+    try {
+      const customers = await listMergedCustomers()
+      mergedCustomer = customers.find((c) => c.id === saved.id) || saved
+    } catch (refreshError) {
+      refreshWarning =
+        refreshError instanceof Error
+          ? refreshError.message
+          : "Customer saved, but merged refresh failed."
+    }
+    return jsonWithCors(
+      req,
+      {
+        success: true,
+        customer: mergedCustomer,
+        ...(refreshWarning ? { refreshWarning } : {}),
+      },
+      { status: 201 }
+    )
   } catch (err: unknown) {
     console.error("[api/admin/customers POST] Error:", err)
     return jsonWithCors(
@@ -125,7 +154,7 @@ export async function PATCH(req: NextRequest) {
     windowMs: 60_000,
   })
   if (blocked) return blocked
-  if (!verifyAdminRequest(req)) return unauthorizedResponse(req)
+  if (!(await isAuthorizedAdminRequest(req))) return unauthorizedResponse(req)
 
   try {
     const rawBody = await req.json().catch(() => null)
@@ -158,9 +187,22 @@ export async function PATCH(req: NextRequest) {
       )
     }
 
-    const customers = await listMergedCustomers()
-    const mergedCustomer = customers.find((c) => c.id === updated.id) || updated
-    return jsonWithCors(req, { success: true, customer: mergedCustomer })
+    let mergedCustomer = updated
+    let refreshWarning: string | undefined
+    try {
+      const customers = await listMergedCustomers()
+      mergedCustomer = customers.find((c) => c.id === updated.id) || updated
+    } catch (refreshError) {
+      refreshWarning =
+        refreshError instanceof Error
+          ? refreshError.message
+          : "Customer updated, but merged refresh failed."
+    }
+    return jsonWithCors(req, {
+      success: true,
+      customer: mergedCustomer,
+      ...(refreshWarning ? { refreshWarning } : {}),
+    })
   } catch (err: unknown) {
     console.error("[api/admin/customers PATCH] Error:", err)
     return jsonWithCors(
@@ -179,7 +221,7 @@ export async function DELETE(req: NextRequest) {
     windowMs: 60_000,
   })
   if (blocked) return blocked
-  if (!verifyAdminRequest(req)) return unauthorizedResponse(req)
+  if (!(await isAuthorizedAdminRequest(req))) return unauthorizedResponse(req)
 
   try {
     const id = (new URL(req.url).searchParams.get("id") || "").trim()

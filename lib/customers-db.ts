@@ -1,10 +1,10 @@
 import fs from "fs"
-import os from "os"
 import path from "path"
 import crypto from "crypto"
 import { isPostgresConfigured, queryNeon } from "@/lib/postgres-db"
 import { fetchAllOrders } from "@/lib/orders-db"
 import { isHistoricalOrder, type Order } from "@/lib/orders-local"
+import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "@/lib/local-store"
 import {
   buildHistoricalCustomerSeeds,
   getCustomerMatchKey,
@@ -19,46 +19,24 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 let tableReadyPromise: Promise<void> | null = null
 
-function getPrimaryCustomersFile(): string {
-  return path.join(process.cwd(), "data", "customers.json")
+function getCustomersStorePaths() {
+  return resolveLocalStorePaths("customers.json", "gorobo-customers-fallback.json")
 }
 
-function getTmpCustomersFile(): string {
-  return path.join(os.tmpdir(), "gorobo-customers-fallback.json")
+function readLocalStoredCustomersState(): { exists: boolean; data: CustomerStoredRecord[] } {
+  return readJsonStore<CustomerStoredRecord[]>(
+    getCustomersStorePaths(),
+    [],
+    (v): v is CustomerStoredRecord[] => Array.isArray(v)
+  )
 }
 
 function readLocalStoredCustomers(): CustomerStoredRecord[] {
-  for (const file of [getTmpCustomersFile(), getPrimaryCustomersFile()]) {
-    try {
-      if (fs.existsSync(/*turbopackIgnore: true*/ file)) {
-        const parsed = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8"))
-        if (Array.isArray(parsed)) return parsed as CustomerStoredRecord[]
-      }
-    } catch {
-      // try next location
-    }
-  }
-  return []
+  return readLocalStoredCustomersState().data
 }
 
-function writeLocalStoredCustomers(customers: CustomerStoredRecord[]): void {
-  const payload = JSON.stringify(customers, null, 2)
-  try {
-    const primary = getPrimaryCustomersFile()
-    const dir = path.dirname(primary)
-    if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) {
-      fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true })
-    }
-    fs.writeFileSync(/*turbopackIgnore: true*/ primary, payload, "utf-8")
-    return
-  } catch {
-    // Expected on read-only serverless bundles
-  }
-  try {
-    fs.writeFileSync(/*turbopackIgnore: true*/ getTmpCustomersFile(), payload, "utf-8")
-  } catch {
-    // ignore
-  }
+function writeLocalStoredCustomers(customers: CustomerStoredRecord[], required = false): void {
+  writeJsonStore(getCustomersStorePaths(), customers, { required })
 }
 
 /** Reads verified historical orders from bundled `data/orders.json` when available. */
@@ -145,26 +123,50 @@ export async function fetchStoredCustomers(): Promise<CustomerStoredRecord[]> {
     )
     const mapped = rows.map(mapPgRowToCustomer)
     if (mapped.length > 0) {
-      writeLocalStoredCustomers(mapped)
+      writeLocalStoredCustomers(mapped, false)
       return mapped
     }
   }
 
-  const local = readLocalStoredCustomers()
-  if (local.length > 0) return local
+  const localState = readLocalStoredCustomersState()
+  if (localState.exists) return localState.data
 
   return buildHistoricalCustomerSeeds(readHistoricalOrdersArchive())
 }
 
-/** Syncs historical archive customers from `data/orders.json` into `public.customers` without overwriting custom edits. */
-export async function syncHistoricalCustomersToDb(): Promise<number> {
-  const seeds = buildHistoricalCustomerSeeds(readHistoricalOrdersArchive())
-  if (seeds.length === 0) return 0
+/** Syncs historical customers from deployed orders (with `data/orders.json` fallback) into `public.customers`. */
+export async function syncHistoricalCustomersToDb(): Promise<{
+  syncedCount: number
+  sourceCount: number
+  sourceUnavailable: boolean
+}> {
+  let historicalOrders: Order[] = []
+  try {
+    const deployedOrders = await fetchAllOrders()
+    historicalOrders = deployedOrders.filter((o) => isHistoricalOrder(o))
+  } catch {
+    historicalOrders = []
+  }
 
-  if (isPostgresConfigured()) {
+  if (historicalOrders.length === 0) {
+    historicalOrders = readHistoricalOrdersArchive()
+  }
+
+  if (historicalOrders.length === 0) {
+    return { syncedCount: 0, sourceCount: 0, sourceUnavailable: true }
+  }
+
+  const seeds = buildHistoricalCustomerSeeds(historicalOrders)
+  if (seeds.length === 0) {
+    return { syncedCount: 0, sourceCount: historicalOrders.length, sourceUnavailable: false }
+  }
+
+  const pgEnabled = isPostgresConfigured()
+  let insertedCount = 0
+  if (pgEnabled) {
     await ensureCustomersTable()
     for (const seed of seeds) {
-      await queryNeon(
+      const insertedRows = await queryNeon<{ id: string }>(
         `INSERT INTO public.customers (
           id, name, custom_name, phone, email, maps_url, doorstep_address,
           notes, source, historical_orders, created_at, updated_at
@@ -172,7 +174,8 @@ export async function syncHistoricalCustomersToDb(): Promise<number> {
           $1::uuid, $2, $3, $4, $5, $6, $7,
           $8, $9, $10::jsonb, $11::timestamptz, $12::timestamptz
         )
-        ON CONFLICT (id) DO NOTHING`,
+        ON CONFLICT (id) DO NOTHING
+        RETURNING id`,
         [
           seed.id,
           seed.name,
@@ -188,18 +191,25 @@ export async function syncHistoricalCustomersToDb(): Promise<number> {
           seed.updated_at,
         ]
       )
+      insertedCount += insertedRows.length
     }
   }
 
   const local = readLocalStoredCustomers()
   const byId = new Map(local.map((c) => [c.id, c]))
+  let localAdded = 0
   for (const seed of seeds) {
     if (!byId.has(seed.id)) {
       byId.set(seed.id, seed)
+      localAdded += 1
     }
   }
-  writeLocalStoredCustomers(Array.from(byId.values()))
-  return seeds.length
+  writeLocalStoredCustomers(Array.from(byId.values()), !pgEnabled)
+  return {
+    syncedCount: pgEnabled ? insertedCount : localAdded,
+    sourceCount: seeds.length,
+    sourceUnavailable: false,
+  }
 }
 
 /** Lists all customers merged with live and historical Neon Postgres orders. */
@@ -274,7 +284,8 @@ export async function upsertCustomerRecord(
     updated_at: now,
   }
 
-  if (isPostgresConfigured()) {
+  const pgEnabled = isPostgresConfigured()
+  if (pgEnabled) {
     await ensureCustomersTable()
     const rows = await queryNeon(
       `INSERT INTO public.customers (
@@ -317,7 +328,7 @@ export async function upsertCustomerRecord(
         saved,
         ...existingAll.filter((c) => c.id !== saved.id),
       ]
-      writeLocalStoredCustomers(updatedLocal)
+      writeLocalStoredCustomers(updatedLocal, false)
       return saved
     }
   }
@@ -326,34 +337,93 @@ export async function upsertCustomerRecord(
     record,
     ...existingAll.filter((c) => c.id !== record.id),
   ]
-  writeLocalStoredCustomers(updatedLocal)
+  writeLocalStoredCustomers(updatedLocal, !pgEnabled)
   return record
 }
 
-/** Updates fields of an existing customer record by UUID. */
+/** Atomically updates only the supplied fields of an existing customer record by UUID. */
 export async function patchCustomerRecord(
   id: string,
   patch: Partial<Omit<UpsertCustomerPayload, "id">>
 ): Promise<CustomerStoredRecord | null> {
-  const existingAll = await fetchStoredCustomers()
-  const existing = existingAll.find((c) => c.id === id)
-  if (!existing) return null
+  const now = new Date().toISOString()
+  const cleanNullable = (v: string | null | undefined) => (v === undefined ? undefined : v?.trim() || null)
+  const cleanPhone = patch.phone !== undefined ? normalizePhoneDigits(patch.phone) || patch.phone.trim() : undefined
 
-  return upsertCustomerRecord({
+  const pgEnabled = isPostgresConfigured()
+  if (pgEnabled && UUID_RE.test(id)) {
+    await ensureCustomersTable()
+    const assignments: string[] = []
+    const params: unknown[] = []
+    let idx = 1
+
+    const pushCol = (col: string, val: unknown, cast = "") => {
+      assignments.push(`"${col}" = $${idx++}${cast}`)
+      params.push(val)
+    }
+
+    if (patch.name !== undefined) pushCol("name", patch.name.trim())
+    if (patch.custom_name !== undefined) pushCol("custom_name", cleanNullable(patch.custom_name))
+    if (cleanPhone !== undefined) pushCol("phone", cleanPhone)
+    if (patch.email !== undefined) pushCol("email", cleanNullable(patch.email))
+    if (patch.maps_url !== undefined) pushCol("maps_url", cleanNullable(patch.maps_url))
+    if (patch.doorstep_address !== undefined) pushCol("doorstep_address", cleanNullable(patch.doorstep_address))
+    if (patch.notes !== undefined) pushCol("notes", cleanNullable(patch.notes))
+    if (patch.source !== undefined) pushCol("source", patch.source)
+    if (patch.historical_orders !== undefined) {
+      pushCol("historical_orders", JSON.stringify(patch.historical_orders), "::jsonb")
+    }
+
+    pushCol("updated_at", now, "::timestamptz")
+    params.push(id)
+
+    const rows = await queryNeon(
+      `UPDATE public.customers SET ${assignments.join(", ")} WHERE id = $${idx}::uuid RETURNING *`,
+      params
+    )
+    if (rows.length > 0) {
+      const saved = mapPgRowToCustomer(rows[0])
+      const existingAll = readLocalStoredCustomers()
+      const updatedLocal = [saved, ...existingAll.filter((c) => c.id !== saved.id)]
+      writeLocalStoredCustomers(updatedLocal, false)
+      return saved
+    }
+    return null
+  }
+
+  const existingAll = await fetchStoredCustomers()
+  const idx = existingAll.findIndex((c) => c.id === id)
+  if (idx < 0) return null
+  const existing = existingAll[idx]
+  const updated: CustomerStoredRecord = {
     ...existing,
-    ...patch,
-    id: existing.id,
-  })
+    ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
+    ...(patch.custom_name !== undefined ? { custom_name: cleanNullable(patch.custom_name) ?? null } : {}),
+    ...(cleanPhone !== undefined ? { phone: cleanPhone } : {}),
+    ...(patch.email !== undefined ? { email: cleanNullable(patch.email) ?? null } : {}),
+    ...(patch.maps_url !== undefined ? { maps_url: cleanNullable(patch.maps_url) ?? null } : {}),
+    ...(patch.doorstep_address !== undefined
+      ? { doorstep_address: cleanNullable(patch.doorstep_address) ?? null }
+      : {}),
+    ...(patch.notes !== undefined ? { notes: cleanNullable(patch.notes) ?? null } : {}),
+    ...(patch.source !== undefined ? { source: patch.source } : {}),
+    ...(patch.historical_orders !== undefined ? { historical_orders: patch.historical_orders } : {}),
+    updated_at: now,
+  }
+  const nextList = [updated, ...existingAll.filter((c) => c.id !== id)]
+  writeLocalStoredCustomers(nextList, !pgEnabled)
+  return updated
 }
 
 /** Deletes a customer entry from the custom directory without deleting underlying orders. */
 export async function deleteCustomerRecord(id: string): Promise<boolean> {
-  if (isPostgresConfigured() && UUID_RE.test(id)) {
+  const pgEnabled = isPostgresConfigured()
+  if (pgEnabled && UUID_RE.test(id)) {
     await ensureCustomersTable()
     await queryNeon(`DELETE FROM public.customers WHERE id = $1::uuid`, [id])
   }
   const existingAll = readLocalStoredCustomers()
   const filtered = existingAll.filter((c) => c.id !== id)
-  writeLocalStoredCustomers(filtered)
+  writeLocalStoredCustomers(filtered, !pgEnabled)
   return true
 }

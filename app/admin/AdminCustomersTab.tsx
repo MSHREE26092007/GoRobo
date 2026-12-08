@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useId, useMemo, useState } from "react"
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react"
 import {
   CheckCircle2,
   Edit3,
@@ -48,6 +48,75 @@ function formatShortDate(iso?: string | null): string {
   })
 }
 
+function getDeliveryModeMeta(mode?: Order["delivery_mode"]) {
+  if (mode === "buzz") {
+    return {
+      isExpress: true,
+      fullLabel: "Buzz Delivery",
+      shortLabel: "Buzz",
+      badgeLabel: "⚡ Buzz",
+    }
+  }
+  if (mode === "bolt") {
+    return {
+      isExpress: true,
+      fullLabel: "Bolt Delivery",
+      shortLabel: "Bolt",
+      badgeLabel: "⚡ Bolt",
+    }
+  }
+  return {
+    isExpress: false,
+    fullLabel: "Normal Delivery",
+    shortLabel: "Normal",
+    badgeLabel: "Normal",
+  }
+}
+
+function useModalFocusTrap(dialogRef: RefObject<HTMLDivElement | null>, onClose: () => void) {
+  useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const dialogEl = dialogRef.current
+    if (!dialogEl) return
+
+    const focusableSelector =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+    const focusable = Array.from(dialogEl.querySelectorAll<HTMLElement>(focusableSelector))
+    ;(focusable[0] ?? dialogEl).focus()
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault()
+        onClose()
+        return
+      }
+      if (e.key !== "Tab" || !dialogRef.current) return
+      const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(focusableSelector))
+      if (items.length === 0) {
+        e.preventDefault()
+        dialogRef.current.focus()
+        return
+      }
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown)
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown)
+      previousFocus?.focus?.()
+    }
+  }, [dialogRef, onClose])
+}
+
 function CustomerFormModal({
   initialCustomer,
   onClose,
@@ -57,6 +126,7 @@ function CustomerFormModal({
   onClose: () => void
   onSaved: (saved: CustomerRecord) => void
 }) {
+  const hasPersistedProfile = Boolean(initialCustomer && initialCustomer.source !== "live")
   const isEditing = Boolean(initialCustomer)
   const [name, setName] = useState(initialCustomer?.name || "")
   const [customName, setCustomName] = useState(initialCustomer?.custom_name || "")
@@ -68,6 +138,10 @@ function CustomerFormModal({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useModalFocusTrap(dialogRef, onClose)
+
+  const titleId = useId()
   const nameId = useId()
   const customId = useId()
   const phoneId = useId()
@@ -85,24 +159,40 @@ function CustomerFormModal({
     }
     setSaving(true)
     try {
+      const trimmedEmail = email.trim()
+      const trimmedMaps = mapsUrl.trim()
+      const trimmedAddress = address.trim()
+      const trimmedNotes = notes.trim()
+      const payload = hasPersistedProfile && initialCustomer
+        ? {
+            id: initialCustomer.id,
+            name: name.trim(),
+            custom_name: customName.trim() || name.trim(),
+            phone: phone.trim(),
+            email: trimmedEmail || null,
+            maps_url: trimmedMaps || null,
+            doorstep_address: trimmedAddress || null,
+            notes: trimmedNotes || null,
+          }
+        : {
+            name: name.trim(),
+            custom_name: customName.trim() || name.trim(),
+            phone: phone.trim(),
+            ...(trimmedEmail ? { email: trimmedEmail } : {}),
+            ...(trimmedMaps ? { maps_url: trimmedMaps } : {}),
+            ...(trimmedAddress ? { doorstep_address: trimmedAddress } : {}),
+            ...(trimmedNotes ? { notes: trimmedNotes } : {}),
+          }
+
       const res = await fetch("/api/admin/customers", {
-        method: isEditing ? "PATCH" : "POST",
+        method: hasPersistedProfile ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({
-          ...(isEditing && initialCustomer ? { id: initialCustomer.id } : {}),
-          name: name.trim(),
-          custom_name: customName.trim() || name.trim(),
-          phone: phone.trim(),
-          email: email.trim() || null,
-          maps_url: mapsUrl.trim() || null,
-          doorstep_address: address.trim() || null,
-          notes: notes.trim() || null,
-        }),
+        body: JSON.stringify(payload),
       })
-      const data = await res.json()
-      if (!res.ok || !data.success || !data.customer) {
-        setError(data.error || "Failed to save customer record.")
+      const data = await res.json().catch(() => null)
+      if (!res.ok || !data?.success || !data?.customer) {
+        setError(data?.error || "Failed to save customer record.")
         return
       }
       onSaved(data.customer as CustomerRecord)
@@ -119,16 +209,21 @@ function CustomerFormModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border border-white/10 bg-[oklch(0.14_0.025_155)] p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="w-full max-w-lg rounded-2xl border border-white/10 bg-[oklch(0.14_0.025_155)] p-6 shadow-2xl max-h-[90vh] overflow-y-auto outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h3 className="text-lg font-bold text-white" style={{ fontFamily: "DM Sans, sans-serif" }}>
+            <h3 id={titleId} className="text-lg font-bold text-white" style={{ fontFamily: "DM Sans, sans-serif" }}>
               {isEditing ? "Edit Customer Profile" : "Add Custom Customer"}
             </h3>
             <p className="text-xs text-white/50">
-              Automatically links matching orders by phone or email in Neon Postgres.
+              Automatically links matching orders by normalized phone number (or name fallback) in Neon Postgres.
             </p>
           </div>
           <button
@@ -281,19 +376,28 @@ function CustomerOrdersModal({
   onOpenInvoiceModal?: (order: Order) => void
   onSelectOrder?: (order: Order) => void
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  useModalFocusTrap(dialogRef, onClose)
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[oklch(0.14_0.025_155)] p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[oklch(0.14_0.025_155)] p-6 shadow-2xl max-h-[90vh] overflow-y-auto outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-xl font-bold text-white" style={{ fontFamily: "DM Sans, sans-serif" }}>
+              <h3 id={titleId} className="text-xl font-bold text-white" style={{ fontFamily: "DM Sans, sans-serif" }}>
                 {customer.name}
               </h3>
               {customer.custom_name && (
@@ -397,17 +501,20 @@ function CustomerOrdersModal({
                     <span className="text-xs font-medium text-white/80">
                       {formatShortDate(order.created_at)}
                     </span>
-                    {order.delivery_mode === "buzz" ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
-                        <Zap className="size-3" />
-                        Buzz Delivery
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/6 px-2 py-0.5 text-[11px] text-white/70">
-                        <Truck className="size-3" />
-                        Normal Delivery
-                      </span>
-                    )}
+                    {(() => {
+                      const modeMeta = getDeliveryModeMeta(order.delivery_mode)
+                      return modeMeta.isExpress ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
+                          <Zap className="size-3" />
+                          {modeMeta.fullLabel}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/6 px-2 py-0.5 text-[11px] text-white/70">
+                          <Truck className="size-3" />
+                          {modeMeta.fullLabel}
+                        </span>
+                      )
+                    })()}
                     <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
                       {STATUS_LABELS[order.status] || order.status}
                     </span>
@@ -490,8 +597,10 @@ export function AdminCustomersTab({
 }: AdminCustomersTabProps) {
   const [customers, setCustomers] = useState<CustomerRecord[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [noticeTone, setNoticeTone] = useState<"success" | "warning" | "error">("success")
   const [search, setSearch] = useState("")
   const [segment, setSegment] = useState<FilterSegment>("all")
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerRecord | null>(null)
@@ -501,17 +610,21 @@ export function AdminCustomersTab({
 
   const loadCustomers = useCallback(async () => {
     setLoading(true)
+    setLoadError(null)
     try {
       const res = await fetch("/api/admin/customers", {
         credentials: "include",
         cache: "no-store",
       })
-      const data = await res.json()
-      if (res.ok && Array.isArray(data.customers)) {
+      const data = await res.json().catch(() => null)
+      if (res.ok && data && Array.isArray(data.customers)) {
         setCustomers(data.customers as CustomerRecord[])
+      } else {
+        setLoadError((data && typeof data.error === "string" && data.error) || "Failed to load customer directory.")
       }
     } catch (err) {
       console.error("[AdminCustomersTab] Load failed:", err)
+      setLoadError("Network error while loading customer directory.")
     } finally {
       setLoading(false)
     }
@@ -531,12 +644,33 @@ export function AdminCustomersTab({
         credentials: "include",
         body: JSON.stringify({ action: "sync-historical" }),
       })
-      const data = await res.json()
-      if (res.ok && Array.isArray(data.customers)) {
+      const data = await res.json().catch(() => null)
+      if (res.ok && data && Array.isArray(data.customers)) {
         setCustomers(data.customers as CustomerRecord[])
-        setNotice(`Synced ${data.syncedCount ?? 0} archive customer record(s) with Neon Postgres.`)
+        setLoadError(null)
+        if (data.sourceUnavailable) {
+          setNoticeTone("warning")
+          setNotice("Order history source is temporarily unavailable; existing directory kept unchanged.")
+        } else {
+          setNoticeTone(data.refreshWarning ? "warning" : "success")
+          setNotice(
+            `Synced ${data.syncedCount ?? 0} archive customer record(s) with Neon Postgres.${
+              data.refreshWarning ? ` (${data.refreshWarning})` : ""
+            }`
+          )
+        }
+      } else if (res.ok && data?.success) {
+        setNoticeTone(data.sourceUnavailable || data.refreshWarning ? "warning" : "success")
+        setNotice(
+          data.refreshWarning ||
+            `Synced ${data.syncedCount ?? 0} archive customer record(s). Refresh to reload merged rows.`
+        )
+      } else {
+        setNoticeTone("error")
+        setNotice(data?.error || "Could not sync historical customer archive.")
       }
     } catch {
+      setNoticeTone("error")
       setNotice("Could not sync historical customer archive.")
     } finally {
       setSyncing(false)
@@ -552,11 +686,19 @@ export function AdminCustomersTab({
         method: "DELETE",
         credentials: "include",
       })
+      const data = await res.json().catch(() => null)
       if (res.ok) {
+        setNoticeTone("success")
+        setNotice(`Removed "${customer.name}" from the custom customer directory.`)
         await loadCustomers()
+      } else {
+        setNoticeTone("error")
+        setNotice(data?.error || `Failed to remove "${customer.name}".`)
       }
     } catch (err) {
       console.error("Failed to remove customer:", err)
+      setNoticeTone("error")
+      setNotice(`Network error while removing "${customer.name}".`)
     }
   }
 
@@ -629,12 +771,21 @@ export function AdminCustomersTab({
       </div>
 
       {notice && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-300">
+        <div
+          className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-xs ${
+            noticeTone === "error"
+              ? "border-red-500/35 bg-red-500/10 text-red-200"
+              : noticeTone === "warning"
+                ? "border-amber-500/35 bg-amber-500/10 text-amber-200"
+                : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+          }`}
+        >
           <span>{notice}</span>
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="text-emerald-200/70 hover:text-white"
+            aria-label="Dismiss notice"
+            className="text-white/70 hover:text-white"
           >
             <X className="size-3.5" />
           </button>
@@ -723,6 +874,19 @@ export function AdminCustomersTab({
           <RefreshCw className="mb-3 size-7 animate-spin" />
           <p className="text-sm">Loading customers from Neon Postgres...</p>
         </div>
+      ) : loadError ? (
+        <div className="rounded-2xl border border-red-500/25 bg-red-500/8 py-14 text-center text-red-200">
+          <Users className="mx-auto mb-2 size-8 opacity-60" />
+          <p className="text-sm font-medium">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => void loadCustomers()}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-red-400/35 bg-red-500/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-500/25 transition cursor-pointer"
+          >
+            <RefreshCw className="size-3.5" />
+            Retry
+          </button>
+        </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-white/8 bg-white/3 py-14 text-center text-white/50">
           <Users className="mx-auto mb-2 size-8 opacity-40" />
@@ -807,7 +971,7 @@ export function AdminCustomersTab({
                                 {formatINR(o.subtotal)}
                               </span>
                               <span className="text-[11px] text-white/50">
-                                ({o.delivery_mode === "buzz" ? "Buzz" : "Normal"})
+                                ({getDeliveryModeMeta(o.delivery_mode).shortLabel})
                               </span>
                             </div>
                             {o.items && o.items.length > 0 && (
@@ -916,7 +1080,7 @@ export function AdminCustomersTab({
                     <div className="flex items-center justify-between">
                       <span>
                         {formatShortDate(o.created_at)} ·{" "}
-                        {o.delivery_mode === "buzz" ? "⚡ Buzz" : "Normal"}
+                        {getDeliveryModeMeta(o.delivery_mode).badgeLabel}
                       </span>
                       <span className="font-mono font-semibold text-emerald-300">
                         {formatINR(o.subtotal)}

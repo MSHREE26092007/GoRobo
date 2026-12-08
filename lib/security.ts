@@ -294,7 +294,10 @@ const ALLOWED_COURIER_HOSTS = [
   /(?:^|\.)indiapost\.gov\.in$/i,
 ]
 
-export function isSafeOutboundUrl(rawUrl: string, options?: { allowOnlyCouriers?: boolean }): boolean {
+export function isSafeOutboundUrl(
+  rawUrl: string,
+  options?: { allowOnlyCouriers?: boolean; requireHttps?: boolean }
+): boolean {
   if (!rawUrl || typeof rawUrl !== "string") return false
   const trimmed = rawUrl.trim()
 
@@ -305,8 +308,10 @@ export function isSafeOutboundUrl(rawUrl: string, options?: { allowOnlyCouriers?
     return false
   }
 
-  // Only allow http and https protocols
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+  // Only allow http and https protocols (or strict https when required)
+  if (options?.requireHttps) {
+    if (parsed.protocol !== "https:") return false
+  } else if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     return false
   }
 

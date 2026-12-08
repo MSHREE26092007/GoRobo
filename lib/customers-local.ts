@@ -181,14 +181,43 @@ export function mergeCustomersWithOrders(
 
   for (const customer of storedCustomers) {
     const key = getCustomerMatchKey(customer.phone, customer.name)
-    const orderMap = new Map<string, Order>()
-    for (const histOrder of customer.historical_orders || []) {
-      orderMap.set(histOrder.id, {
-        ...histOrder,
-        items: normalizeOrderItems(histOrder.items),
-      })
+    const existing = byKey.get(key)
+
+    if (!existing) {
+      const orderMap = new Map<string, Order>()
+      for (const histOrder of customer.historical_orders || []) {
+        orderMap.set(histOrder.id, {
+          ...histOrder,
+          items: normalizeOrderItems(histOrder.items),
+        })
+      }
+      byKey.set(key, { base: { ...customer }, orderMap })
+      continue
     }
-    byKey.set(key, { base: { ...customer }, orderMap })
+
+    // Always prefer custom profile metadata over historical archive seeds regardless of row order
+    const existingIsCustom = existing.base.source === "custom"
+    const incomingIsCustom = customer.source === "custom"
+    const primary = incomingIsCustom && !existingIsCustom ? customer : existing.base
+    const secondary = primary === customer ? existing.base : customer
+
+    for (const histOrder of customer.historical_orders || []) {
+      if (!existing.orderMap.has(histOrder.id)) {
+        existing.orderMap.set(histOrder.id, {
+          ...histOrder,
+          items: normalizeOrderItems(histOrder.items),
+        })
+      }
+    }
+
+    existing.base = {
+      ...primary,
+      custom_name: primary.custom_name || secondary.custom_name || null,
+      email: primary.email || secondary.email || null,
+      maps_url: primary.maps_url || secondary.maps_url || null,
+      doorstep_address: primary.doorstep_address || secondary.doorstep_address || null,
+      notes: primary.notes || secondary.notes || null,
+    }
   }
 
   for (const rawOrder of orders) {
@@ -242,7 +271,7 @@ export function mergeCustomersWithOrders(
       (a, b) => getOrderTimestamp(b) - getOrderTimestamp(a)
     )
     const revenueOrders = mergedOrders.filter(shouldCountOrderRevenue)
-    const totalSpent = (revenueOrders.length > 0 ? revenueOrders : mergedOrders).reduce(
+    const totalSpent = revenueOrders.reduce(
       (sum, o) => sum + Number(o.subtotal || 0),
       0
     )
