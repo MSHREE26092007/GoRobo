@@ -9,9 +9,7 @@
  */
 
 import crypto from "crypto"
-import fs from "fs"
-import os from "os"
-import path from "path"
+import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "./local-store"
 import {
   getSupabaseAdmin,
   isSupabaseReachable,
@@ -169,12 +167,8 @@ const LOCAL_STORAGE_KEY = "gorobo_orders_store_v1"
 let serverMemoryOrders: Order[] = []
 
 // ── Local Storage & Server Disk Helpers ─────────────────────────────────────
-function getPrimaryServerOrdersFile(): string {
-  return path.join(process.cwd(), "data", "orders.json")
-}
-
-function getTmpServerOrdersFile(): string {
-  return path.join(os.tmpdir(), "gorobo-orders-fallback.json")
+function getOrderStorePaths() {
+  return resolveLocalStorePaths("orders.json", "gorobo-orders-fallback.json")
 }
 
 export function getLocalOrders(): Order[] {
@@ -188,19 +182,13 @@ export function getLocalOrders(): Order[] {
     return []
   }
 
-  // Server-side: check writable /tmp fallback first on serverless (read-only /var/task), then repo data/orders.json
-  for (const file of [getTmpServerOrdersFile(), getPrimaryServerOrdersFile()]) {
-    try {
-      if (fs.existsSync(/*turbopackIgnore: true*/ file)) {
-        const raw = fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8")
-        return JSON.parse(raw) as Order[]
-      }
-    } catch {
-      // Try next fallback location
-    }
-  }
-
-  return serverMemoryOrders
+  // Server-side: prefer authoritative primary data/orders.json before /tmp fallback
+  const { exists, data } = readJsonStore<Order[]>(
+    getOrderStorePaths(),
+    [],
+    (val): val is Order[] => Array.isArray(val)
+  )
+  return exists ? data : serverMemoryOrders
 }
 
 export function saveLocalOrders(orders: Order[]): void {
@@ -215,25 +203,7 @@ export function saveLocalOrders(orders: Order[]): void {
 
   // Server-side: keep in-memory copy updated and write to disk (project data/ or os.tmpdir() on read-only FS)
   serverMemoryOrders = orders
-  const payload = JSON.stringify(orders, null, 2)
-
-  try {
-    const primaryFile = getPrimaryServerOrdersFile()
-    const dir = path.dirname(primaryFile)
-    if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) {
-      fs.mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true })
-    }
-    fs.writeFileSync(/*turbopackIgnore: true*/ primaryFile, payload, "utf-8")
-    return
-  } catch {
-    // Expected on read-only serverless bundles (e.g., Vercel /var/task); fall back to writable tmp dir
-  }
-
-  try {
-    fs.writeFileSync(/*turbopackIgnore: true*/ getTmpServerOrdersFile(), payload, "utf-8")
-  } catch (err) {
-    console.warn("[orders-db] Server-side orders tmp fallback note:", err)
-  }
+  writeJsonStore(getOrderStorePaths(), orders, { required: false })
 }
 
 export function saveSingleLocalOrder(order: Order): void {

@@ -7,12 +7,32 @@ export interface LocalStorePaths {
   tmp: string
 }
 
+let defaultVitestDir: string | null = null
+
+function getDefaultVitestDir(): string {
+  if (!defaultVitestDir) {
+    const workerKey = process.env.VITEST_WORKER_ID || process.env.VITEST_POOL_ID || String(process.pid)
+    defaultVitestDir = path.join(os.tmpdir(), `gorobo-vitest-${process.pid}-${workerKey}`)
+    process.once("exit", () => {
+      if (!defaultVitestDir) return
+      try {
+        fs.rmSync(defaultVitestDir, { recursive: true, force: true })
+      } catch {
+        // Ignore cleanup errors during process teardown
+      }
+    })
+  }
+  return defaultVitestDir
+}
+
 /**
  * Resolves the authoritative primary path under `data/` and ephemeral fallback path in `os.tmpdir()`.
- * When running under Vitest with `GOROBO_TEST_DATA_DIR`, redirects both paths into an isolated temp directory.
+ * When running under Vitest, redirects both paths into `GOROBO_TEST_DATA_DIR` or an isolated per-worker temp directory.
  */
 export function resolveLocalStorePaths(primaryFileName: string, tmpFileName: string): LocalStorePaths {
-  const testDir = process.env.VITEST ? process.env.GOROBO_TEST_DATA_DIR?.trim() : ""
+  const testDir = process.env.VITEST
+    ? process.env.GOROBO_TEST_DATA_DIR?.trim() || getDefaultVitestDir()
+    : ""
   if (testDir) {
     return {
       primary: path.join(testDir, primaryFileName),
