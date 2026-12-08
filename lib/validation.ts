@@ -329,6 +329,14 @@ export const adminNotificationSettingsSchema = z.object({
   clear_meta_token: z.boolean().optional(),
 })
 
+// Admin Google OAuth 2.0 Settings
+export const adminGoogleAuthSettingsSchema = z.object({
+  action: z.enum(["save", "clear"]),
+  google_client_id: optionalTrimmedString(240),
+  google_client_secret: optionalTrimmedString(240),
+  clear_client_secret: z.boolean().optional(),
+})
+
 // Customer Received Components Photo Upload schemas
 export const receivedPhotoItemSchema = z.object({
   itemId: trimmedString(1, 120),

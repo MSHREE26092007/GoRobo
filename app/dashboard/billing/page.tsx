@@ -23,6 +23,7 @@ import { CallButton } from "@/components/CallButton"
 import { formatINR } from "@/lib/products"
 import { getLocalOrders, type Order } from "@/lib/orders-local"
 import { SavedAddressesManager } from "@/components/SavedAddressesManager"
+import { GoogleLogoIcon } from "@/components/GoogleSignInButton"
 
 export default function BillingPage() {
   const { user, isAuthenticated, isLoading, openAuthModal, signInWithGoogle } = useAuth()
@@ -102,17 +103,18 @@ export default function BillingPage() {
 
         <div className="mt-8 flex flex-col gap-3">
           <button
+            onClick={handleGoogleSignIn}
+            className="flex items-center justify-center gap-3 rounded-xl border border-border bg-white text-neutral-900 px-6 py-3 text-sm font-bold shadow-md hover:bg-neutral-100 transition-all cursor-pointer"
+          >
+            <GoogleLogoIcon className="h-5 w-5" />
+            <span>Continue with Google</span>
+          </button>
+          <button
             onClick={openAuthModal}
-            className="flex items-center justify-center gap-2.5 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 hover:opacity-95 transition-all cursor-pointer"
+            className="flex items-center justify-center gap-2.5 rounded-xl border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground shadow-xs hover:bg-muted transition-all cursor-pointer"
           >
             <Phone className="size-4" />
             <span>Sign in with Mobile (SMS OTP)</span>
-          </button>
-          <button
-            onClick={handleGoogleSignIn}
-            className="flex items-center justify-center gap-3 rounded-xl border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground shadow-xs hover:bg-muted transition-all cursor-pointer"
-          >
-            <span>Sign in with Google</span>
           </button>
           <Link
             href="/"

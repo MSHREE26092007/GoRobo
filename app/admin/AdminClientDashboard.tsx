@@ -1596,7 +1596,7 @@ export function AdminClientDashboard({
               }`}
             >
               <AlertsBellIcon className="size-3.5" />
-              <span>🔔 WhatsApp Alerts</span>
+              <span>🔔 Alerts &amp; Google Auth</span>
               {whatsappConfigured === false && (
                 <span className="rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[10px] text-amber-300">
                   Setup
@@ -1647,7 +1647,7 @@ export function AdminClientDashboard({
             ) : activeSection === "alerts" ? (
               <div className="flex items-center gap-2 text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl">
                 <AlertsBellIcon className="size-3.5 text-emerald-400" />
-                <span>Automated WhatsApp Order Agent &amp; Delivery Audit Logs</span>
+                <span>WhatsApp Order Agent &amp; Direct Google Sign-In Setup</span>
               </div>
             ) : activeSection === "invoices" ? (
               <div className="flex items-center gap-2 text-xs text-violet-300 bg-violet-500/10 border border-violet-500/20 px-3 py-1.5 rounded-xl">

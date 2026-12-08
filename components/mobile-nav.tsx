@@ -287,10 +287,10 @@ export function MobileNavigation() {
                   >
                     <span className="flex items-center gap-3">
                       <User className="size-4.5 text-primary" aria-hidden="true" />
-                      <span>Sign In (OTP)</span>
+                      <span>Sign In (Google / OTP)</span>
                     </span>
                     <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-bold text-primary">
-                      SMS
+                      Google
                     </span>
                   </button>
                 )}

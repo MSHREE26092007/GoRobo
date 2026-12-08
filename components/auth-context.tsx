@@ -176,30 +176,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  // ── Google OAuth Sign-In (never falls back to demo/fake admin accounts) ──
+  // ── Google OAuth Sign-In (prefers Direct Google OAuth 2.0 + Neon, falls back to Supabase if reachable) ──
   const signInWithGoogle = async (): Promise<{ error?: string }> => {
     setIsLoading(true)
     try {
       const origin = typeof window !== "undefined" ? window.location.origin : ""
-      const statusRes = await fetch("/api/auth/supabase-status", {
+      const currentPath =
+        typeof window !== "undefined" && window.location.pathname.startsWith("/dashboard")
+          ? window.location.pathname
+          : "/dashboard/orders"
+
+      const statusRes = await fetch("/api/auth/google/status", {
         signal: AbortSignal.timeout(4000),
         cache: "no-store",
       }).catch(() => null)
 
       if (statusRes?.ok) {
         const status = (await statusRes.json().catch(() => null)) as {
-          configured?: boolean
-          reachable?: boolean
+          directGoogleConfigured?: boolean
+          supabaseReachable?: boolean
         } | null
-        if (status && (!status.configured || !status.reachable)) {
-          return {
-            error:
-              "Google Sign-In is temporarily unavailable while the Supabase project is paused. Please sign in with Mobile (SMS OTP).",
+
+        if (status?.directGoogleConfigured) {
+          if (typeof window !== "undefined") {
+            window.location.href = `/api/auth/google?next=${encodeURIComponent(currentPath)}`
+            return {}
           }
+        }
+
+        if (status?.supabaseReachable) {
+          const { error } = (await supabaseSignInWithGoogle(`${origin}/auth/callback?next=${encodeURIComponent(currentPath)}`)) as {
+            error?: { message?: string } | null
+          }
+          if (error) {
+            return { error: error.message || "Google sign-in failed." }
+          }
+          return {}
+        }
+
+        return {
+          error:
+            "Google Sign-In is waiting for your Google Client ID & Secret in Admin (/admin -> Alerts & Google Auth).",
         }
       }
 
-      const { error } = await supabaseSignInWithGoogle(`${origin}/auth/callback?next=/dashboard`) as {
+      const { error } = (await supabaseSignInWithGoogle(`${origin}/auth/callback?next=${encodeURIComponent(currentPath)}`)) as {
         error?: { message?: string } | null
       }
       if (error) {

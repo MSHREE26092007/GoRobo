@@ -115,10 +115,85 @@ export interface VerifiedUserSessionPayload {
   phone: string
   userId: string
   issuedAt: number
+  email?: string
+  name?: string
+  provider?: "phone_otp" | "google"
 }
 
 /**
- * Parses and cryptographically verifies a phone-verified maker session token.
+ * Creates signed session token for Google OAuth verified customers.
+ */
+export function createOAuthUserSessionToken(input: {
+  userId: string
+  email: string
+  name?: string
+  provider?: "google"
+}): string {
+  if (!USER_SESSION_SECRET) {
+    throw new Error("USER_SESSION_SECRET is not configured")
+  }
+  const timestamp = Date.now().toString()
+  const payloadObj = {
+    uid: input.userId,
+    email: input.email.toLowerCase(),
+    name: (input.name || "").slice(0, 120),
+    provider: input.provider || "google",
+    ts: timestamp,
+  }
+  const payload = `gusr:${JSON.stringify(payloadObj)}`
+  const hmac = crypto.createHmac("sha256", USER_SESSION_SECRET).update(payload).digest("hex")
+  return `${timestamp}.${Buffer.from(payload).toString("base64url")}.${hmac}`
+}
+
+/**
+ * Creates a short-lived HMAC-signed token (e.g. PKCE OAuth state cookie).
+ */
+export function createSignedEphemeralToken(data: Record<string, unknown>): string {
+  if (!USER_SESSION_SECRET) {
+    throw new Error("USER_SESSION_SECRET is not configured")
+  }
+  const timestamp = Date.now().toString()
+  const payload = `eph:${timestamp}:${JSON.stringify(data)}`
+  const hmac = crypto.createHmac("sha256", USER_SESSION_SECRET).update(payload).digest("hex")
+  return `${timestamp}.${Buffer.from(payload).toString("base64url")}.${hmac}`
+}
+
+/**
+ * Verifies a short-lived HMAC-signed token and checks maxAgeMs expiration.
+ */
+export function parseSignedEphemeralToken<T = Record<string, unknown>>(
+  token?: string | null,
+  maxAgeMs = 10 * 60 * 1000
+): T | null {
+  if (!token || typeof token !== "string" || !USER_SESSION_SECRET) return null
+  const parts = token.split(".")
+  if (parts.length !== 3) return null
+  const [timestamp, b64Payload, signature] = parts
+  const issuedAt = parseInt(timestamp, 10)
+  const age = Date.now() - issuedAt
+  if (isNaN(age) || age < 0 || age > maxAgeMs) return null
+
+  let payload = ""
+  try {
+    payload = Buffer.from(b64Payload, "base64url").toString("utf-8")
+  } catch {
+    return null
+  }
+
+  const expectedHmac = crypto.createHmac("sha256", USER_SESSION_SECRET).update(payload).digest("hex")
+  if (!safeTimingCompare(signature, expectedHmac)) return null
+
+  const prefix = `eph:${timestamp}:`
+  if (!payload.startsWith(prefix)) return null
+  try {
+    return JSON.parse(payload.slice(prefix.length)) as T
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Parses and cryptographically verifies a phone-verified or OAuth maker session token.
  */
 export function parseVerifiedUserSessionToken(token?: string | null): VerifiedUserSessionPayload | null {
   if (!token || typeof token !== "string" || !USER_SESSION_SECRET) return null
@@ -140,13 +215,36 @@ export function parseVerifiedUserSessionToken(token?: string | null): VerifiedUs
   const expectedHmac = crypto.createHmac("sha256", USER_SESSION_SECRET).update(payload).digest("hex")
   if (!safeTimingCompare(signature, expectedHmac)) return null
 
+  if (payload.startsWith("gusr:")) {
+    try {
+      const parsed = JSON.parse(payload.slice(5)) as {
+        uid?: string
+        email?: string
+        name?: string
+        provider?: "google"
+        ts?: string
+      }
+      if (!parsed.uid || !parsed.email || parsed.ts !== timestamp) return null
+      return {
+        phone: "",
+        userId: parsed.uid,
+        email: parsed.email,
+        name: parsed.name || undefined,
+        provider: parsed.provider || "google",
+        issuedAt,
+      }
+    } catch {
+      return null
+    }
+  }
+
   if (!payload.startsWith("usr:")) return null
   const segments = payload.split(":")
   const phone = segments[1] || ""
   const userId = segments[2] || ""
   if (!phone) return null
 
-  return { phone, userId, issuedAt }
+  return { phone, userId, issuedAt, provider: "phone_otp" }
 }
 
 /**

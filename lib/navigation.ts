@@ -5,6 +5,7 @@ import {
   Bot,
   BrainCircuit,
   Cable,
+  Camera,
   CircuitBoard,
   Cog,
   Cpu,
@@ -74,6 +75,23 @@ export const SHOP_NAV_ITEMS: ShopNavItem[] = [
     badge: "⚡ Minutes",
     badgeClassName:
       "rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-600 dark:text-amber-400",
+  },
+  {
+    href: "/dashboard/orders",
+    label: "Order History",
+    icon: Package,
+    badge: "Invoices",
+    badgeClassName:
+      "rounded-full bg-blue-500/20 px-1.5 py-0.5 text-[9px] font-bold text-blue-600 dark:text-blue-400",
+  },
+  {
+    href: "/received-photos",
+    label: "Received Photos",
+    icon: Camera,
+    iconClassName: "text-cyan-400",
+    badge: "Kit Proof",
+    badgeClassName:
+      "rounded-full bg-cyan-500/20 px-1.5 py-0.5 text-[9px] font-bold text-cyan-600 dark:text-cyan-400",
   },
   {
     href: "/estimate",

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server"
 import { getAuthenticatedSession } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
+import { getUserProfileFromNeon } from "@/lib/google-auth"
 import { createSupabaseServerClient, getSupabaseAdmin, isSupabaseCloudConfigured, isSupabaseReachable } from "@/lib/supabase-server"
 
 export async function OPTIONS(req: NextRequest) {
@@ -32,25 +33,40 @@ export async function GET(req: NextRequest) {
   let savedAddresses: unknown[] = []
   let avatarUrl: string | undefined
 
-  if (isSupabaseCloudConfigured() && session.userId !== "admin") {
-    try {
-      const health = await isSupabaseReachable()
-      if (health.reachable) {
-        const admin = getSupabaseAdmin()
-        const { data: profile } = await admin
-          .from("users")
-          .select("saved_addresses, avatar_url")
-          .eq("id", session.userId)
-          .maybeSingle()
-        if (profile && Array.isArray(profile.saved_addresses)) {
-          savedAddresses = profile.saved_addresses
-        }
-        if (profile && typeof profile.avatar_url === "string") {
-          avatarUrl = profile.avatar_url
-        }
+  if (session.userId !== "admin") {
+    const neonProfile = await getUserProfileFromNeon({
+      userId: session.userId,
+      email: session.email,
+      phone: session.phone,
+    }).catch(() => null)
+
+    if (neonProfile) {
+      if (Array.isArray(neonProfile.saved_addresses)) {
+        savedAddresses = neonProfile.saved_addresses
       }
-    } catch {
-      // ignore optional profile enrichment failures
+      if (typeof neonProfile.avatar_url === "string" && neonProfile.avatar_url) {
+        avatarUrl = neonProfile.avatar_url
+      }
+    } else if (isSupabaseCloudConfigured()) {
+      try {
+        const health = await isSupabaseReachable()
+        if (health.reachable) {
+          const admin = getSupabaseAdmin()
+          const { data: profile } = await admin
+            .from("users")
+            .select("saved_addresses, avatar_url")
+            .eq("id", session.userId)
+            .maybeSingle()
+          if (profile && Array.isArray(profile.saved_addresses)) {
+            savedAddresses = profile.saved_addresses
+          }
+          if (profile && typeof profile.avatar_url === "string") {
+            avatarUrl = profile.avatar_url
+          }
+        }
+      } catch {
+        // ignore optional profile enrichment failures
+      }
     }
   }
 
@@ -95,6 +111,13 @@ export async function DELETE(req: NextRequest) {
   const isProd = process.env.NODE_ENV === "production"
 
   res.cookies.set("gorobo_user_session", "", {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  })
+  res.cookies.set("gorobo_google_oauth_state", "", {
     httpOnly: true,
     secure: isProd,
     sameSite: "lax",

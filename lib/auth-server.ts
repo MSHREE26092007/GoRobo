@@ -7,6 +7,7 @@ import {
   isSupabaseReachable,
 } from "@/lib/supabase-server"
 import { parseVerifiedUserSessionToken, verifyAdminRequest } from "@/lib/security"
+import { getUserProfileFromNeon } from "@/lib/google-auth"
 
 export type AuthenticatedRole = "admin" | "delivery_agent" | "customer"
 
@@ -17,7 +18,7 @@ export interface AuthenticatedSession {
   phone: string | null
   name: string | null
   role: AuthenticatedRole | null
-  provider: "supabase" | "phone_otp" | "admin_key" | null
+  provider: "google" | "supabase" | "phone_otp" | "admin_key" | null
 }
 
 function normalizeRole(raw?: unknown): AuthenticatedRole {
@@ -128,7 +129,7 @@ export async function getAuthenticatedSession(
     // No valid Supabase SSR cookie session
   }
 
-  // 3. Phone OTP HMAC-signed httpOnly session cookie
+  // 3. Signed httpOnly session cookie (Google OAuth or Phone OTP)
   try {
     let token: string | undefined
     if (req && req instanceof NextRequest) {
@@ -141,22 +142,44 @@ export async function getAuthenticatedSession(
     const verified = parseVerifiedUserSessionToken(token)
     if (verified) {
       let role: AuthenticatedRole = "customer"
-      let name: string | null = "Go-RoBo Maker"
-      let email: string | null = null
+      let name: string | null = verified.name || "Go-RoBo Maker"
+      let email: string | null = verified.email || null
+      let phone: string | null = verified.phone || null
+      let userId: string =
+        verified.userId ||
+        (verified.phone ? `phone:${verified.phone.replace(/\D/g, "").slice(-10)}` : "")
 
-      if (isSupabaseCloudConfigured() && (await isSupabaseReachable()).reachable) {
+      // Prefer Neon Postgres user record (always live even when Supabase is paused)
+      const neonProfile = await getUserProfileFromNeon({
+        userId: verified.userId || null,
+        email: verified.email || null,
+        phone: verified.phone || null,
+      }).catch(() => null)
+
+      if (neonProfile) {
+        userId = neonProfile.id || userId
+        role = normalizeRole(neonProfile.role)
+        if (neonProfile.name) name = neonProfile.name
+        if (neonProfile.email) email = neonProfile.email
+        if (neonProfile.phone) phone = neonProfile.phone
+      } else if (isSupabaseCloudConfigured() && (await isSupabaseReachable()).reachable) {
         try {
           const admin = getSupabaseAdmin()
           const clean10 = verified.phone.replace(/\D/g, "").slice(-10)
           const query = verified.userId
             ? admin.from("users").select("id, role, name, email, phone").eq("id", verified.userId).maybeSingle()
-            : admin.from("users").select("id, role, name, email, phone").ilike("phone", `%${clean10}`).maybeSingle()
+            : clean10
+            ? admin.from("users").select("id, role, name, email, phone").ilike("phone", `%${clean10}`).maybeSingle()
+            : null
 
-          const { data: profile } = await query
-          if (profile) {
-            role = normalizeRole(profile.role)
-            if (profile.name) name = profile.name
-            if (profile.email) email = profile.email
+          if (query) {
+            const { data: profile } = await query
+            if (profile) {
+              role = normalizeRole(profile.role)
+              if (profile.name) name = profile.name
+              if (profile.email) email = profile.email
+              if (profile.phone) phone = profile.phone
+            }
           }
         } catch {
           // ignore DB lookup failure
@@ -165,12 +188,12 @@ export async function getAuthenticatedSession(
 
       return {
         authenticated: true,
-        userId: verified.userId || `phone:${verified.phone.replace(/\D/g, "").slice(-10)}`,
+        userId,
         email,
-        phone: verified.phone,
+        phone,
         name,
         role,
-        provider: "phone_otp",
+        provider: verified.provider === "google" ? "google" : "phone_otp",
       }
     }
   } catch {

@@ -21,6 +21,7 @@ import type {
   NotificationDeliveryResult,
   NotificationLogEntry,
 } from "@/lib/notifications"
+import { AdminGoogleAuthCard } from "./AdminGoogleAuthCard"
 
 function formatLogTime(iso: string): string {
   if (!iso) return "—"
@@ -520,6 +521,9 @@ export function AdminAlertsTab() {
           </div>
         </div>
       </div>
+
+      {/* Customer Google Sign-In OAuth 2.0 Configuration */}
+      <AdminGoogleAuthCard />
     </div>
   )
 }

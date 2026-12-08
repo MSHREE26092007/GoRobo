@@ -212,6 +212,17 @@ export function SiteSidebar({
             onClick={() => router.push("/track")}
           />
           <SidebarItem
+            icon={<Package className="size-5 text-blue-400" aria-hidden="true" />}
+            label="Order History"
+            isActive={pathname === "/dashboard/orders" || pathname === "/orders"}
+            rightElement={
+              <span className="rounded-full bg-blue-500/20 px-1.5 py-0.5 text-[9px] font-bold text-blue-600 dark:text-blue-400">
+                Invoices
+              </span>
+            }
+            onClick={() => router.push("/dashboard/orders")}
+          />
+          <SidebarItem
             icon={<Camera className="size-5 text-cyan-400" aria-hidden="true" />}
             label="Received Photos"
             isActive={pathname === "/received-photos"}
@@ -256,11 +267,11 @@ export function SiteSidebar({
           ) : (
             <SidebarItem
               icon={<User className="size-5 text-primary" aria-hidden="true" />}
-              label="Sign In (OTP)"
+              label="Sign In (Google / OTP)"
               onClick={openAuthModal}
               rightElement={
                 <span className="rounded-full bg-primary/20 px-1.5 py-0.5 text-[10px] font-bold text-primary">
-                  SMS
+                  Google
                 </span>
               }
             />

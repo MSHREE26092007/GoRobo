@@ -21,11 +21,28 @@ import { OrderCard } from "@/components/OrderCard"
 import { getLocalOrders, Order } from "@/lib/orders-local"
 import { InvoiceData } from "@/components/InvoiceTemplate"
 import { CallButton } from "@/components/CallButton"
+import { GoogleLogoIcon } from "@/components/GoogleSignInButton"
 
 export default function OrdersHistoryPage() {
   const { user, isAuthenticated, isLoading, openAuthModal, signInWithGoogle } = useAuth()
   const [orders, setOrders] = useState<InvoiceData[]>([])
   const [authError, setAuthError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const param = new URLSearchParams(window.location.search).get("auth_error")
+    if (!param) return
+    const map: Record<string, string> = {
+      google_not_configured:
+        "Google Sign-In is waiting for your Google Client ID & Secret in Admin (/admin -> Alerts & Google Auth).",
+      oauth_denied: "Google sign-in was cancelled.",
+      google_exchange_failed: "Google verification failed. Please check your Authorized Redirect URI and try again.",
+      invalid_oauth_state: "Sign-in session expired. Please try Continue with Google again.",
+      state_mismatch: "Sign-in security state mismatch. Please try again.",
+      missing_code: "Google did not return an authorization code. Please try again.",
+    }
+    const msg = map[param] || "Google sign-in could not be completed. Please try again."
+    Promise.resolve().then(() => setAuthError(msg))
+  }, [])
 
   const handleGoogleSignIn = async () => {
     setAuthError(null)
@@ -148,17 +165,18 @@ export default function OrdersHistoryPage() {
 
         <div className="mt-8 flex flex-col gap-3">
           <button
+            onClick={handleGoogleSignIn}
+            className="flex items-center justify-center gap-3 rounded-xl border border-border bg-white text-neutral-900 px-6 py-3 text-sm font-bold shadow-md hover:bg-neutral-100 transition-all cursor-pointer"
+          >
+            <GoogleLogoIcon className="h-5 w-5" />
+            <span>Continue with Google</span>
+          </button>
+          <button
             onClick={openAuthModal}
-            className="flex items-center justify-center gap-2.5 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-500/20 hover:bg-blue-500 transition-all cursor-pointer"
+            className="flex items-center justify-center gap-2.5 rounded-xl border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground shadow-sm hover:bg-muted transition-all cursor-pointer"
           >
             <Phone className="h-4 w-4" />
             <span>Sign in with Mobile (SMS OTP)</span>
-          </button>
-          <button
-            onClick={handleGoogleSignIn}
-            className="flex items-center justify-center gap-3 rounded-xl border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground shadow-sm hover:bg-muted transition-all cursor-pointer"
-          >
-            <span>Sign in with Google</span>
           </button>
           <Link
             href="/"

@@ -11,6 +11,7 @@ import { guardApiRequest, checkDistributedRateLimit } from "@/lib/api-guard"
 import { getClientIp } from "@/lib/rate-limit"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import { formatZodError, phoneOtpActionSchema } from "@/lib/validation"
+import { getUserProfileFromNeon, saveUserAddressesInNeon, updateUserNameInNeon } from "@/lib/google-auth"
 import { isZohoCrmConfigured, upsertContactToZohoCrm } from "@/lib/zoho-crm"
 
 /**
@@ -358,6 +359,11 @@ export async function POST(req: NextRequest) {
     if (body.action === "save-address") {
       const addressData = body.address
       const localUsers = readLocalUsers()
+      const neonUser = await getUserProfileFromNeon({
+        userId: session.userId,
+        email: session.email,
+        phone: session.phone,
+      }).catch(() => null)
       const user = (localUsers[storageKey] as {
         uid: string
         phone: string
@@ -369,13 +375,15 @@ export async function POST(req: NextRequest) {
         addresses: Address[]
       }) || {
         uid: session.userId,
-        phone: targetPhone || session.phone || "",
-        name: session.name || addressData.recipientName || addressData.fullName || "Maker",
-        email: session.email || "",
-        avatar_url: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(session.userId)}`,
+        phone: targetPhone || session.phone || neonUser?.phone || "",
+        name: session.name || neonUser?.name || addressData.recipientName || addressData.fullName || "Maker",
+        email: session.email || neonUser?.email || "",
+        avatar_url:
+          neonUser?.avatar_url ||
+          `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(session.userId)}`,
         created_at: new Date().toISOString(),
         role: "customer",
-        addresses: [],
+        addresses: Array.isArray(neonUser?.saved_addresses) ? (neonUser.saved_addresses as Address[]) : [],
       }
 
       const addresses: Address[] = Array.isArray(user.addresses) ? user.addresses : []
@@ -412,6 +420,14 @@ export async function POST(req: NextRequest) {
       localUsers[storageKey] = user
       writeLocalUsers(localUsers)
 
+      await saveUserAddressesInNeon({
+        userId: session.userId,
+        email: session.email,
+        phone: session.phone,
+        name: user.name,
+        addresses,
+      }).catch(() => {})
+
       if (isSupabaseCloudConfigured() && session.provider === "supabase") {
         try {
           const admin = getSupabaseAdmin()
@@ -429,7 +445,14 @@ export async function POST(req: NextRequest) {
 
     if (body.action === "delete-address") {
       const localUsers = readLocalUsers()
-      const user = localUsers[storageKey] as { addresses?: Address[] } | undefined
+      const neonUser = await getUserProfileFromNeon({
+        userId: session.userId,
+        email: session.email,
+        phone: session.phone,
+      }).catch(() => null)
+      const user =
+        (localUsers[storageKey] as { addresses?: Address[] } | undefined) ||
+        (neonUser ? { addresses: neonUser.saved_addresses as Address[] } : undefined)
       if (!user) {
         return jsonWithCors(req, { success: false, error: "User not found." }, { status: 404 })
       }
@@ -437,6 +460,14 @@ export async function POST(req: NextRequest) {
       user.addresses = (user.addresses || []).filter((a) => a.id !== body.addressId)
       localUsers[storageKey] = user
       writeLocalUsers(localUsers)
+
+      await saveUserAddressesInNeon({
+        userId: session.userId,
+        email: session.email,
+        phone: session.phone,
+        name: session.name,
+        addresses: user.addresses,
+      }).catch(() => {})
 
       if (isSupabaseCloudConfigured() && session.provider === "supabase") {
         try {
@@ -454,7 +485,14 @@ export async function POST(req: NextRequest) {
 
     if (body.action === "set-default-address") {
       const localUsers = readLocalUsers()
-      const user = localUsers[storageKey] as { addresses?: Address[] } | undefined
+      const neonUser = await getUserProfileFromNeon({
+        userId: session.userId,
+        email: session.email,
+        phone: session.phone,
+      }).catch(() => null)
+      const user =
+        (localUsers[storageKey] as { addresses?: Address[] } | undefined) ||
+        (neonUser ? { addresses: neonUser.saved_addresses as Address[] } : undefined)
       if (!user) {
         return jsonWithCors(req, { success: false, error: "User not found." }, { status: 404 })
       }
@@ -466,6 +504,14 @@ export async function POST(req: NextRequest) {
 
       localUsers[storageKey] = user
       writeLocalUsers(localUsers)
+
+      await saveUserAddressesInNeon({
+        userId: session.userId,
+        email: session.email,
+        phone: session.phone,
+        name: session.name,
+        addresses: user.addresses,
+      }).catch(() => {})
 
       if (isSupabaseCloudConfigured() && session.provider === "supabase") {
         try {
@@ -485,16 +531,22 @@ export async function POST(req: NextRequest) {
       const localUsers = readLocalUsers()
       const existingUser = (localUsers[storageKey] as Record<string, unknown>) || { uid: session.userId }
       if (body.name) existingUser.name = body.name
-      if (body.email) existingUser.email = body.email
+      if (body.email && session.provider === "phone_otp") existingUser.email = body.email
       localUsers[storageKey] = existingUser
       writeLocalUsers(localUsers)
+
+      if (body.name) {
+        await updateUserNameInNeon({
+          userId: session.userId,
+          name: body.name,
+        }).catch(() => {})
+      }
 
       if (isSupabaseCloudConfigured() && session.provider === "supabase") {
         try {
           const admin = getSupabaseAdmin()
           const updateFields: Record<string, unknown> = { updated_at: new Date().toISOString() }
           if (body.name) updateFields.name = body.name
-          if (targetPhone.length === 10) updateFields.phone = targetPhone
           await admin.from("users").update(updateFields).eq("id", session.userId)
         } catch {}
       }
