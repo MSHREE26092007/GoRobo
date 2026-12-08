@@ -102,9 +102,9 @@ function tryParseUrl(rawInput: string): URL | null {
 
 /**
  * Resolves a user-supplied tracking URL strictly onto a static allowlisted courier origin.
- * Returns null if the host is not an allowlisted courier domain.
+ * Strips leading extra slashes so protocol-relative `//host` path tricks cannot alter the origin.
  */
-function buildAllowlistedCourierUrl(rawUrl: string): string | null {
+export function buildAllowlistedCourierUrl(rawUrl: string): string | null {
   const clean = rawUrl.trim()
   if (!isSafeOutboundUrl(clean, { allowOnlyCouriers: true })) {
     return null
@@ -126,7 +126,13 @@ function buildAllowlistedCourierUrl(rawUrl: string): string | null {
   if (!safeOrigin) {
     return null
   }
-  return new URL(`${parsed.pathname}${parsed.search}`, safeOrigin).toString()
+  const out = new URL(safeOrigin)
+  out.pathname = `/${parsed.pathname.replace(/^\/+/, "")}`
+  out.search = parsed.search
+  if (out.origin !== safeOrigin) {
+    return null
+  }
+  return `${safeOrigin}${out.pathname}${out.search}`
 }
 
 function isFastTrackDemoUrl(rawUrl: string): boolean {
@@ -162,17 +168,22 @@ async function safeCourierFetch(
       })
 
       if (response.status >= 300 && response.status < 400) {
-        const location = response.headers.get("location")
-        if (!location) {
+        const location = response.headers.get("location")?.trim()
+        if (!location || location.startsWith("//")) {
           return { finalUrl: currentUrl, response }
         }
-        let resolvedNext: URL
-        try {
-          resolvedNext = new URL(location, currentUrl)
-        } catch {
-          return null
+        let nextCandidate: string
+        if (location.startsWith("https://") || location.startsWith("http://")) {
+          nextCandidate = location
+        } else {
+          const base = new URL(currentUrl)
+          const next = new URL(base.origin)
+          const [rawPath, rawSearch] = location.split("?")
+          next.pathname = `/${(rawPath || "").replace(/^\/+/, "")}`
+          next.search = rawSearch ? `?${rawSearch}` : ""
+          nextCandidate = next.toString()
         }
-        const safeNext = buildAllowlistedCourierUrl(resolvedNext.toString())
+        const safeNext = buildAllowlistedCourierUrl(nextCandidate)
         if (!safeNext) {
           return null
         }

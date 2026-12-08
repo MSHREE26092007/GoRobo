@@ -12,7 +12,7 @@ import {
 import { checkRateLimit } from "./rate-limit"
 import { sanitizePromptInput } from "./validation"
 import { buildOrderInvoicePdfUrl, sanitizeInvoicePdfFilename } from "./orders-local"
-import { detectCarrier, scrapeHyperlocalTracking } from "./hyperlocal-tracking"
+import { buildAllowlistedCourierUrl, detectCarrier, scrapeHyperlocalTracking } from "./hyperlocal-tracking"
 
 describe("Go RoBo Security Primitives", () => {
   describe("safeTimingCompare", () => {
@@ -132,6 +132,10 @@ describe("Go RoBo Security Primitives", () => {
     it("blocks spoofed lookalike domains and SSRF courier tracking targets", async () => {
       expect(isSafeOutboundUrl("https://evilporter.in/track", { allowOnlyCouriers: true })).toBe(false)
       expect(detectCarrier("https://evil.example.com/dunzo.com")).toBe("generic")
+
+      // Protocol-relative // host-override attack must never alter allowlisted courier origin
+      const fixedUrl = buildAllowlistedCourierUrl("https://porter.in//169.254.169.254/latest/meta-data")
+      expect(fixedUrl).toBe("https://porter.in/169.254.169.254/latest/meta-data")
 
       const blocked = await scrapeHyperlocalTracking("https://attacker.com/prtr.in/12345")
       expect(blocked.success).toBe(false)
