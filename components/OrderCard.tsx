@@ -17,6 +17,7 @@ import {
   Phone,
 } from "lucide-react"
 import { formatINR } from "@/lib/products"
+import { buildOrderInvoicePdfUrl, sanitizeInvoicePdfFilename } from "@/lib/orders-local"
 import { InvoiceTemplate, InvoiceData } from "@/components/InvoiceTemplate"
 
 interface OrderCardProps {
@@ -72,18 +73,29 @@ export function OrderCard({ order, onTrack }: OrderCardProps) {
   const badge = getStatusBadge(order.status)
   const BadgeIcon = badge.icon
 
+  const invoicePdfUrl = buildOrderInvoicePdfUrl({
+    id: order.id,
+    customerName: order.customer_name,
+    deliveryMode: order.delivery_mode,
+    amount: subtotal,
+    status: order.status,
+  })
+  const invoicePdfFilename = sanitizeInvoicePdfFilename(order.id)
+
   const handleDownloadInvoice = async () => {
     setIsDownloading(true)
     try {
-      const url = `/api/pdf?orderId=${encodeURIComponent(order.id)}&customer=${encodeURIComponent(
-        order.customer_name
-      )}&delivery=${order.delivery_mode}&amount=${subtotal}&status=${encodeURIComponent(order.status)}`
+      const res = await fetch(invoicePdfUrl, { credentials: "same-origin" })
+      if (!res.ok) throw new Error("Failed to download PDF")
+      const blob = await res.blob()
+      const objectUrl = URL.createObjectURL(blob)
       const a = document.createElement("a")
-      a.href = url
-      a.download = `GoRoBo-Invoice-${order.id}.pdf`
+      a.href = objectUrl
+      a.download = invoicePdfFilename
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)
+      URL.revokeObjectURL(objectUrl)
     } catch (err) {
       console.error("Failed to trigger PDF download:", err)
     } finally {

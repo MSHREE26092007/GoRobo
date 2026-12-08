@@ -230,9 +230,9 @@ export async function initiateMaskedCall(
       }
     } catch (err: any) {
       const rawErr = err.message || "Telephony gateway error"
-      // Sanitize: never expose admin phone in error messages
-      const safeErr = rawErr
-        .replace(new RegExp(adminPhone.replace(/\+/g, "\\+"), "g"), "[ADMIN]")
+      // Sanitize: never expose admin phone in error messages (no dynamic RegExp escaping pitfalls)
+      const sanitizedAdmin = adminPhone ? rawErr.replaceAll(adminPhone, "[ADMIN]") : rawErr
+      const safeErr = sanitizedAdmin
         .replace(/\+91\d{10}/g, "[ADMIN]")
         .replace(/\+1\d{10}/g, "[VIRTUAL]")
 

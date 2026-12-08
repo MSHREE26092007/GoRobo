@@ -281,17 +281,17 @@ const PRIVATE_IP_PATTERNS = [
 ]
 
 const ALLOWED_COURIER_HOSTS = [
-  /porter\.in$/i,
-  /prtr\.in$/i,
-  /rapido\.bike$/i,
-  /rapido\.link$/i,
-  /rpd\.link$/i,
-  /dunzo\.com$/i,
-  /dnzo\.in$/i,
-  /bluedart\.com$/i,
-  /dtdc\.in$/i,
-  /delhivery\.com$/i,
-  /indiapost\.gov\.in$/i,
+  /(?:^|\.)porter\.in$/i,
+  /(?:^|\.)prtr\.in$/i,
+  /(?:^|\.)rapido\.bike$/i,
+  /(?:^|\.)rapido\.link$/i,
+  /(?:^|\.)rpd\.link$/i,
+  /(?:^|\.)dunzo\.com$/i,
+  /(?:^|\.)dnzo\.in$/i,
+  /(?:^|\.)bluedart\.com$/i,
+  /(?:^|\.)dtdc\.in$/i,
+  /(?:^|\.)delhivery\.com$/i,
+  /(?:^|\.)indiapost\.gov\.in$/i,
 ]
 
 export function isSafeOutboundUrl(rawUrl: string, options?: { allowOnlyCouriers?: boolean }): boolean {

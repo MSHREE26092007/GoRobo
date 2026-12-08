@@ -137,8 +137,14 @@ async function runSecuritySuite() {
     redirect: "manual",
   })
   const location = openRedirectRes.headers.get("location") || ""
+  let parsedLocationHost = ""
+  try {
+    parsedLocationHost = new URL(location, BASE_URL).hostname.toLowerCase()
+  } catch {
+    parsedLocationHost = ""
+  }
   assert(
-    !location.includes("attacker-phishing.com"),
+    parsedLocationHost !== "attacker-phishing.com" && !parsedLocationHost.endsWith(".attacker-phishing.com"),
     `Malicious external redirect 'https://attacker-phishing.com' blocked (redirected to: ${location || "none"})`
   )
   assert(

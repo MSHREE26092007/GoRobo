@@ -14,14 +14,22 @@ async function checkCatalogImages() {
   for (const item of items) {
     if (!item.image) {
       emptyCount++;
-    } else if (item.image.includes("s3.ap-south-1.amazonaws.com")) {
-      s3Count++;
-    } else if (item.image.includes("placeholder")) {
-      placeholderCount++;
     } else if (item.image.startsWith("/")) {
       localCount++;
     } else {
-      otherCount++;
+      let host = "";
+      try {
+        host = new URL(item.image).hostname.toLowerCase();
+      } catch {
+        host = "";
+      }
+      if (host === "s3.ap-south-1.amazonaws.com" || host.endsWith(".s3.ap-south-1.amazonaws.com")) {
+        s3Count++;
+      } else if (item.image.includes("placeholder")) {
+        placeholderCount++;
+      } else {
+        otherCount++;
+      }
     }
   }
 

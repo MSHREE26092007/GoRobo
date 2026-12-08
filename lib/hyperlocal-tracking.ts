@@ -58,18 +58,167 @@ export interface HyperlocalTrackingResult {
   error?: string
 }
 
+// ── Allowlisted Courier Origins (prevents SSRF & open redirect hops) ────────
+
+const ALLOWED_COURIER_ORIGIN_MAP = new Map<string, string>([
+  ["porter.in", "https://porter.in"],
+  ["www.porter.in", "https://www.porter.in"],
+  ["web.porter.in", "https://web.porter.in"],
+  ["track.porter.in", "https://track.porter.in"],
+  ["app.porter.in", "https://app.porter.in"],
+  ["prtr.in", "https://prtr.in"],
+  ["rapido.bike", "https://rapido.bike"],
+  ["www.rapido.bike", "https://www.rapido.bike"],
+  ["track.rapido.bike", "https://track.rapido.bike"],
+  ["rapido.link", "https://rapido.link"],
+  ["rpd.link", "https://rpd.link"],
+  ["dunzo.com", "https://dunzo.com"],
+  ["www.dunzo.com", "https://www.dunzo.com"],
+  ["dnzo.in", "https://dnzo.in"],
+  ["bluedart.com", "https://www.bluedart.com"],
+  ["www.bluedart.com", "https://www.bluedart.com"],
+  ["dtdc.in", "https://www.dtdc.in"],
+  ["www.dtdc.in", "https://www.dtdc.in"],
+  ["delhivery.com", "https://www.delhivery.com"],
+  ["www.delhivery.com", "https://www.delhivery.com"],
+  ["track.delhivery.com", "https://track.delhivery.com"],
+  ["indiapost.gov.in", "https://www.indiapost.gov.in"],
+  ["www.indiapost.gov.in", "https://www.indiapost.gov.in"],
+])
+
+function matchesDomain(hostname: string, domain: string): boolean {
+  const cleanHost = hostname.toLowerCase()
+  const cleanDomain = domain.toLowerCase()
+  return cleanHost === cleanDomain || cleanHost.endsWith(`.${cleanDomain}`)
+}
+
+function tryParseUrl(rawInput: string): URL | null {
+  try {
+    return new URL(rawInput.trim())
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Resolves a user-supplied tracking URL strictly onto a static allowlisted courier origin.
+ * Returns null if the host is not an allowlisted courier domain.
+ */
+function buildAllowlistedCourierUrl(rawUrl: string): string | null {
+  const clean = rawUrl.trim()
+  if (!isSafeOutboundUrl(clean, { allowOnlyCouriers: true })) {
+    return null
+  }
+  const parsed = tryParseUrl(clean)
+  if (!parsed || (parsed.protocol !== "https:" && parsed.protocol !== "http:")) {
+    return null
+  }
+  const host = parsed.hostname.toLowerCase()
+  let safeOrigin = ALLOWED_COURIER_ORIGIN_MAP.get(host)
+  if (!safeOrigin) {
+    for (const [key, origin] of ALLOWED_COURIER_ORIGIN_MAP.entries()) {
+      if (matchesDomain(host, key)) {
+        safeOrigin = origin
+        break
+      }
+    }
+  }
+  if (!safeOrigin) {
+    return null
+  }
+  return new URL(`${parsed.pathname}${parsed.search}`, safeOrigin).toString()
+}
+
+function isFastTrackDemoUrl(rawUrl: string): boolean {
+  const parsed = tryParseUrl(rawUrl)
+  if (!parsed) return false
+  const pathLower = parsed.pathname.toLowerCase()
+  return (
+    matchesDomain(parsed.hostname, "example.com") ||
+    pathLower.includes("demo-") ||
+    pathLower.includes("test-")
+  )
+}
+
+async function safeCourierFetch(
+  rawUrl: string,
+  method: "HEAD" | "GET",
+  headers: Record<string, string>,
+  timeoutMs: number,
+  maxRedirects = 3
+): Promise<{ finalUrl: string; response: Response } | null> {
+  let currentUrl = buildAllowlistedCourierUrl(rawUrl)
+  if (!currentUrl) return null
+
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), timeoutMs)
+    try {
+      const response = await fetch(currentUrl, {
+        method: hop === 0 ? method : "GET",
+        redirect: "manual",
+        signal: controller.signal,
+        headers,
+      })
+
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers.get("location")
+        if (!location) {
+          return { finalUrl: currentUrl, response }
+        }
+        let resolvedNext: URL
+        try {
+          resolvedNext = new URL(location, currentUrl)
+        } catch {
+          return null
+        }
+        const safeNext = buildAllowlistedCourierUrl(resolvedNext.toString())
+        if (!safeNext) {
+          return null
+        }
+        currentUrl = safeNext
+        continue
+      }
+
+      return { finalUrl: currentUrl, response }
+    } finally {
+      clearTimeout(timeout)
+    }
+  }
+
+  return null
+}
+
 // ── Detection Helpers ────────────────────────────────────────────────────────
 
 export function detectCarrier(input: string): HyperlocalCarrier {
   if (!input) return "generic"
-  const lower = input.toLowerCase()
+  const parsed = tryParseUrl(input)
+  if (parsed) {
+    const host = parsed.hostname.toLowerCase()
+    if (matchesDomain(host, "prtr.in") || matchesDomain(host, "porter.in")) return "porter"
+    if (
+      matchesDomain(host, "rapido.bike") ||
+      matchesDomain(host, "rapido.link") ||
+      matchesDomain(host, "rpd.link")
+    ) {
+      return "rapido"
+    }
+    if (matchesDomain(host, "dunzo.com") || matchesDomain(host, "dnzo.in")) return "dunzo"
+    if (matchesDomain(host, "bluedart.com")) return "bluedart"
+    if (matchesDomain(host, "dtdc.in")) return "dtdc"
+    if (matchesDomain(host, "delhivery.com")) return "delhivery"
+    if (matchesDomain(host, "indiapost.gov.in")) return "indiapost"
+    return "generic"
+  }
 
-  if (lower.includes("prtr.in") || lower.includes("porter.in")) return "porter"
-  if (lower.includes("rapido.bike") || lower.includes("rapido.link") || lower.includes("rpd.link")) return "rapido"
-  if (lower.includes("dunzo.com") || lower.includes("dnzo.in")) return "dunzo"
-  if (lower.includes("bluedart")) return "bluedart"
-  if (lower.includes("dtdc")) return "dtdc"
-  if (lower.includes("delhivery")) return "delhivery"
+  const lower = input.toLowerCase()
+  if (/\bporter\b/.test(lower)) return "porter"
+  if (/\brapido\b/.test(lower)) return "rapido"
+  if (/\bdunzo\b/.test(lower)) return "dunzo"
+  if (/\bbluedart\b/.test(lower)) return "bluedart"
+  if (/\bdtdc\b/.test(lower)) return "dtdc"
+  if (/\bdelhivery\b/.test(lower)) return "delhivery"
   if (lower.includes("indiapost") || lower.includes("speed post")) return "indiapost"
 
   return "generic"
@@ -129,57 +278,33 @@ export function getCarrierBrandInfo(carrier: HyperlocalCarrier): {
 // ── URL Unshortener ─────────────────────────────────────────────────────────
 
 export async function unshortenUrl(rawUrl: string): Promise<string> {
-  const clean = rawUrl.trim()
-  if (!clean.startsWith("http://") && !clean.startsWith("https://")) {
-    return clean
-  }
-
-  // SSRF Protection: Block loopback, local network, and cloud metadata targets
-  if (!isSafeOutboundUrl(clean)) {
-    return clean
+  const safeStart = buildAllowlistedCourierUrl(rawUrl)
+  if (!safeStart) {
+    return rawUrl.trim()
   }
 
   // Fast-track demo or test links to avoid long network timeouts
-  if (clean.includes("demo-") || clean.includes("test-") || clean.includes("example.com")) {
-    return clean
+  if (isFastTrackDemoUrl(safeStart)) {
+    return safeStart
   }
 
-  try {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 2500)
+  const headers = {
+    "User-Agent":
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+  }
 
-    const res = await fetch(clean, {
-      method: "HEAD",
-      redirect: "follow",
-      signal: controller.signal,
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-      },
-    })
-    clearTimeout(timeout)
-
-    return res.url || clean
-  } catch {
-    // If HEAD fails, attempt GET with short limit
+  for (const method of ["HEAD", "GET"] as const) {
     try {
-      const controller = new AbortController()
-      const timeout = setTimeout(() => controller.abort(), 2500)
-      const res = await fetch(clean, {
-        method: "GET",
-        redirect: "follow",
-        signal: controller.signal,
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-        },
-      })
-      clearTimeout(timeout)
-      return res.url || clean
+      const fetched = await safeCourierFetch(safeStart, method, headers, 2500)
+      if (fetched) {
+        return fetched.finalUrl
+      }
     } catch {
-      return clean
+      // Fall through to GET or fallback URL
     }
   }
+
+  return safeStart
 }
 
 // ── Status Normalizer ───────────────────────────────────────────────────────
@@ -237,8 +362,8 @@ export async function scrapeHyperlocalTracking(rawInput: string): Promise<Hyperl
     }
   }
 
-  // SSRF Protection: Reject private/internal IP ranges or dangerous metadata URLs
-  if (!isSafeOutboundUrl(extractedUrl)) {
+  // SSRF Protection: Enforce strict allowlisted courier hosts before outbound fetches
+  if (!buildAllowlistedCourierUrl(extractedUrl)) {
     return {
       success: false,
       carrier,
@@ -255,8 +380,25 @@ export async function scrapeHyperlocalTracking(rawInput: string): Promise<Hyperl
     }
   }
 
-  // 1. Resolve redirect to get canonical tracking link
+  // 1. Resolve redirect cleanly onto allowlisted courier host
   const canonicalUrl = await unshortenUrl(extractedUrl)
+  const safeTargetUrl = buildAllowlistedCourierUrl(canonicalUrl)
+  if (!safeTargetUrl) {
+    return {
+      success: false,
+      carrier,
+      carrierDisplayName: brand.displayName,
+      carrierBrandColor: brand.brandColor,
+      carrierBadgeBg: brand.badgeBg,
+      rawUrl: extractedUrl,
+      canonicalUrl: extractedUrl,
+      status: "unknown",
+      statusText: "Tracking URL blocked by security policy",
+      lastUpdated: new Date().toISOString(),
+      isLive: false,
+      error: "Untrusted or private network redirect blocked for security.",
+    }
+  }
 
   // Extract ID from URL if visible
   let trackingId: string | undefined
@@ -288,24 +430,24 @@ export async function scrapeHyperlocalTracking(rawInput: string): Promise<Hyperl
     },
   }
 
-  // 2. Fetch page HTML and attempt deep scraping
+  // 2. Fetch page HTML and attempt deep scraping (strict allowlist + manual redirect guard)
   try {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 7000)
+    const fetched = isFastTrackDemoUrl(safeTargetUrl)
+      ? null
+      : await safeCourierFetch(
+          safeTargetUrl,
+          "GET",
+          {
+            "User-Agent":
+              "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.6261.94 Mobile Safari/537.36",
+            Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+            "Accept-Language": "en-IN,en-US;q=0.9,en;q=0.8",
+          },
+          7000
+        )
 
-    const resp = await fetch(canonicalUrl, {
-      method: "GET",
-      signal: controller.signal,
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.6261.94 Mobile Safari/537.36",
-        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-        "Accept-Language": "en-IN,en-US;q=0.9,en;q=0.8",
-      },
-    })
-    clearTimeout(timeout)
-
-    if (resp.ok) {
+    const resp = fetched?.response
+    if (resp && resp.ok) {
       const html = await resp.text()
 
       // A. Extract OpenGraph and Title metadata

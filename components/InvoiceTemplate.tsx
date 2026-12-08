@@ -16,6 +16,7 @@ import {
   Truck,
 } from "lucide-react"
 import { formatINR } from "@/lib/products"
+import { buildOrderInvoicePdfUrl, sanitizeInvoicePdfFilename } from "@/lib/orders-local"
 import { GoRoboLogo } from "@/components/gorobo-logo"
 import {
   COMPANY_FULL_LEGAL_NAME,
@@ -90,20 +91,17 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
       })
     : orderDate
 
+  const invoicePdfUrl = buildOrderInvoicePdfUrl({
+    id: order.id,
+    customerName: order.customer_name,
+    deliveryMode: order.delivery_mode,
+    amount: subtotal,
+    status: order.status,
+  })
+  const invoicePdfFilename = sanitizeInvoicePdfFilename(order.tracking_number || order.id.slice(0, 8))
+
   const handlePrint = () => {
     window.print()
-  }
-
-  const handleDownloadPdf = () => {
-    const url = `/api/pdf?orderId=${encodeURIComponent(order.id)}&customer=${encodeURIComponent(
-      order.customer_name
-    )}&delivery=${order.delivery_mode}&amount=${subtotal}&status=${encodeURIComponent(order.status)}`
-    const a = document.createElement("a")
-    a.href = url
-    a.download = `GoRoBo-Invoice-${order.tracking_number || order.id.slice(0, 8)}.pdf`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
   }
 
   return (
@@ -127,13 +125,14 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
               <span>Print Bill</span>
             </button>
 
-            <button
-              onClick={handleDownloadPdf}
+            <a
+              href={invoicePdfUrl}
+              download={invoicePdfFilename}
               className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-500 transition-colors"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Download PDF Invoice</span>
-            </button>
+            </a>
 
             {onClose && (
               <button

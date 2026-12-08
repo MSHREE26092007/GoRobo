@@ -25,7 +25,7 @@ import {
 import { useAuth } from "@/components/auth-context"
 import { CallButton } from "@/components/CallButton"
 import { GoogleLogoIcon } from "@/components/GoogleSignInButton"
-import { getLocalOrders, Order } from "@/lib/orders-local"
+import { buildOrderInvoicePdfUrl, getLocalOrders, Order, sanitizeInvoicePdfFilename } from "@/lib/orders-local"
 import { formatINR } from "@/lib/products"
 
 export default function DashboardOverviewPage() {
@@ -342,10 +342,14 @@ export default function DashboardOverviewPage() {
                   </div>
 
                   <a
-                    href={`/api/pdf?orderId=${encodeURIComponent(o.id)}&customer=${encodeURIComponent(
-                      o.customer_name
-                    )}&delivery=${o.delivery_mode}&amount=${o.subtotal}`}
-                    download={`GoRoBo-Invoice-${o.id}.pdf`}
+                    href={buildOrderInvoicePdfUrl({
+                      id: o.id,
+                      customerName: o.customer_name,
+                      deliveryMode: o.delivery_mode,
+                      amount: o.subtotal,
+                      status: o.status,
+                    })}
+                    download={sanitizeInvoicePdfFilename(o.id)}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-1.5 font-medium text-foreground hover:bg-muted transition-colors"
                   >
                     <Download className="h-3.5 w-3.5 text-blue-500" />

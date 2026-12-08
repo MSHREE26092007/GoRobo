@@ -8,6 +8,7 @@
  * - When Supabase table is created, data syncs cleanly with the cloud database.
  */
 
+import crypto from "crypto"
 import fs from "fs"
 import os from "os"
 import path from "path"
@@ -247,21 +248,25 @@ export function saveSingleLocalOrder(order: Order): void {
 }
 
 function generateTrackingCode(): string {
-  const rand = Math.random().toString(36).substring(2, 7).toUpperCase()
-  return `GRB-${rand}`
+  const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+  const bytes = new Uint8Array(8)
+  if (typeof globalThis !== "undefined" && globalThis.crypto?.getRandomValues) {
+    globalThis.crypto.getRandomValues(bytes)
+  } else {
+    crypto.randomFillSync(bytes)
+  }
+  let code = ""
+  for (let i = 0; i < 5; i++) {
+    code += alphabet[bytes[i] % alphabet.length]
+  }
+  return `GRB-${code}`
 }
 
 function generateOrderId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    try {
-      return crypto.randomUUID()
-    } catch {}
+  if (typeof globalThis !== "undefined" && typeof globalThis.crypto?.randomUUID === "function") {
+    return globalThis.crypto.randomUUID()
   }
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0
-    const v = c === "x" ? r : (r & 0x3) | 0x8
-    return v.toString(16)
-  })
+  return crypto.randomUUID()
 }
 
 // ── Cloud Database Health Check (Neon Postgres primary, Supabase fallback) ────

@@ -394,9 +394,14 @@ export function escapeHtml(input: string): string {
  * Wraps untrusted user input cleanly for prompt-injection defense in LLM calls.
  */
 export function sanitizePromptInput(input: string, maxLength = 1500): string {
-  return input
+  const safeBound = input
+    .slice(0, Math.max(maxLength * 2, 100))
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, " ")
-    .replace(/<\/?(system|instruction|prompt|tool_call|function_call|assistant)[^>]*>/gi, "[redacted-tag]")
+  return safeBound
+    .replace(
+      /<\/?(?:system|instruction|prompt|tool_call|function_call|assistant)(?:\s[^<>]{0,120})?>/gi,
+      "[redacted-tag]"
+    )
     .trim()
     .slice(0, maxLength)
 }

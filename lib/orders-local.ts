@@ -264,3 +264,42 @@ export function buildOrderAlertMessage(input: {
 
   return lines.join("\n")
 }
+
+/**
+ * Builds a strictly encoded internal `/api/pdf?...` URL from order fields.
+ */
+export function buildOrderInvoicePdfUrl(input: {
+  id: string
+  customerName?: string | null
+  deliveryMode?: string | null
+  amount?: number | string | null
+  status?: string | null
+}): string {
+  const safeId = String(input.id || "").trim().replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 80)
+  const safeCustomer = String(input.customerName || "Customer").trim().slice(0, 120)
+  const rawMode = String(input.deliveryMode || "normal").toLowerCase()
+  const safeMode = rawMode === "buzz" || rawMode === "bolt" ? rawMode : "normal"
+  const safeAmount = Math.max(0, Math.round(Number(input.amount || 0) || 0))
+  const safeStatus = String(input.status || "confirmed").trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32)
+
+  const params = new URLSearchParams({
+    orderId: safeId,
+    customer: safeCustomer,
+    delivery: safeMode,
+    amount: String(safeAmount),
+    status: safeStatus || "confirmed",
+  })
+
+  return `/api/pdf?${params.toString()}`
+}
+
+/**
+ * Sanitizes an invoice PDF download filename to prevent path/control injection.
+ */
+export function sanitizeInvoicePdfFilename(codeOrId?: string | null): string {
+  const clean = String(codeOrId || "order")
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]/g, "-")
+    .slice(0, 64)
+  return `GoRoBo-Invoice-${clean || "order"}.pdf`
+}

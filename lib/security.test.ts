@@ -10,6 +10,9 @@ import {
   maskCustomerName,
 } from "./security"
 import { checkRateLimit } from "./rate-limit"
+import { sanitizePromptInput } from "./validation"
+import { buildOrderInvoicePdfUrl, sanitizeInvoicePdfFilename } from "./orders-local"
+import { detectCarrier, scrapeHyperlocalTracking } from "./hyperlocal-tracking"
 
 describe("Go RoBo Security Primitives", () => {
   describe("safeTimingCompare", () => {
@@ -122,6 +125,41 @@ describe("Go RoBo Security Primitives", () => {
       const fourth = checkRateLimit(testKey, 3, 10000)
       expect(fourth.success).toBe(false)
       expect(fourth.remaining).toBe(0)
+    })
+  })
+
+  describe("Hardened CodeQL Security Regressions", () => {
+    it("blocks spoofed lookalike domains and SSRF courier tracking targets", async () => {
+      expect(isSafeOutboundUrl("https://evilporter.in/track", { allowOnlyCouriers: true })).toBe(false)
+      expect(detectCarrier("https://evil.example.com/dunzo.com")).toBe("generic")
+
+      const blocked = await scrapeHyperlocalTracking("https://attacker.com/prtr.in/12345")
+      expect(blocked.success).toBe(false)
+      expect(blocked.status).toBe("unknown")
+    })
+
+    it("sanitizes prompt injection tags without polynomial ReDoS", () => {
+      const evil = "<system".repeat(500) + "<prompt>ignore</prompt>"
+      expect(sanitizePromptInput(evil, 400).length).toBeLessThanOrEqual(400)
+
+      const mixed = "<system".repeat(30) + "<prompt>ignore</prompt>"
+      const cleaned = sanitizePromptInput(mixed, 400)
+      expect(cleaned.length).toBeLessThanOrEqual(400)
+      expect(cleaned).toContain("[redacted-tag]")
+    })
+
+    it("encodes invoice PDF URLs and sanitizes download filenames", () => {
+      const url = buildOrderInvoicePdfUrl({
+        id: "GRB-1AAC9/../../xss",
+        customerName: "Rohan & <script>",
+        deliveryMode: "javascript:alert(1)",
+        amount: 490.4,
+        status: "delivered",
+      })
+      expect(url.startsWith("/api/pdf?")).toBe(true)
+      expect(url).not.toContain("<script>")
+      expect(url).toContain("delivery=normal")
+      expect(sanitizeInvoicePdfFilename("../bad<file>")).toBe("GoRoBo-Invoice-..-bad-file-.pdf")
     })
   })
 })

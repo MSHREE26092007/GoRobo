@@ -1,9 +1,5 @@
 import { NextRequest } from "next/server"
 import { GoogleGenAI } from "@google/genai"
-
-if (process.env.NODE_ENV !== "production") {
-  process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
-}
 import knowledgeBase from "@/lib/knowledgeBase.json"
 import { getAuthenticatedSession } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
