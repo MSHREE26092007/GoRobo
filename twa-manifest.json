@@ -1,0 +1,60 @@
+{
+  "packageId": "com.gorobo.app",
+  "host": "gorobo.in",
+  "name": "Go RoBo — Robotics & DIY Electronics",
+  "launcherName": "Go RoBo",
+  "display": "standalone",
+  "themeColor": "#059669",
+  "themeColorDark": "#0A0D14",
+  "navigationColor": "#0A0D14",
+  "navigationColorDark": "#0A0D14",
+  "navigationDividerColor": "#1E293B",
+  "navigationDividerColorDark": "#1E293B",
+  "backgroundColor": "#0A0D14",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://gorobo.in/icons/icon-512x512.png",
+  "maskableIconUrl": "https://gorobo.in/icons/maskable-icon-512x512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "gorobo"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Projects Studio",
+      "shortName": "Projects",
+      "url": "https://gorobo.in/projects",
+      "chosenIconUrl": "https://gorobo.in/icons/icon-192x192.png"
+    },
+    {
+      "name": "Track Orders",
+      "shortName": "Tracking",
+      "url": "https://gorobo.in/track",
+      "chosenIconUrl": "https://gorobo.in/icons/icon-192x192.png"
+    },
+    {
+      "name": "Shopping Cart",
+      "shortName": "Cart",
+      "url": "https://gorobo.in/cart",
+      "chosenIconUrl": "https://gorobo.in/icons/icon-192x192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://gorobo.in/manifest.json",
+  "fallbackType": "customtabs",
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "features": {
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  }
+}
+

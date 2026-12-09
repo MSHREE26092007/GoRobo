@@ -1,0 +1,108 @@
+import { NextRequest, NextResponse } from "next/server"
+import { z } from "zod"
+import {
+  initiateMaskedCall,
+  generateTwilioVoiceToken,
+  generateSupportTwiML,
+} from "@/lib/twilio"
+import { guardApiRequest } from "@/lib/api-guard"
+import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
+import { formatZodError } from "@/lib/validation"
+
+const voiceCallSchema = z.object({
+  clientIdentity: z.string().trim().max(80).optional(),
+  topic: z.string().trim().max(200).optional(),
+  customerName: z.string().trim().max(120).optional(),
+  customerPhone: z.string().trim().regex(/^[+]?[\d\s\-().]{7,20}$/).optional().or(z.literal("")),
+  callbackNumber: z.string().trim().regex(/^[+]?[\d\s\-().]{7,20}$/).optional().or(z.literal("")),
+})
+
+export async function OPTIONS(req: NextRequest) {
+  return handleCorsPreflight(req, "GET, POST, OPTIONS")
+}
+
+export async function POST(req: NextRequest) {
+  const blocked = await guardApiRequest(req, {
+    prefix: "voice-call-post",
+    maxRequests: 5,
+    windowMs: 15 * 60 * 1000,
+  })
+  if (blocked) return blocked
+
+  try {
+    const rawBody = await req.json().catch(() => null)
+    const parsed = voiceCallSchema.safeParse(rawBody || {})
+    if (!parsed.success) {
+      return jsonWithCors(
+        req,
+        { success: false, error: formatZodError(parsed.error) },
+        { status: 400 }
+      )
+    }
+
+    const { clientIdentity, topic, customerName, customerPhone, callbackNumber } = parsed.data
+    const phone = (customerPhone || callbackNumber || "").trim()
+
+    const session = await initiateMaskedCall({
+      clientIdentity: clientIdentity || `web_user_${Date.now()}`,
+      topic: topic || "Hardware & Robotics Technical Support",
+      customerName: customerName || "Go RoBo Visitor",
+      customerPhone: phone,
+      callbackNumber: phone,
+    })
+
+    let twilioToken: string | null = null
+    if (clientIdentity && session.mode === "webrtc") {
+      twilioToken = await generateTwilioVoiceToken(clientIdentity)
+    }
+
+    return jsonWithCors(req, {
+      success: true,
+      callId: session.callId,
+      sessionToken: session.sessionToken,
+      twilioToken,
+      status: session.status,
+      mode: session.mode,
+      agentAlias: session.agentAlias,
+      virtualCallerId: session.virtualCallerId,
+      estimatedWaitSeconds: session.estimatedWaitSeconds,
+      gatewayConfigured: session.gatewayConfigured,
+      gatewayNotice: session.gatewayNotice,
+      iceServers: session.iceServers || [{ urls: "stun:stun.l.google.com:19302" }],
+      security: {
+        masked: true,
+        destinationExposed: false,
+        protocol:
+          session.mode === "bridge"
+            ? "Dual-Bridged Telephony Gateway"
+            : "Twilio Voice WebRTC / Encrypted Audio Bridge",
+        callerId: session.virtualCallerId,
+      },
+    })
+  } catch (err: unknown) {
+    console.error("[voice/call] Failed to initiate call:", err)
+    return jsonWithCors(
+      req,
+      { error: "Failed to initiate support call" },
+      { status: 500 }
+    )
+  }
+}
+
+export async function GET(req: NextRequest) {
+  const blocked = await guardApiRequest(req, {
+    prefix: "voice-call-get",
+    maxRequests: 30,
+    windowMs: 60_000,
+  })
+  if (blocked) return blocked
+
+  const twiml = generateSupportTwiML()
+  return new NextResponse(twiml, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/xml",
+      "X-Content-Type-Options": "nosniff",
+    },
+  })
+}
