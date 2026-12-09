@@ -13,7 +13,62 @@ import fs from "fs"
 import path from "path"
 import { fileURLToPath } from "url"
 import { createClient } from "@supabase/supabase-js"
-import XLSX from "xlsx"
+
+/**
+ * Parses an RFC-4180 CSV string into an array of keyed record objects
+ * using the first non-empty row as column headers.
+ */
+function parseCsvRecords(content) {
+  const rows = []
+  let row = []
+  let field = ""
+  let inQuotes = false
+  const text = content.replace(/^\uFEFF/, "")
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (inQuotes) {
+      if (ch === '"' && text[i + 1] === '"') {
+        field += '"'
+        i++
+      } else if (ch === '"') {
+        inQuotes = false
+      } else {
+        field += ch
+      }
+      continue
+    }
+
+    if (ch === '"') {
+      inQuotes = true
+    } else if (ch === ",") {
+      row.push(field)
+      field = ""
+    } else if (ch === "\r" || ch === "\n") {
+      if (ch === "\r" && text[i + 1] === "\n") i++
+      row.push(field)
+      field = ""
+      if (row.length > 1 || row[0] !== "") rows.push(row)
+      row = []
+    } else {
+      field += ch
+    }
+  }
+  if (field !== "" || row.length > 0) {
+    row.push(field)
+    if (row.length > 1 || row[0] !== "") rows.push(row)
+  }
+
+  if (rows.length === 0) return []
+  const headers = rows[0].map((h) => String(h || "").trim())
+  return rows.slice(1).map((cols) => {
+    const obj = {}
+    for (let c = 0; c < headers.length; c++) {
+      if (headers[c]) obj[headers[c]] = cols[c] ?? ""
+    }
+    return obj
+  })
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = path.join(__dirname, "..")
@@ -77,9 +132,7 @@ async function main() {
   }
   console.log(`📁 Source CSV: ${csvPath}`)
 
-  const wb = XLSX.readFile(csvPath, { raw: true })
-  const sheetName = wb.SheetNames[0]
-  const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName])
+  const rawRows = parseCsvRecords(fs.readFileSync(csvPath, "utf-8"))
   console.log(`📊 Found ${rawRows.length} rows in CSV file.`)
 
   // Deduplicate and sanitize

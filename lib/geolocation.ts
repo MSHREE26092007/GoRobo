@@ -225,8 +225,51 @@ export function worldPixelToLatLng(
   }
 }
 
-const STORAGE_KEY = "gorobo-user-location-v1"
-const STORAGE_ADDRESS_KEY = "gorobo-user-address-v1"
+const LEGACY_LOCATION_KEY = "gorobo-user-location-v1"
+const LEGACY_ADDRESS_KEY = "gorobo-user-address-v1"
+const DELIVERY_ZONE_STORAGE_KEY = "gorobo-delivery-zone-v1"
+
+// Ephemeral in-memory session coordinates & reverse-geocoded address (never persisted to clear-text localStorage)
+let sessionLocation: GeoCoordinates | null = null
+let sessionAddress: GeocodedAddress | null = null
+
+export function saveLocationInMemory(coords: GeoCoordinates): void {
+  sessionLocation = coords
+  if (typeof window === "undefined") return
+  try {
+    localStorage.removeItem(LEGACY_LOCATION_KEY)
+  } catch {
+    // ignore
+  }
+}
+
+export function saveAreaPresetId(presetId: string): void {
+  if (typeof window === "undefined") return
+  const matched = POPULAR_CHENNAI_AREAS.find((p) => p.id === presetId)
+  if (!matched) return
+  try {
+    localStorage.setItem(DELIVERY_ZONE_STORAGE_KEY, matched.id)
+    localStorage.removeItem(LEGACY_LOCATION_KEY)
+    localStorage.removeItem(LEGACY_ADDRESS_KEY)
+  } catch {
+    // ignore
+  }
+}
+
+export function getSavedAreaPresetId(): string | null {
+  if (typeof window === "undefined") return null
+  try {
+    localStorage.removeItem(LEGACY_LOCATION_KEY)
+    localStorage.removeItem(LEGACY_ADDRESS_KEY)
+    const saved = localStorage.getItem(DELIVERY_ZONE_STORAGE_KEY)
+    if (saved && POPULAR_CHENNAI_AREAS.some((p) => p.id === saved)) {
+      return saved
+    }
+  } catch {
+    // ignore
+  }
+  return null
+}
 
 /**
  * Calculates dynamic minutes based on physical distance from dark store
@@ -331,11 +374,7 @@ export function requestBrowserLocation(): Promise<GeoCoordinates> {
           longitude: position.coords.longitude,
           accuracy: position.coords.accuracy,
         }
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(coords))
-        } catch {
-          // ignore
-        }
+        saveLocationInMemory(coords)
         resolve(coords)
       },
       (error) => {
@@ -359,17 +398,16 @@ export function requestBrowserLocation(): Promise<GeoCoordinates> {
 }
 
 /**
- * Retrieves cached location from localStorage if available.
+ * Retrieves cached session coordinates from memory if available.
  */
 export function getSavedLocation(): GeoCoordinates | null {
   if (typeof window === "undefined") return null
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
-    return JSON.parse(raw) as GeoCoordinates
+    localStorage.removeItem(LEGACY_LOCATION_KEY)
   } catch {
-    return null
+    // ignore
   }
+  return sessionLocation
 }
 
 /**
@@ -444,29 +482,31 @@ export function formatResolvedAddress(geo: GeocodedAddress): string {
 }
 
 /**
- * Saves resolved geocoded address to localStorage.
+ * Stores resolved geocoded address in session memory only (scrubbing legacy clear-text localStorage keys).
  */
 export function saveAddress(address: GeocodedAddress): void {
+  sessionAddress = address
+  sessionLocation = address.coordinates
   if (typeof window === "undefined") return
   try {
-    localStorage.setItem(STORAGE_ADDRESS_KEY, JSON.stringify(address))
+    localStorage.removeItem(LEGACY_ADDRESS_KEY)
+    localStorage.removeItem(LEGACY_LOCATION_KEY)
   } catch {
     // ignore
   }
 }
 
 /**
- * Retrieves saved geocoded address from localStorage.
+ * Retrieves cached geocoded address from session memory.
  */
 export function getSavedAddress(): GeocodedAddress | null {
   if (typeof window === "undefined") return null
   try {
-    const raw = localStorage.getItem(STORAGE_ADDRESS_KEY)
-    if (!raw) return null
-    return JSON.parse(raw) as GeocodedAddress
+    localStorage.removeItem(LEGACY_ADDRESS_KEY)
   } catch {
-    return null
+    // ignore
   }
+  return sessionAddress
 }
 
 

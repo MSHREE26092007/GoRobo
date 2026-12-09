@@ -161,27 +161,15 @@ export function formatOrderNotes(input: {
   return JSON.stringify(payload)
 }
 
-const LOCAL_STORAGE_KEY = "gorobo_orders_store_v1"
-
-// In-memory cache fallback for server environments where localStorage is absent
+// Server-side in-memory cache fallback if disk writes fail on read-only filesystems
 let serverMemoryOrders: Order[] = []
 
-// ── Local Storage & Server Disk Helpers ─────────────────────────────────────
+// ── Server Disk Helpers ─────────────────────────────────────────────────────
 function getOrderStorePaths() {
   return resolveLocalStorePaths("orders.json", "gorobo-orders-fallback.json")
 }
 
 export function getLocalOrders(): Order[] {
-  if (typeof window !== "undefined") {
-    try {
-      const raw = localStorage.getItem(LOCAL_STORAGE_KEY)
-      if (raw) return JSON.parse(raw) as Order[]
-    } catch (err) {
-      console.error("[orders-db] Failed to read local orders:", err)
-    }
-    return []
-  }
-
   // Server-side: prefer authoritative primary data/orders.json before /tmp fallback
   const { exists, data } = readJsonStore<Order[]>(
     getOrderStorePaths(),
@@ -192,15 +180,6 @@ export function getLocalOrders(): Order[] {
 }
 
 export function saveLocalOrders(orders: Order[]): void {
-  if (typeof window !== "undefined") {
-    try {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(orders))
-    } catch (err) {
-      console.error("[orders-db] Failed to save local orders:", err)
-    }
-    return
-  }
-
   // Server-side: keep in-memory copy updated and write to disk (project data/ or os.tmpdir() on read-only FS)
   serverMemoryOrders = orders
   writeJsonStore(getOrderStorePaths(), orders, { required: false })

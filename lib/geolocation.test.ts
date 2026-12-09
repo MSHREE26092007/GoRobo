@@ -1,12 +1,18 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   classifyAccuracy,
   formatResolvedAddress,
   getMetersPerPixel,
   getRecommendedZoomForAccuracy,
+  getSavedAreaPresetId,
   latLngToWorldPixel,
+  saveAreaPresetId,
   worldPixelToLatLng,
 } from "@/lib/geolocation"
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe("Geolocation accuracy & Web Mercator map helpers", () => {
   it("classifies GPS accuracy meters into high, medium, low, and preset tiers", () => {
@@ -85,5 +91,32 @@ describe("Geolocation accuracy & Web Mercator map helpers", () => {
     )
     expect(cspHeader?.value).toContain("https://tile.openstreetmap.org")
     expect(cspHeader?.value).toContain("https://*.tile.openstreetmap.org")
+  })
+
+  it("persists only allowlisted preset zone IDs and scrubs legacy clear-text location keys", () => {
+    const store = new Map<string, string>([
+      ["gorobo-user-location-v1", '{"latitude":13.08,"longitude":80.27}'],
+      ["gorobo-user-address-v1", '{"pincode":"600001"}'],
+    ])
+    const mockStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v)
+      },
+      removeItem: (k: string) => {
+        store.delete(k)
+      },
+    }
+    vi.stubGlobal("window", {})
+    vi.stubGlobal("localStorage", mockStorage)
+
+    saveAreaPresetId("invalid-arbitrary-pii")
+    expect(store.has("gorobo-delivery-zone-v1")).toBe(false)
+
+    saveAreaPresetId("guindy")
+    expect(getSavedAreaPresetId()).toBe("guindy")
+    expect(store.get("gorobo-delivery-zone-v1")).toBe("guindy")
+    expect(store.has("gorobo-user-location-v1")).toBe(false)
+    expect(store.has("gorobo-user-address-v1")).toBe(false)
   })
 })

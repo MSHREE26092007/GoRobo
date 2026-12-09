@@ -181,33 +181,14 @@ export default function CartPage() {
     if (addr.mapsUrl) setMapsUrl(addr.mapsUrl)
   }
 
-  // Load customer details from localStorage on mount
+  // Scrub any legacy clear-text customer PII from browser localStorage
   useEffect(() => {
     try {
-      const stored = localStorage.getItem(CUSTOMER_STORAGE_KEY)
-      if (stored) {
-        const parsed = JSON.parse(stored)
-        if (parsed.name && !name) setName(parsed.name)
-        if (parsed.phone && !phone) setPhone(parsed.phone)
-        if (parsed.doorstepAddress && !doorstepAddress) setDoorstepAddress(parsed.doorstepAddress)
-        if (parsed.mapsUrl && !mapsUrl) setMapsUrl(parsed.mapsUrl)
-      }
+      localStorage.removeItem(CUSTOMER_STORAGE_KEY)
     } catch {
       // Ignore storage errors
     }
   }, [])
-
-  // Auto-persist customer details
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        CUSTOMER_STORAGE_KEY,
-        JSON.stringify({ name, phone, doorstepAddress, mapsUrl })
-      )
-    } catch {
-      // Ignore storage errors
-    }
-  }, [name, phone, doorstepAddress, mapsUrl])
 
   // Handle 3-second redirect countdown after confirmation
   useEffect(() => {

@@ -138,26 +138,30 @@ export function formatOrderNotes(input: {
   return JSON.stringify(payload)
 }
 
-const LOCAL_STORAGE_KEY = "gorobo_orders_store_v1"
+const LEGACY_LOCAL_STORAGE_KEY = "gorobo_orders_store_v1"
+
+// Ephemeral in-memory browser session cache (sensitive order PII is never written to clear-text localStorage)
+let sessionOrdersCache: Order[] = []
+
+function scrubLegacyOrderStorage(): void {
+  if (typeof window === "undefined") return
+  try {
+    localStorage.removeItem(LEGACY_LOCAL_STORAGE_KEY)
+  } catch {
+    // ignore
+  }
+}
 
 export function getLocalOrders(): Order[] {
   if (typeof window === "undefined") return []
-  try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY)
-    if (raw) return JSON.parse(raw) as Order[]
-  } catch (err) {
-    console.error("[orders-local] Failed to read local orders:", err)
-  }
-  return []
+  scrubLegacyOrderStorage()
+  return sessionOrdersCache
 }
 
 export function saveLocalOrders(orders: Order[]): void {
   if (typeof window === "undefined") return
-  try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(orders))
-  } catch (err) {
-    console.error("[orders-local] Failed to save local orders:", err)
-  }
+  scrubLegacyOrderStorage()
+  sessionOrdersCache = orders
 }
 
 export function saveSingleLocalOrder(order: Order): void {

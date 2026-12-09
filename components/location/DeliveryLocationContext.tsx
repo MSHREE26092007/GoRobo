@@ -14,9 +14,12 @@ import {
   resolveNearestHub,
   requestBrowserLocation,
   reverseGeocodeCoords,
+  getSavedAreaPresetId,
   getSavedLocation,
   getSavedAddress,
   saveAddress,
+  saveAreaPresetId,
+  saveLocationInMemory,
 } from "@/lib/geolocation"
 
 export interface DetectLocationOptions {
@@ -91,7 +94,7 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
     return () => clearInterval(timer)
   }, [])
 
-  // Restore saved address & coordinates on client mount
+  // Restore saved session location/address or public Chennai delivery zone preset on client mount
   useEffect(() => {
     try {
       const savedAddr = getSavedAddress()
@@ -114,6 +117,24 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
           mapsUrl: `https://www.google.com/maps?q=${savedCoords.latitude},${savedCoords.longitude}`,
           coordinates: savedCoords,
         })
+        return
+      }
+
+      const savedPresetId = getSavedAreaPresetId()
+      if (savedPresetId) {
+        const preset = POPULAR_CHENNAI_AREAS.find((p) => p.id === savedPresetId)
+        if (preset) {
+          setCoords(preset.coords)
+          setAddress({
+            addressLine: preset.area,
+            city: "Chennai",
+            state: "Tamil Nadu",
+            pincode: preset.pincode,
+            displayName: `${preset.name}, ${preset.landmark}`,
+            mapsUrl: `https://www.google.com/maps?q=${preset.coords.latitude},${preset.coords.longitude}`,
+            coordinates: preset.coords,
+          })
+        }
       }
     } catch {
       // ignore
@@ -155,11 +176,7 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
     }
     setCoords(pinCoords)
     setError(null)
-    try {
-      localStorage.setItem("gorobo-user-location-v1", JSON.stringify(pinCoords))
-    } catch {
-      // ignore
-    }
+    saveLocationInMemory(pinCoords)
     const resolved = await reverseGeocodeCoords(pinCoords)
     setAddress(resolved)
     saveAddress(resolved)
@@ -180,6 +197,7 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
     setCoords(preset.coords)
     setAddress(newAddress)
     saveAddress(newAddress)
+    saveAreaPresetId(preset.id)
     setError(null)
     setIsModalOpen(false)
   }, [])
