@@ -10,12 +10,20 @@ import {
   getCustomerMatchKey,
   mergeCustomersWithOrders,
   normalizePhoneDigits,
+  type ClearableCustomerField,
   type CustomerRecord,
   type CustomerSource,
   type CustomerStoredRecord,
 } from "@/lib/customers-local"
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const CLEARABLE_FIELDS = new Set<ClearableCustomerField>([
+  "custom_name",
+  "email",
+  "maps_url",
+  "doorstep_address",
+  "notes",
+])
 
 let tableReadyPromise: Promise<void> | null = null
 
@@ -39,17 +47,79 @@ function writeLocalStoredCustomers(customers: CustomerStoredRecord[], required =
   writeJsonStore(getCustomersStorePaths(), customers, { required })
 }
 
-/** Reads verified historical orders from bundled `data/orders.json` when available. */
-export function readHistoricalOrdersArchive(): Order[] {
+/** Reads historical archive orders and whether the archive source itself is readable. */
+export function readHistoricalOrdersArchiveState(): { available: boolean; orders: Order[] } {
   try {
     const file = path.join(process.cwd(), "data", "orders.json")
-    if (!fs.existsSync(/*turbopackIgnore: true*/ file)) return []
+    if (!fs.existsSync(/*turbopackIgnore: true*/ file)) {
+      return { available: false, orders: [] }
+    }
     const parsed = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8"))
-    if (!Array.isArray(parsed)) return []
-    return (parsed as Order[]).filter((o) => isHistoricalOrder(o))
+    if (!Array.isArray(parsed)) {
+      return { available: false, orders: [] }
+    }
+    return {
+      available: true,
+      orders: (parsed as Order[]).filter((o) => isHistoricalOrder(o)),
+    }
   } catch {
-    return []
+    return { available: false, orders: [] }
   }
+}
+
+/** Reads verified historical orders from bundled `data/orders.json` when available. */
+export function readHistoricalOrdersArchive(): Order[] {
+  return readHistoricalOrdersArchiveState().orders
+}
+
+function normalizeClearedFieldsInput(raw: unknown): ClearableCustomerField[] {
+  let list: unknown[] = []
+  if (Array.isArray(raw)) {
+    list = raw
+  } else if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) list = parsed
+    } catch {
+      list = []
+    }
+  }
+  const unique = new Set<ClearableCustomerField>()
+  for (const item of list) {
+    if (typeof item === "string" && CLEARABLE_FIELDS.has(item as ClearableCustomerField)) {
+      unique.add(item as ClearableCustomerField)
+    }
+  }
+  return Array.from(unique)
+}
+
+function mergeClearedFieldsList(
+  existing: ClearableCustomerField[] | undefined,
+  clearedNow: ClearableCustomerField[],
+  unclearNow: ClearableCustomerField[]
+): ClearableCustomerField[] {
+  const next = new Set<ClearableCustomerField>(existing || [])
+  for (const field of unclearNow) next.delete(field)
+  for (const field of clearedNow) next.add(field)
+  return Array.from(next)
+}
+
+function mergeOrderHistoryLists(existing: Order[] = [], incoming: Order[] = []): {
+  orders: Order[]
+  addedCount: number
+} {
+  const map = new Map<string, Order>()
+  for (const order of existing) {
+    map.set(order.id, order)
+  }
+  let addedCount = 0
+  for (const order of incoming) {
+    if (!map.has(order.id)) {
+      map.set(order.id, order)
+      addedCount += 1
+    }
+  }
+  return { orders: Array.from(map.values()), addedCount }
 }
 
 async function ensureCustomersTable(): Promise<void> {
@@ -67,10 +137,78 @@ async function ensureCustomersTable(): Promise<void> {
           doorstep_address text,
           notes text,
           source text NOT NULL DEFAULT 'custom',
+          match_key text,
+          cleared_fields jsonb NOT NULL DEFAULT '[]'::jsonb,
           historical_orders jsonb NOT NULL DEFAULT '[]'::jsonb,
           created_at timestamptz NOT NULL DEFAULT now(),
           updated_at timestamptz NOT NULL DEFAULT now()
         )
+      `)
+      await queryNeon(`ALTER TABLE public.customers ADD COLUMN IF NOT EXISTS match_key text`)
+      await queryNeon(
+        `ALTER TABLE public.customers ADD COLUMN IF NOT EXISTS cleared_fields jsonb NOT NULL DEFAULT '[]'::jsonb`
+      )
+      await queryNeon(`
+        UPDATE public.customers
+        SET match_key = CASE
+          WHEN length(regexp_replace(COALESCE(phone, ''), '\\D', '', 'g')) >= 6
+            THEN 'phone:' || CASE
+              WHEN length(regexp_replace(COALESCE(phone, ''), '\\D', '', 'g')) >= 10
+                THEN right(regexp_replace(COALESCE(phone, ''), '\\D', '', 'g'), 10)
+              ELSE regexp_replace(COALESCE(phone, ''), '\\D', '', 'g')
+            END
+          ELSE 'name:' || COALESCE(NULLIF(lower(btrim(name)), ''), 'unknown')
+        END
+        WHERE match_key IS NULL
+      `)
+      await queryNeon(`
+        WITH dup_keys AS (
+          SELECT match_key
+          FROM public.customers
+          WHERE match_key IS NOT NULL AND match_key <> 'name:unknown'
+          GROUP BY match_key
+          HAVING COUNT(*) > 1
+        ),
+        ranked AS (
+          SELECT c.id, c.match_key,
+            ROW_NUMBER() OVER (
+              PARTITION BY c.match_key
+              ORDER BY (c.source = 'custom') DESC, c.updated_at DESC, c.created_at ASC, c.id ASC
+            ) AS rn
+          FROM public.customers c
+          JOIN dup_keys d ON d.match_key = c.match_key
+        ),
+        merged_orders AS (
+          SELECT r.match_key, (
+            SELECT COALESCE(jsonb_agg(u.elem), '[]'::jsonb)
+            FROM (
+              SELECT DISTINCT ON (COALESCE(elem->>'id', elem::text)) elem
+              FROM ranked r2
+              JOIN public.customers c2 ON c2.id = r2.id
+              CROSS JOIN LATERAL jsonb_array_elements(COALESCE(c2.historical_orders, '[]'::jsonb)) AS elem
+              WHERE r2.match_key = r.match_key
+              ORDER BY COALESCE(elem->>'id', elem::text), (r2.rn = 1) DESC
+            ) u
+          ) AS orders_json
+          FROM ranked r
+          WHERE r.rn = 1
+        ),
+        updated AS (
+          UPDATE public.customers c
+          SET historical_orders = m.orders_json
+          FROM ranked r
+          JOIN merged_orders m ON m.match_key = r.match_key
+          WHERE r.rn = 1 AND c.id = r.id
+          RETURNING c.id
+        )
+        DELETE FROM public.customers c
+        USING ranked r
+        WHERE c.id = r.id AND r.rn > 1
+      `)
+      await queryNeon(`
+        CREATE UNIQUE INDEX IF NOT EXISTS customers_match_key_unique
+        ON public.customers (match_key)
+        WHERE match_key IS NOT NULL AND match_key <> 'name:unknown'
       `)
     })().catch((err) => {
       tableReadyPromise = null
@@ -92,6 +230,7 @@ function mapPgRowToCustomer(row: Record<string, unknown>): CustomerStoredRecord 
       historical = []
     }
   }
+  const clearedFields = normalizeClearedFieldsInput(row.cleared_fields)
 
   return {
     id: String(row.id),
@@ -102,6 +241,7 @@ function mapPgRowToCustomer(row: Record<string, unknown>): CustomerStoredRecord 
     maps_url: row.maps_url ? String(row.maps_url) : null,
     doorstep_address: row.doorstep_address ? String(row.doorstep_address) : null,
     notes: row.notes ? String(row.notes) : null,
+    ...(clearedFields.length > 0 ? { cleared_fields: clearedFields } : {}),
     source: ((row.source as CustomerSource) || "custom"),
     historical_orders: historical,
     created_at:
@@ -122,10 +262,8 @@ export async function fetchStoredCustomers(): Promise<CustomerStoredRecord[]> {
       `SELECT * FROM public.customers ORDER BY updated_at DESC, name ASC`
     )
     const mapped = rows.map(mapPgRowToCustomer)
-    if (mapped.length > 0) {
-      writeLocalStoredCustomers(mapped, false)
-      return mapped
-    }
+    writeLocalStoredCustomers(mapped, false)
+    return mapped
   }
 
   const localState = readLocalStoredCustomersState()
@@ -141,19 +279,28 @@ export async function syncHistoricalCustomersToDb(): Promise<{
   sourceUnavailable: boolean
 }> {
   let historicalOrders: Order[] = []
+  let liveSourceFailed = false
   try {
     const deployedOrders = await fetchAllOrders()
     historicalOrders = deployedOrders.filter((o) => isHistoricalOrder(o))
   } catch {
+    liveSourceFailed = true
     historicalOrders = []
   }
 
+  let archiveAvailable = true
   if (historicalOrders.length === 0) {
-    historicalOrders = readHistoricalOrdersArchive()
+    const archiveState = readHistoricalOrdersArchiveState()
+    archiveAvailable = archiveState.available
+    historicalOrders = archiveState.orders
   }
 
   if (historicalOrders.length === 0) {
-    return { syncedCount: 0, sourceCount: 0, sourceUnavailable: true }
+    return {
+      syncedCount: 0,
+      sourceCount: 0,
+      sourceUnavailable: liveSourceFailed && !archiveAvailable,
+    }
   }
 
   const seeds = buildHistoricalCustomerSeeds(historicalOrders)
@@ -162,51 +309,136 @@ export async function syncHistoricalCustomersToDb(): Promise<{
   }
 
   const pgEnabled = isPostgresConfigured()
-  let insertedCount = 0
+  let syncedCount = 0
   if (pgEnabled) {
     await ensureCustomersTable()
-    for (const seed of seeds) {
-      const insertedRows = await queryNeon<{ id: string }>(
-        `INSERT INTO public.customers (
-          id, name, custom_name, phone, email, maps_url, doorstep_address,
-          notes, source, historical_orders, created_at, updated_at
-        ) VALUES (
-          $1::uuid, $2, $3, $4, $5, $6, $7,
-          $8, $9, $10::jsonb, $11::timestamptz, $12::timestamptz
-        )
-        ON CONFLICT (id) DO NOTHING
-        RETURNING id`,
-        [
-          seed.id,
-          seed.name,
-          seed.custom_name ?? null,
-          seed.phone,
-          seed.email ?? null,
-          seed.maps_url ?? null,
-          seed.doorstep_address ?? null,
-          seed.notes ?? null,
-          seed.source,
-          JSON.stringify(seed.historical_orders || []),
-          seed.created_at,
-          seed.updated_at,
-        ]
+    const batchPayload = seeds.map((seed) => ({
+      id: seed.id,
+      name: seed.name,
+      custom_name: seed.custom_name ?? null,
+      phone: seed.phone,
+      email: seed.email ?? null,
+      maps_url: seed.maps_url ?? null,
+      doorstep_address: seed.doorstep_address ?? null,
+      notes: seed.notes ?? null,
+      source: seed.source,
+      match_key: getCustomerMatchKey(seed.phone, seed.name),
+      historical_orders: seed.historical_orders || [],
+      created_at: seed.created_at,
+      updated_at: seed.updated_at,
+    }))
+
+    const syncedRows = await queryNeon<{ id: string }>(
+      `INSERT INTO public.customers (
+        id, name, custom_name, phone, email, maps_url, doorstep_address,
+        notes, source, match_key, historical_orders, created_at, updated_at
       )
-      insertedCount += insertedRows.length
+      SELECT
+        s.id,
+        s.name,
+        s.custom_name,
+        s.phone,
+        s.email,
+        s.maps_url,
+        s.doorstep_address,
+        s.notes,
+        s.source,
+        s.match_key,
+        COALESCE(s.historical_orders, '[]'::jsonb),
+        s.created_at,
+        s.updated_at
+      FROM jsonb_to_recordset($1::jsonb) AS s(
+        id uuid,
+        name text,
+        custom_name text,
+        phone text,
+        email text,
+        maps_url text,
+        doorstep_address text,
+        notes text,
+        source text,
+        match_key text,
+        historical_orders jsonb,
+        created_at timestamptz,
+        updated_at timestamptz
+      )
+      ON CONFLICT (match_key) WHERE match_key IS NOT NULL AND match_key <> 'name:unknown'
+      DO UPDATE SET
+        historical_orders = (
+          SELECT COALESCE(jsonb_agg(entry.obj), '[]'::jsonb)
+          FROM (
+            SELECT DISTINCT ON (COALESCE(obj->>'id', obj::text)) obj
+            FROM (
+              SELECT obj, 0 AS prio
+              FROM jsonb_array_elements(COALESCE(public.customers.historical_orders, '[]'::jsonb)) AS obj
+              UNION ALL
+              SELECT obj, 1 AS prio
+              FROM jsonb_array_elements(EXCLUDED.historical_orders) AS obj
+            ) combined
+            ORDER BY COALESCE(obj->>'id', obj::text), prio ASC
+          ) entry
+        ),
+        updated_at = GREATEST(public.customers.updated_at, EXCLUDED.updated_at)
+      WHERE EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(EXCLUDED.historical_orders) AS incoming
+        WHERE NOT EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(COALESCE(public.customers.historical_orders, '[]'::jsonb)) AS existing
+          WHERE existing->>'id' = incoming->>'id'
+        )
+      )
+      RETURNING id`,
+      [JSON.stringify(batchPayload)]
+    )
+    syncedCount = syncedRows.length
+    await fetchStoredCustomers()
+    return {
+      syncedCount,
+      sourceCount: seeds.length,
+      sourceUnavailable: false,
     }
   }
 
   const local = readLocalStoredCustomers()
-  const byId = new Map(local.map((c) => [c.id, c]))
-  let localAdded = 0
+  const mergedList = [...local]
+  const byId = new Map<string, number>()
+  const byMatchKey = new Map<string, number>()
+  mergedList.forEach((c, idx) => {
+    byId.set(c.id, idx)
+    byMatchKey.set(getCustomerMatchKey(c.phone, c.name), idx)
+  })
+
+  let localSynced = 0
   for (const seed of seeds) {
-    if (!byId.has(seed.id)) {
-      byId.set(seed.id, seed)
-      localAdded += 1
+    const key = getCustomerMatchKey(seed.phone, seed.name)
+    const existingIndex = byId.get(seed.id) ?? byMatchKey.get(key)
+    if (existingIndex === undefined) {
+      mergedList.push(seed)
+      const newIdx = mergedList.length - 1
+      byId.set(seed.id, newIdx)
+      byMatchKey.set(key, newIdx)
+      localSynced += 1
+      continue
+    }
+
+    const current = mergedList[existingIndex]
+    const mergedHistory = mergeOrderHistoryLists(current.historical_orders, seed.historical_orders)
+    if (mergedHistory.addedCount > 0) {
+      mergedList[existingIndex] = {
+        ...current,
+        historical_orders: mergedHistory.orders,
+        updated_at:
+          new Date(seed.updated_at).getTime() > new Date(current.updated_at).getTime()
+            ? seed.updated_at
+            : current.updated_at,
+      }
+      localSynced += 1
     }
   }
-  writeLocalStoredCustomers(Array.from(byId.values()), !pgEnabled)
+  writeLocalStoredCustomers(mergedList, true)
   return {
-    syncedCount: pgEnabled ? insertedCount : localAdded,
+    syncedCount: localSynced,
     sourceCount: seeds.length,
     sourceUnavailable: false,
   }
@@ -243,6 +475,120 @@ export async function upsertCustomerRecord(
   const storedPhone = cleanPhoneDigits || input.phone.trim()
   const cleanName = input.name.trim()
   const targetKey = getCustomerMatchKey(storedPhone, cleanName)
+  const cleanNullable = (v: string | null | undefined) => v?.trim() || null
+
+  const hasCustomName = input.custom_name !== undefined
+  const hasEmail = input.email !== undefined
+  const hasMapsUrl = input.maps_url !== undefined
+  const hasAddress = input.doorstep_address !== undefined
+  const hasNotes = input.notes !== undefined
+  const hasHistoricalOrders = input.historical_orders !== undefined
+
+  const cleanCustomName = cleanNullable(input.custom_name)
+  const cleanEmail = cleanNullable(input.email)
+  const cleanMapsUrl = cleanNullable(input.maps_url)
+  const cleanAddress = cleanNullable(input.doorstep_address)
+  const cleanNotes = cleanNullable(input.notes)
+
+  const clearedNow: ClearableCustomerField[] = []
+  const unclearFields: ClearableCustomerField[] = []
+  const trackClearable = (
+    field: ClearableCustomerField,
+    provided: boolean,
+    val: string | null
+  ) => {
+    if (!provided) return
+    if (val === null) clearedNow.push(field)
+    else unclearFields.push(field)
+  }
+  trackClearable("custom_name", hasCustomName, cleanCustomName)
+  trackClearable("email", hasEmail, cleanEmail)
+  trackClearable("maps_url", hasMapsUrl, cleanMapsUrl)
+  trackClearable("doorstep_address", hasAddress, cleanAddress)
+  trackClearable("notes", hasNotes, cleanNotes)
+
+  const candidateId =
+    input.id && UUID_RE.test(input.id) ? input.id : crypto.randomUUID()
+  const insertCustomName = hasCustomName ? cleanCustomName : cleanName
+
+  const pgEnabled = isPostgresConfigured()
+  if (pgEnabled) {
+    await ensureCustomersTable()
+    const useMatchKeyConflict =
+      !(input.id && UUID_RE.test(input.id)) && targetKey !== "name:unknown"
+    const conflictTarget = useMatchKeyConflict
+      ? "ON CONFLICT (match_key) WHERE match_key IS NOT NULL AND match_key <> 'name:unknown'"
+      : "ON CONFLICT (id)"
+
+    const rows = await queryNeon(
+      `INSERT INTO public.customers (
+        id, name, custom_name, phone, email, maps_url, doorstep_address,
+        notes, source, match_key, cleared_fields, historical_orders, created_at, updated_at
+      ) VALUES (
+        $1::uuid, $2, $3, $4, $5, $6, $7,
+        $8, $9, $10, $11::jsonb, $12::jsonb, $13::timestamptz, $14::timestamptz
+      )
+      ${conflictTarget} DO UPDATE SET
+        name = EXCLUDED.name,
+        custom_name = CASE
+          WHEN $15::boolean THEN EXCLUDED.custom_name
+          WHEN COALESCE(public.customers.cleared_fields, '[]'::jsonb) ? 'custom_name' THEN NULL
+          ELSE COALESCE(public.customers.custom_name, EXCLUDED.custom_name)
+        END,
+        phone = EXCLUDED.phone,
+        match_key = EXCLUDED.match_key,
+        email = CASE WHEN $16::boolean THEN EXCLUDED.email ELSE public.customers.email END,
+        maps_url = CASE WHEN $17::boolean THEN EXCLUDED.maps_url ELSE public.customers.maps_url END,
+        doorstep_address = CASE WHEN $18::boolean THEN EXCLUDED.doorstep_address ELSE public.customers.doorstep_address END,
+        notes = CASE WHEN $19::boolean THEN EXCLUDED.notes ELSE public.customers.notes END,
+        cleared_fields = (
+          SELECT COALESCE(jsonb_agg(DISTINCT elem), '[]'::jsonb)
+          FROM jsonb_array_elements_text(
+            COALESCE(public.customers.cleared_fields, '[]'::jsonb) || EXCLUDED.cleared_fields
+          ) AS t(elem)
+          WHERE NOT (elem IN (SELECT jsonb_array_elements_text($21::jsonb)))
+        ),
+        source = EXCLUDED.source,
+        historical_orders = CASE WHEN $20::boolean THEN EXCLUDED.historical_orders ELSE public.customers.historical_orders END,
+        updated_at = EXCLUDED.updated_at
+      RETURNING *`,
+      [
+        candidateId,
+        cleanName,
+        insertCustomName,
+        storedPhone,
+        cleanEmail,
+        cleanMapsUrl,
+        cleanAddress,
+        cleanNotes,
+        input.source || "custom",
+        targetKey,
+        JSON.stringify(clearedNow),
+        JSON.stringify(input.historical_orders || []),
+        now,
+        now,
+        hasCustomName,
+        hasEmail,
+        hasMapsUrl,
+        hasAddress,
+        hasNotes,
+        hasHistoricalOrders,
+        JSON.stringify(unclearFields),
+      ]
+    )
+    if (rows.length > 0) {
+      const saved = mapPgRowToCustomer(rows[0])
+      const existingAll = readLocalStoredCustomers()
+      const updatedLocal = [
+        saved,
+        ...existingAll.filter(
+          (c) => c.id !== saved.id && getCustomerMatchKey(c.phone, c.name) !== targetKey
+        ),
+      ]
+      writeLocalStoredCustomers(updatedLocal, false)
+      return saved
+    }
+  }
 
   const existingAll = await fetchStoredCustomers()
   const existing = existingAll.find(
@@ -250,92 +596,40 @@ export async function upsertCustomerRecord(
       (input.id && c.id === input.id) ||
       getCustomerMatchKey(c.phone, c.name) === targetKey
   )
+  const mergedCleared = mergeClearedFieldsList(
+    existing?.cleared_fields,
+    clearedNow,
+    unclearFields
+  )
 
   const record: CustomerStoredRecord = {
     id:
       (input.id && UUID_RE.test(input.id) ? input.id : undefined) ||
       existing?.id ||
-      crypto.randomUUID(),
+      candidateId,
     name: cleanName,
-    custom_name:
-      input.custom_name !== undefined
-        ? input.custom_name?.trim() || null
+    custom_name: hasCustomName
+      ? cleanCustomName
+      : existing?.cleared_fields?.includes("custom_name")
+        ? null
         : existing?.custom_name ?? cleanName,
     phone: storedPhone,
-    email:
-      input.email !== undefined
-        ? input.email?.trim() || null
-        : existing?.email ?? null,
-    maps_url:
-      input.maps_url !== undefined
-        ? input.maps_url?.trim() || null
-        : existing?.maps_url ?? null,
-    doorstep_address:
-      input.doorstep_address !== undefined
-        ? input.doorstep_address?.trim() || null
-        : existing?.doorstep_address ?? null,
-    notes:
-      input.notes !== undefined
-        ? input.notes?.trim() || null
-        : existing?.notes ?? null,
+    email: hasEmail ? cleanEmail : existing?.email ?? null,
+    maps_url: hasMapsUrl ? cleanMapsUrl : existing?.maps_url ?? null,
+    doorstep_address: hasAddress ? cleanAddress : existing?.doorstep_address ?? null,
+    notes: hasNotes ? cleanNotes : existing?.notes ?? null,
+    ...(mergedCleared.length > 0 ? { cleared_fields: mergedCleared } : {}),
     source: input.source || existing?.source || "custom",
     historical_orders: input.historical_orders ?? existing?.historical_orders ?? [],
     created_at: existing?.created_at || now,
     updated_at: now,
   }
 
-  const pgEnabled = isPostgresConfigured()
-  if (pgEnabled) {
-    await ensureCustomersTable()
-    const rows = await queryNeon(
-      `INSERT INTO public.customers (
-        id, name, custom_name, phone, email, maps_url, doorstep_address,
-        notes, source, historical_orders, created_at, updated_at
-      ) VALUES (
-        $1::uuid, $2, $3, $4, $5, $6, $7,
-        $8, $9, $10::jsonb, $11::timestamptz, $12::timestamptz
-      )
-      ON CONFLICT (id) DO UPDATE SET
-        name = EXCLUDED.name,
-        custom_name = EXCLUDED.custom_name,
-        phone = EXCLUDED.phone,
-        email = EXCLUDED.email,
-        maps_url = EXCLUDED.maps_url,
-        doorstep_address = EXCLUDED.doorstep_address,
-        notes = EXCLUDED.notes,
-        source = EXCLUDED.source,
-        historical_orders = EXCLUDED.historical_orders,
-        updated_at = EXCLUDED.updated_at
-      RETURNING *`,
-      [
-        record.id,
-        record.name,
-        record.custom_name ?? null,
-        record.phone,
-        record.email ?? null,
-        record.maps_url ?? null,
-        record.doorstep_address ?? null,
-        record.notes ?? null,
-        record.source,
-        JSON.stringify(record.historical_orders || []),
-        record.created_at,
-        record.updated_at,
-      ]
-    )
-    if (rows.length > 0) {
-      const saved = mapPgRowToCustomer(rows[0])
-      const updatedLocal = [
-        saved,
-        ...existingAll.filter((c) => c.id !== saved.id),
-      ]
-      writeLocalStoredCustomers(updatedLocal, false)
-      return saved
-    }
-  }
-
   const updatedLocal = [
     record,
-    ...existingAll.filter((c) => c.id !== record.id),
+    ...existingAll.filter(
+      (c) => c.id !== record.id && getCustomerMatchKey(c.phone, c.name) !== targetKey
+    ),
   ]
   writeLocalStoredCustomers(updatedLocal, !pgEnabled)
   return record
@@ -350,6 +644,25 @@ export async function patchCustomerRecord(
   const cleanNullable = (v: string | null | undefined) => (v === undefined ? undefined : v?.trim() || null)
   const cleanPhone = patch.phone !== undefined ? normalizePhoneDigits(patch.phone) || patch.phone.trim() : undefined
 
+  const clearedNow: ClearableCustomerField[] = []
+  const unclearFields: ClearableCustomerField[] = []
+  const trackPatchField = (
+    field: ClearableCustomerField,
+    raw: string | null | undefined
+  ): string | null | undefined => {
+    if (raw === undefined) return undefined
+    const clean = cleanNullable(raw) ?? null
+    if (clean === null) clearedNow.push(field)
+    else unclearFields.push(field)
+    return clean
+  }
+
+  const patchedCustomName = trackPatchField("custom_name", patch.custom_name)
+  const patchedEmail = trackPatchField("email", patch.email)
+  const patchedMapsUrl = trackPatchField("maps_url", patch.maps_url)
+  const patchedAddress = trackPatchField("doorstep_address", patch.doorstep_address)
+  const patchedNotes = trackPatchField("notes", patch.notes)
+
   const pgEnabled = isPostgresConfigured()
   if (pgEnabled && UUID_RE.test(id)) {
     await ensureCustomersTable()
@@ -362,13 +675,40 @@ export async function patchCustomerRecord(
       params.push(val)
     }
 
-    if (patch.name !== undefined) pushCol("name", patch.name.trim())
-    if (patch.custom_name !== undefined) pushCol("custom_name", cleanNullable(patch.custom_name))
+    const cleanName = patch.name !== undefined ? patch.name.trim() : undefined
+    if (cleanName !== undefined) pushCol("name", cleanName)
+    if (patchedCustomName !== undefined) pushCol("custom_name", patchedCustomName)
     if (cleanPhone !== undefined) pushCol("phone", cleanPhone)
-    if (patch.email !== undefined) pushCol("email", cleanNullable(patch.email))
-    if (patch.maps_url !== undefined) pushCol("maps_url", cleanNullable(patch.maps_url))
-    if (patch.doorstep_address !== undefined) pushCol("doorstep_address", cleanNullable(patch.doorstep_address))
-    if (patch.notes !== undefined) pushCol("notes", cleanNullable(patch.notes))
+    if (cleanPhone !== undefined || cleanName !== undefined) {
+      const nextPhoneIdx = idx++
+      const nextNameIdx = idx++
+      params.push(cleanPhone ?? null, cleanName ?? null)
+      assignments.push(`"match_key" = CASE
+        WHEN length(regexp_replace(COALESCE($${nextPhoneIdx}, phone, ''), '\\D', '', 'g')) >= 6
+          THEN 'phone:' || CASE
+            WHEN length(regexp_replace(COALESCE($${nextPhoneIdx}, phone, ''), '\\D', '', 'g')) >= 10
+              THEN right(regexp_replace(COALESCE($${nextPhoneIdx}, phone, ''), '\\D', '', 'g'), 10)
+            ELSE regexp_replace(COALESCE($${nextPhoneIdx}, phone, ''), '\\D', '', 'g')
+          END
+        ELSE 'name:' || COALESCE(NULLIF(lower(btrim(COALESCE($${nextNameIdx}, name))), ''), 'unknown')
+      END`)
+    }
+    if (patchedEmail !== undefined) pushCol("email", patchedEmail)
+    if (patchedMapsUrl !== undefined) pushCol("maps_url", patchedMapsUrl)
+    if (patchedAddress !== undefined) pushCol("doorstep_address", patchedAddress)
+    if (patchedNotes !== undefined) pushCol("notes", patchedNotes)
+    if (clearedNow.length > 0 || unclearFields.length > 0) {
+      const clearedIdx = idx++
+      const unclearIdx = idx++
+      params.push(JSON.stringify(clearedNow), JSON.stringify(unclearFields))
+      assignments.push(`"cleared_fields" = (
+        SELECT COALESCE(jsonb_agg(DISTINCT elem), '[]'::jsonb)
+        FROM jsonb_array_elements_text(
+          COALESCE("cleared_fields", '[]'::jsonb) || $${clearedIdx}::jsonb
+        ) AS t(elem)
+        WHERE NOT (elem IN (SELECT jsonb_array_elements_text($${unclearIdx}::jsonb)))
+      )`)
+    }
     if (patch.source !== undefined) pushCol("source", patch.source)
     if (patch.historical_orders !== undefined) {
       pushCol("historical_orders", JSON.stringify(patch.historical_orders), "::jsonb")
@@ -392,20 +732,26 @@ export async function patchCustomerRecord(
   }
 
   const existingAll = await fetchStoredCustomers()
-  const idx = existingAll.findIndex((c) => c.id === id)
-  if (idx < 0) return null
-  const existing = existingAll[idx]
+  const foundIndex = existingAll.findIndex((c) => c.id === id)
+  if (foundIndex < 0) return null
+  const existing = existingAll[foundIndex]
+  const nextCleared = mergeClearedFieldsList(
+    existing.cleared_fields,
+    clearedNow,
+    unclearFields
+  )
+  const baseWithoutCleared: CustomerStoredRecord = { ...existing }
+  delete baseWithoutCleared.cleared_fields
   const updated: CustomerStoredRecord = {
-    ...existing,
+    ...baseWithoutCleared,
     ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
-    ...(patch.custom_name !== undefined ? { custom_name: cleanNullable(patch.custom_name) ?? null } : {}),
+    ...(patchedCustomName !== undefined ? { custom_name: patchedCustomName } : {}),
     ...(cleanPhone !== undefined ? { phone: cleanPhone } : {}),
-    ...(patch.email !== undefined ? { email: cleanNullable(patch.email) ?? null } : {}),
-    ...(patch.maps_url !== undefined ? { maps_url: cleanNullable(patch.maps_url) ?? null } : {}),
-    ...(patch.doorstep_address !== undefined
-      ? { doorstep_address: cleanNullable(patch.doorstep_address) ?? null }
-      : {}),
-    ...(patch.notes !== undefined ? { notes: cleanNullable(patch.notes) ?? null } : {}),
+    ...(patchedEmail !== undefined ? { email: patchedEmail } : {}),
+    ...(patchedMapsUrl !== undefined ? { maps_url: patchedMapsUrl } : {}),
+    ...(patchedAddress !== undefined ? { doorstep_address: patchedAddress } : {}),
+    ...(patchedNotes !== undefined ? { notes: patchedNotes } : {}),
+    ...(nextCleared.length > 0 ? { cleared_fields: nextCleared } : {}),
     ...(patch.source !== undefined ? { source: patch.source } : {}),
     ...(patch.historical_orders !== undefined ? { historical_orders: patch.historical_orders } : {}),
     updated_at: now,

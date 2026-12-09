@@ -10,10 +10,12 @@ vi.mock("./postgres-db", () => ({
 
 import { buildOrderAlertMessage, resolveOrderItemName } from "./orders-local"
 import {
+  boundTwilioBody,
   buildMaskedNotificationStatus,
   getEffectiveNotificationSettings,
   normalizeToE164,
   saveNotificationSettings,
+  toSingleLineTemplateVar,
   type NotificationSettingsRecord,
 } from "./notifications"
 
@@ -136,5 +138,17 @@ describe("WhatsApp agent settings helpers", () => {
     await saveNotificationSettings({ clear_webhook_url: true })
     const afterClear = await getEffectiveNotificationSettings()
     expect(afterClear.webhook_url).toBe("")
+  })
+
+  it("bounds Twilio WhatsApp message bodies to <= 1600 chars and flattens template newlines", () => {
+    const oversized = Array.from({ length: 120 }, (_, i) => `Item ${i + 1} x 2 — ₹199`).join("\n")
+    expect(oversized.length).toBeGreaterThan(1600)
+    const bounded = boundTwilioBody(oversized, 1600)
+    expect(bounded.length).toBeLessThanOrEqual(1600)
+    expect(bounded).toContain("See full order in Go RoBo Admin")
+
+    const templateVar = toSingleLineTemplateVar("Line 1\n  Line 2\r\n\tLine 3   extra")
+    expect(templateVar).toBe("Line 1 | Line 2 | Line 3 extra")
+    expect(templateVar).not.toMatch(/[\r\n]/)
   })
 })

@@ -10,6 +10,7 @@
 
 import crypto from "crypto"
 import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "./local-store"
+import { normalizePhoneForQuery } from "./orders-local"
 import {
   getSupabaseAdmin,
   isSupabaseReachable,
@@ -675,8 +676,9 @@ export async function findOrderByTracking(
   const cleanLower = clean.toLowerCase()
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean)
   const cleanDigits = clean.replace(/\D/g, "")
+  const normalizedDigits = normalizePhoneForQuery(clean)
   const allowPhoneMatch =
-    options.allowPhone !== false && cleanDigits.length >= 6 && !cleanLower.startsWith("grb-")
+    options.allowPhone !== false && normalizedDigits.length >= 6 && !cleanLower.startsWith("grb-")
 
   // Demo fallback for instant preview & transition testing
   if (cleanLower === "demo" || cleanLower === "grb-demo" || cleanLower === "track-demo") {
@@ -719,7 +721,7 @@ export async function findOrderByTracking(
       if (isUuid) {
         query = query.or(`id.eq.${clean},tracking_number.ilike.${clean}`)
       } else if (allowPhoneMatch) {
-        const tailDigits = cleanDigits.slice(-10)
+        const tailDigits = normalizedDigits.slice(-10)
         query = query.or(
           `tracking_number.ilike.${clean},phone.ilike.%${clean}%,phone.ilike.%${tailDigits}%`
         )
@@ -736,7 +738,11 @@ export async function findOrderByTracking(
             d.id?.toLowerCase() === cleanLower
         )
         const phoneMatch = allowPhoneMatch
-          ? data.find((d: any) => (d.phone || "").replace(/\D/g, "").includes(cleanDigits))
+          ? data.find((d: any) => {
+              const storedNorm = normalizePhoneForQuery(d.phone || "")
+              const storedDigits = (d.phone || "").replace(/\D/g, "")
+              return storedNorm.includes(normalizedDigits) || (cleanDigits.length > 0 && storedDigits.includes(cleanDigits))
+            })
           : undefined
         const matched = direct || phoneMatch || null
 
@@ -774,7 +780,11 @@ export async function findOrderByTracking(
   if (prefixMatch) return prefixMatch
 
   const phoneMatch = allowPhoneMatch
-    ? local.find((o) => (o.phone || "").replace(/\D/g, "").includes(cleanDigits))
+    ? local.find((o) => {
+        const storedNorm = normalizePhoneForQuery(o.phone || "")
+        const storedDigits = (o.phone || "").replace(/\D/g, "")
+        return storedNorm.includes(normalizedDigits) || (cleanDigits.length > 0 && storedDigits.includes(cleanDigits))
+      })
     : undefined
 
   return phoneMatch ?? null

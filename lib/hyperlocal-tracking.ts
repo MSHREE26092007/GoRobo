@@ -161,7 +161,7 @@ async function safeCourierFetch(
     const timeout = setTimeout(() => controller.abort(), timeoutMs)
     try {
       const response = await fetch(currentUrl, {
-        method: hop === 0 ? method : "GET",
+        method,
         redirect: "manual",
         signal: controller.signal,
         headers,
@@ -169,6 +169,7 @@ async function safeCourierFetch(
 
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get("location")?.trim()
+        await response.body?.cancel().catch(() => {})
         if (!location || location.startsWith("//")) {
           return { finalUrl: currentUrl, response }
         }
@@ -303,6 +304,7 @@ export async function unshortenUrl(rawUrl: string): Promise<string> {
     try {
       const fetched = await safeCourierFetch(safeStart, method, headers, 2500)
       if (fetched) {
+        await fetched.response.body?.cancel().catch(() => {})
         return fetched.finalUrl
       }
     } catch {

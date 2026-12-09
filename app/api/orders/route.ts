@@ -11,7 +11,7 @@ import {
   type Order,
 } from "@/lib/orders-db"
 import { verifyAdminRequest, maskCustomerName, maskPhone, isSafeOutboundUrl } from "@/lib/security"
-import { getAuthenticatedSession } from "@/lib/auth-server"
+import { getAuthenticatedSession, isOrderOwnedBySession } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import {
@@ -31,21 +31,6 @@ export const dynamic = "force-dynamic"
 const patchOrderWithIdSchema = adminUpdateOrderSchema.extend({
   id: z.string().trim().min(1).max(120),
 })
-
-function isOrderOwnedBySession(order: Order, session: Awaited<ReturnType<typeof getAuthenticatedSession>>): boolean {
-  if (!session.authenticated) return false
-  if (session.role === "admin") return true
-  if (session.userId && order.user_id && order.user_id === session.userId) return true
-  if (session.email && order.customer_email && order.customer_email.toLowerCase() === session.email.toLowerCase()) {
-    return true
-  }
-  if (session.phone && order.phone) {
-    const s10 = session.phone.replace(/\D/g, "").slice(-10)
-    const o10 = order.phone.replace(/\D/g, "").slice(-10)
-    if (s10 && s10 === o10) return true
-  }
-  return false
-}
 
 function redactOrderForPublicTracking(order: Order) {
   return {
@@ -101,7 +86,7 @@ export async function GET(req: NextRequest) {
         )
       }
 
-      if (isAdmin || (session && isOrderOwnedBySession(match, session))) {
+      if (isAdmin || (session && isOrderOwnedBySession(session, match))) {
         return jsonWithCors(req, { success: true, order: match })
       }
 
@@ -127,8 +112,8 @@ export async function GET(req: NextRequest) {
     } else {
       orders = await fetchOrdersForUser({
         userId: session?.userId || undefined,
-        phone: session?.phone || undefined,
-        email: session?.email || undefined,
+        phone: session?.verifiedPhone ?? undefined,
+        email: session?.verifiedEmail ?? undefined,
       })
     }
 

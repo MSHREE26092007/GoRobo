@@ -48,10 +48,18 @@ async function runSecuritySuite() {
 
   // ── TEST 2: Authorized Orders Access (Owner Access Verification) ────────────
   console.log("\n🔹 TEST 2: Authorized Operator Orders Inspection")
-  const authedGoroboOrders = await fetch(`${BASE_URL}/api/gorobo/orders?key=${OWNER_KEY}`)
+  const queryKeyAttempt = await fetch(`${BASE_URL}/api/gorobo/orders?key=${encodeURIComponent(OWNER_KEY)}`)
+  assert(
+    queryKeyAttempt.status === 401,
+    `Query-string ?key=... admin auth is rejected with HTTP 401 Unauthorized (received: ${queryKeyAttempt.status})`
+  )
+
+  const authedGoroboOrders = await fetch(`${BASE_URL}/api/gorobo/orders`, {
+    headers: { "x-admin-key": OWNER_KEY },
+  })
   assert(
     authedGoroboOrders.status === 200,
-    `Authorized GET /api/gorobo/orders?key=... returns HTTP 200 OK (received: ${authedGoroboOrders.status})`
+    `Authorized GET /api/gorobo/orders with x-admin-key header returns HTTP 200 OK (received: ${authedGoroboOrders.status})`
   )
   const authedData = await authedGoroboOrders.json()
   assert(Array.isArray(authedData.orders), `Authorized operator receives valid orders array (count: ${authedData.count})`)
@@ -149,9 +157,15 @@ async function runSecuritySuite() {
     parsedLocationHost !== "attacker-phishing.com" && !parsedLocationHost.endsWith(".attacker-phishing.com"),
     `Malicious external redirect 'https://attacker-phishing.com' blocked (redirected to: ${location || "none"})`
   )
+  const parsedLoc = location ? new URL(location, BASE_URL) : null
+  const isSafeInternalDest = Boolean(
+    parsedLoc &&
+      (parsedLoc.pathname === "/dashboard" ||
+        (parsedLoc.pathname === "/" && parsedLoc.searchParams.get("auth_error") === "missing_code"))
+  )
   assert(
-    location.includes("/dashboard"),
-    `User safely sanitized to internal path '/dashboard'`
+    isSafeInternalDest,
+    `User safely routed to internal fallback (${parsedLoc ? `${parsedLoc.pathname}${parsedLoc.search}` : "none"})`
   )
 
   // ── TEST 8: PII Phone Number Masking on Public Tracking ─────────────────────

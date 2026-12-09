@@ -215,4 +215,120 @@ describe("customers-local helpers", () => {
     expect(merged).toHaveLength(1)
     expect(merged[0].total_spent).toBe(0)
   })
+
+  it("keeps distinct 6-digit phone customers separate instead of colliding by name", () => {
+    expect(getCustomerMatchKey("234567", "Alex")).toBe("phone:234567")
+    expect(getCustomerMatchKey("345678", "Alex")).toBe("phone:345678")
+
+    const merged = mergeCustomersWithOrders(
+      [
+        {
+          id: "cust-6-1",
+          name: "Alex",
+          custom_name: "Alex A",
+          phone: "234567",
+          source: "custom",
+          historical_orders: [],
+          created_at: "2026-12-01T00:00:00Z",
+          updated_at: "2026-12-01T00:00:00Z",
+        },
+        {
+          id: "cust-6-2",
+          name: "Alex",
+          custom_name: "Alex B",
+          phone: "345678",
+          source: "custom",
+          historical_orders: [],
+          created_at: "2026-12-01T00:00:00Z",
+          updated_at: "2026-12-01T00:00:00Z",
+        },
+      ],
+      []
+    )
+    expect(merged).toHaveLength(2)
+  })
+
+  it("preserves admin-cleared null fields while allowing unset fields to inherit fallbacks", () => {
+    const merged = mergeCustomersWithOrders(
+      [
+        {
+          id: "cust-clear-1",
+          name: "Priya",
+          custom_name: "Priya Labs",
+          phone: "9876543211",
+          email: null,
+          maps_url: null,
+          doorstep_address: null,
+          cleared_fields: ["email", "maps_url"],
+          source: "custom",
+          historical_orders: [],
+          created_at: "2026-12-01T00:00:00Z",
+          updated_at: "2026-12-02T00:00:00Z",
+        },
+      ],
+      [
+        {
+          id: "ord-clear-1",
+          created_at: "2026-12-03T10:00:00Z",
+          customer_name: "Priya",
+          customer_email: "old-priya@example.com",
+          phone: "9876543211",
+          delivery_mode: "normal",
+          items: [{ itemId: "1", name: "Sensor", quantity: 1, price: 150 }],
+          subtotal: 150,
+          status: "delivered",
+          tracking_number: "GRB-CLR1",
+          carrier: null,
+          notes: null,
+          maps_url: "https://maps.google.com/?q=chennai",
+          doorstep_address: "Anna Nagar, Chennai",
+          is_historical: false,
+        },
+      ]
+    )
+
+    expect(merged).toHaveLength(1)
+    expect(merged[0].email).toBeNull()
+    expect(merged[0].maps_url).toBeNull()
+    expect(merged[0].doorstep_address).toBe("Anna Nagar, Chennai")
+  })
+
+  it("deduplicates order IDs across buckets when a custom customer changes phone numbers", () => {
+    const movedOrder: Order = {
+      id: "ord-moved-1",
+      created_at: "2026-12-05T10:00:00Z",
+      customer_name: "Kiran",
+      phone: "9000011111",
+      delivery_mode: "buzz",
+      items: [{ itemId: "1", name: "ESP32", quantity: 1, price: 450 }],
+      subtotal: 450,
+      status: "delivered",
+      tracking_number: "GRB-MOV1",
+      carrier: null,
+      notes: null,
+      maps_url: null,
+      is_historical: false,
+    }
+
+    const merged = mergeCustomersWithOrders(
+      [
+        {
+          id: "cust-moved-1",
+          name: "Kiran",
+          custom_name: "Kiran Studio",
+          phone: "9000022222",
+          source: "custom",
+          historical_orders: [{ ...movedOrder, subtotal: 400 }],
+          created_at: "2026-12-01T00:00:00Z",
+          updated_at: "2026-12-06T00:00:00Z",
+        },
+      ],
+      [movedOrder]
+    )
+
+    expect(merged).toHaveLength(1)
+    expect(merged[0].phone).toBe("9000022222")
+    expect(merged[0].order_count).toBe(1)
+    expect(merged[0].total_spent).toBe(450)
+  })
 })

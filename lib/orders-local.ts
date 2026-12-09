@@ -220,6 +220,47 @@ export function resolveOrderItemName(
 }
 
 /** Builds a clean WhatsApp/agent alert message with full component names for new orders. */
+/**
+ * Normalizes a phone string into canonical digit form consistent with checkout storage
+ * (strips leading 0 or 91 country prefix only for 10-digit Indian numbers).
+ */
+export function normalizePhoneForQuery(phone: string): string {
+  const cleaned = String(phone || "")
+    .trim()
+    .replace(/[\s\-()]/g, "")
+    .replace(/^(?:\+?91|0)(?=\d{10}$)/, "")
+  return cleaned.replace(/\D/g, "")
+}
+
+/**
+ * Formats a customer phone for alerts while preserving explicit international country codes.
+ */
+export function formatCustomerPhoneDisplay(phone: string): string {
+  const raw = String(phone || "").trim()
+  if (!raw) return "N/A"
+  const compact = raw.replace(/[\s\-()]/g, "")
+  const digits = compact.replace(/\D/g, "")
+  if (!digits) return raw
+
+  if (compact.startsWith("+")) {
+    if (digits.length === 12 && digits.startsWith("91")) {
+      return `+91 ${digits.slice(2)}`
+    }
+    return `+${digits}`
+  }
+
+  if (digits.length === 10) {
+    return `+91 ${digits}`
+  }
+  if (digits.length === 11 && digits.startsWith("0")) {
+    return `+91 ${digits.slice(1)}`
+  }
+  if (digits.length === 12 && digits.startsWith("91")) {
+    return `+91 ${digits.slice(2)}`
+  }
+  return `+${digits}`
+}
+
 export function buildOrderAlertMessage(input: {
   orderId: string
   trackingNumber?: string | null
@@ -253,7 +294,7 @@ export function buildOrderAlertMessage(input: {
   const lines = [
     `🛒 Order Came! Go RoBo (#${code})`,
     `👤 Customer: ${input.customerName}`,
-    `📞 Phone: +91 ${input.phone.replace(/\D/g, "").slice(-10) || input.phone}`,
+    `📞 Phone: ${formatCustomerPhoneDisplay(input.phone)}`,
     `🚚 Delivery: ${modeLabel}`,
     `📦 Components (${itemLines.length}):`,
     ...itemLines,

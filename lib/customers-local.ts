@@ -2,6 +2,13 @@ import type { Order, OrderItem } from "@/lib/orders-local"
 
 export type CustomerSource = "custom" | "historical" | "live" | "merged"
 
+export type ClearableCustomerField =
+  | "custom_name"
+  | "email"
+  | "maps_url"
+  | "doorstep_address"
+  | "notes"
+
 export interface CustomerStoredRecord {
   id: string
   name: string
@@ -11,6 +18,7 @@ export interface CustomerStoredRecord {
   maps_url?: string | null
   doorstep_address?: string | null
   notes?: string | null
+  cleared_fields?: ClearableCustomerField[]
   source: CustomerSource
   historical_orders?: Order[]
   created_at: string
@@ -53,7 +61,7 @@ export function isSyntheticTestCustomerName(name?: string | null): boolean {
 /** Builds a canonical deduplication key shared between customer records and orders. */
 export function getCustomerMatchKey(phone?: string | null, name?: string | null): string {
   const digits = normalizePhoneDigits(phone)
-  if (digits.length >= 7) {
+  if (digits.length >= 6) {
     return `phone:${digits}`
   }
   const cleanName = String(name || "").trim().toLowerCase()
@@ -164,6 +172,19 @@ export function buildHistoricalCustomerSeeds(rawOrders: Order[]): CustomerStored
   return Array.from(byKey.values())
 }
 
+function applyOrderMetadataFallbacks(base: CustomerStoredRecord, order: Order): void {
+  const cleared = new Set<ClearableCustomerField>(base.cleared_fields || [])
+  if (!base.maps_url && !cleared.has("maps_url") && order.maps_url) {
+    base.maps_url = order.maps_url
+  }
+  if (!base.email && !cleared.has("email") && order.customer_email) {
+    base.email = order.customer_email
+  }
+  if (!base.doorstep_address && !cleared.has("doorstep_address") && order.doorstep_address) {
+    base.doorstep_address = order.doorstep_address
+  }
+}
+
 /** Merges persisted customer records with live/database orders into sorted summaries. */
 export function mergeCustomersWithOrders(
   storedCustomers: CustomerStoredRecord[],
@@ -178,45 +199,84 @@ export function mergeCustomersWithOrders(
       orderMap: Map<string, Order>
     }
   >()
+  const orderOwnerById = new Map<string, string>()
+
+  const claimsHigherPriority = (
+    challenger: CustomerStoredRecord,
+    incumbent: CustomerStoredRecord
+  ): boolean => {
+    const challengerCustom = challenger.source === "custom"
+    const incumbentCustom = incumbent.source === "custom"
+    if (challengerCustom !== incumbentCustom) return challengerCustom
+    return (
+      new Date(challenger.updated_at || 0).getTime() >
+      new Date(incumbent.updated_at || 0).getTime()
+    )
+  }
 
   for (const customer of storedCustomers) {
     const key = getCustomerMatchKey(customer.phone, customer.name)
-    const existing = byKey.get(key)
+    let entry = byKey.get(key)
 
-    if (!existing) {
-      const orderMap = new Map<string, Order>()
-      for (const histOrder of customer.historical_orders || []) {
-        orderMap.set(histOrder.id, {
-          ...histOrder,
-          items: normalizeOrderItems(histOrder.items),
-        })
+    if (!entry) {
+      entry = {
+        base: {
+          ...customer,
+          ...(customer.cleared_fields?.length
+            ? { cleared_fields: Array.from(new Set(customer.cleared_fields)) }
+            : {}),
+        },
+        orderMap: new Map<string, Order>(),
       }
-      byKey.set(key, { base: { ...customer }, orderMap })
-      continue
-    }
+      byKey.set(key, entry)
+    } else {
+      // Always prefer custom profile metadata over historical archive seeds regardless of row order
+      const existingIsCustom = entry.base.source === "custom"
+      const incomingIsCustom = customer.source === "custom"
+      const primary = incomingIsCustom && !existingIsCustom ? customer : entry.base
+      const secondary = primary === customer ? entry.base : customer
+      const cleared = new Set<ClearableCustomerField>(primary.cleared_fields || [])
+      const mergedCleared = Array.from(cleared)
 
-    // Always prefer custom profile metadata over historical archive seeds regardless of row order
-    const existingIsCustom = existing.base.source === "custom"
-    const incomingIsCustom = customer.source === "custom"
-    const primary = incomingIsCustom && !existingIsCustom ? customer : existing.base
-    const secondary = primary === customer ? existing.base : customer
+      entry.base = {
+        ...primary,
+        custom_name:
+          primary.custom_name ||
+          (cleared.has("custom_name") ? null : secondary.custom_name || null),
+        email: primary.email || (cleared.has("email") ? null : secondary.email || null),
+        maps_url:
+          primary.maps_url || (cleared.has("maps_url") ? null : secondary.maps_url || null),
+        doorstep_address:
+          primary.doorstep_address ||
+          (cleared.has("doorstep_address") ? null : secondary.doorstep_address || null),
+        notes: primary.notes || (cleared.has("notes") ? null : secondary.notes || null),
+        ...(mergedCleared.length > 0 ? { cleared_fields: mergedCleared } : {}),
+      }
+    }
 
     for (const histOrder of customer.historical_orders || []) {
-      if (!existing.orderMap.has(histOrder.id)) {
-        existing.orderMap.set(histOrder.id, {
-          ...histOrder,
-          items: normalizeOrderItems(histOrder.items),
-        })
+      const normalizedHist: Order = {
+        ...histOrder,
+        items: normalizeOrderItems(histOrder.items),
       }
-    }
-
-    existing.base = {
-      ...primary,
-      custom_name: primary.custom_name || secondary.custom_name || null,
-      email: primary.email || secondary.email || null,
-      maps_url: primary.maps_url || secondary.maps_url || null,
-      doorstep_address: primary.doorstep_address || secondary.doorstep_address || null,
-      notes: primary.notes || secondary.notes || null,
+      const prevOwnerKey = orderOwnerById.get(histOrder.id)
+      if (!prevOwnerKey) {
+        entry.orderMap.set(histOrder.id, normalizedHist)
+        orderOwnerById.set(histOrder.id, key)
+        continue
+      }
+      if (prevOwnerKey === key) {
+        if (!entry.orderMap.has(histOrder.id)) {
+          entry.orderMap.set(histOrder.id, normalizedHist)
+        }
+        continue
+      }
+      const prevEntry = byKey.get(prevOwnerKey)
+      if (!prevEntry || claimsHigherPriority(entry.base, prevEntry.base)) {
+        prevEntry?.orderMap.delete(histOrder.id)
+        entry.orderMap.set(histOrder.id, normalizedHist)
+        orderOwnerById.set(histOrder.id, key)
+      }
     }
   }
 
@@ -229,6 +289,20 @@ export function mergeCustomersWithOrders(
       ...rawOrder,
       items: normalizeOrderItems(rawOrder.items),
     }
+
+    const existingOwnerKey = orderOwnerById.get(order.id)
+    if (existingOwnerKey) {
+      const ownerBucket = byKey.get(existingOwnerKey)
+      if (ownerBucket) {
+        ownerBucket.orderMap.set(order.id, order)
+        applyOrderMetadataFallbacks(ownerBucket.base, order)
+        if (ownerBucket.base.source === "historical" && !order.is_historical) {
+          ownerBucket.base.source = "merged"
+        }
+        continue
+      }
+    }
+
     const key = getCustomerMatchKey(order.phone, order.customer_name)
     const existing = byKey.get(key)
 
@@ -251,14 +325,12 @@ export function mergeCustomersWithOrders(
         },
         orderMap: new Map([[order.id, order]]),
       })
+      orderOwnerById.set(order.id, key)
     } else {
       // Live DB orders overwrite archived snapshots with the same ID
       existing.orderMap.set(order.id, order)
-      if (!existing.base.maps_url && order.maps_url) existing.base.maps_url = order.maps_url
-      if (!existing.base.email && order.customer_email) existing.base.email = order.customer_email
-      if (!existing.base.doorstep_address && order.doorstep_address) {
-        existing.base.doorstep_address = order.doorstep_address
-      }
+      orderOwnerById.set(order.id, key)
+      applyOrderMetadataFallbacks(existing.base, order)
       if (existing.base.source === "historical" && !order.is_historical) {
         existing.base.source = "merged"
       }

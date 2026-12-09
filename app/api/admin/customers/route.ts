@@ -107,7 +107,7 @@ export async function POST(req: NextRequest) {
 
     const saved = await upsertCustomerRecord({
       name: data.name,
-      custom_name: data.custom_name ?? data.name,
+      ...(data.custom_name !== undefined ? { custom_name: data.custom_name || null } : {}),
       phone: data.phone,
       ...(data.email !== undefined ? { email: data.email || null } : {}),
       ...(data.maps_url !== undefined ? { maps_url: data.maps_url || null } : {}),
@@ -204,6 +204,13 @@ export async function PATCH(req: NextRequest) {
       ...(refreshWarning ? { refreshWarning } : {}),
     })
   } catch (err: unknown) {
+    if (err && typeof err === "object" && (err as { code?: string }).code === "23505") {
+      return jsonWithCors(
+        req,
+        { success: false, error: "Another customer profile already uses that phone number." },
+        { status: 409 }
+      )
+    }
     console.error("[api/admin/customers PATCH] Error:", err)
     return jsonWithCors(
       req,

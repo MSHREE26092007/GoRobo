@@ -11,7 +11,7 @@ import { dispatchReceivedPhotosAlert, enrichOrderItemsWithFullNames } from "@/li
 import {
   getAuthenticatedSession,
   isAuthorizedAdminRequest,
-  type AuthenticatedSession,
+  isOrderOwnedBySession,
 } from "@/lib/auth-server"
 import { maskCustomerName, maskPhone } from "@/lib/security"
 import { guardApiRequest } from "@/lib/api-guard"
@@ -21,23 +21,6 @@ import { scheduleAfterResponse } from "@/lib/background-task"
 import { sendInquiryEmail } from "@/lib/email"
 
 export const dynamic = "force-dynamic"
-
-function isOrderOwnerSession(session: AuthenticatedSession, order: Order): boolean {
-  if (!session.authenticated || !session.userId) return false
-  if (session.role === "admin") return true
-  if (order.user_id && order.user_id === session.userId) return true
-  const sessionDigits = (session.phone || "").replace(/\D/g, "").slice(-10)
-  const orderDigits = (order.phone || "").replace(/\D/g, "").slice(-10)
-  if (sessionDigits.length === 10 && sessionDigits === orderDigits) return true
-  if (
-    session.email &&
-    order.customer_email &&
-    session.email.trim().toLowerCase() === order.customer_email.trim().toLowerCase()
-  ) {
-    return true
-  }
-  return false
-}
 
 export async function OPTIONS(req: NextRequest) {
   return handleCorsPreflight(req, "GET, POST, DELETE, OPTIONS")
@@ -84,7 +67,7 @@ export async function GET(req: NextRequest) {
       getAuthenticatedSession(req),
       enrichOrderItemsWithFullNames(order.items || []),
     ])
-    const canViewPhotos = isAdmin || isOrderOwnerSession(session, order)
+    const canViewPhotos = isAdmin || isOrderOwnedBySession(session, order)
 
     const rawPhotos = canViewPhotos
       ? await getReceivedPhotosByOrder(order.id, order.tracking_number)
@@ -157,7 +140,7 @@ export async function POST(req: NextRequest) {
       isAuthorizedAdminRequest(req),
       getAuthenticatedSession(req),
     ])
-    const isOwner = isOrderOwnerSession(session, order)
+    const isOwner = isOrderOwnedBySession(session, order)
 
     if (!isAdmin && !isOwner) {
       return jsonWithCors(

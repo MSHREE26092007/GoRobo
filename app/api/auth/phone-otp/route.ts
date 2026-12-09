@@ -73,34 +73,54 @@ async function resolveAuthoritativeAddresses(
   localUsers: Record<string, Record<string, unknown>>
 ): Promise<{ foundUser: boolean; addresses: Address[] }> {
   const pgEnabled = isPostgresConfigured()
-  const neonUser = pgEnabled
-    ? await getUserProfileFromNeon({
-        userId: session.userId,
-        email: session.provider === "google" ? null : session.email,
-        phone: session.provider === "phone_otp" ? session.phone : null,
-        throwOnPgError: true,
-      })
-    : null
 
-  if (neonUser && Array.isArray(neonUser.saved_addresses)) {
-    return { foundUser: true, addresses: [...(neonUser.saved_addresses as Address[])] }
+  if (session.provider === "google") {
+    const googleProfile = await getUserProfileFromNeon({
+      userId: session.userId,
+      throwOnPgError: pgEnabled,
+    })
+    if (googleProfile && Array.isArray(googleProfile.saved_addresses)) {
+      return { foundUser: true, addresses: [...(googleProfile.saved_addresses as Address[])] }
+    }
+    return { foundUser: Boolean(googleProfile), addresses: [] }
   }
 
-  if (isSupabaseCloudConfigured() && session.provider === "supabase" && session.userId) {
-    try {
-      if ((await isSupabaseReachable()).reachable) {
-        const admin = getSupabaseAdmin()
-        const { data: profile } = await admin
-          .from("users")
-          .select("saved_addresses")
-          .eq("id", session.userId)
-          .maybeSingle()
-        if (profile && Array.isArray(profile.saved_addresses)) {
-          return { foundUser: true, addresses: [...(profile.saved_addresses as Address[])] }
-        }
+  if (session.provider === "supabase" && session.userId) {
+    if (pgEnabled) {
+      const existingNeon = await getUserProfileFromNeon({
+        userId: session.userId,
+        throwOnPgError: true,
+      })
+      if (existingNeon && Array.isArray(existingNeon.saved_addresses)) {
+        return { foundUser: true, addresses: [...(existingNeon.saved_addresses as Address[])] }
       }
-    } catch {
-      // fall back to local below only when Postgres is not authoritative
+    }
+
+    if (isSupabaseCloudConfigured()) {
+      try {
+        if ((await isSupabaseReachable()).reachable) {
+          const admin = getSupabaseAdmin()
+          const { data: profile } = await admin
+            .from("users")
+            .select("saved_addresses")
+            .eq("id", session.userId)
+            .maybeSingle()
+          if (profile && Array.isArray(profile.saved_addresses)) {
+            return { foundUser: true, addresses: [...(profile.saved_addresses as Address[])] }
+          }
+        }
+      } catch {
+        // fallback to local entry only when Supabase is unreachable
+      }
+    }
+  } else if (pgEnabled && session.userId) {
+    const neonUser = await getUserProfileFromNeon({
+      userId: session.userId,
+      phone: session.verifiedPhone || session.phone,
+      throwOnPgError: true,
+    })
+    if (neonUser && Array.isArray(neonUser.saved_addresses)) {
+      return { foundUser: true, addresses: [...(neonUser.saved_addresses as Address[])] }
     }
   }
 
@@ -112,7 +132,7 @@ async function resolveAuthoritativeAddresses(
     }
   }
 
-  return { foundUser: Boolean(neonUser), addresses: [] }
+  return { foundUser: session.provider === "phone_otp" && pgEnabled, addresses: [] }
 }
 
 async function persistAuthoritativeAddresses(
@@ -125,31 +145,75 @@ async function persistAuthoritativeAddresses(
   const pgEnabled = isPostgresConfigured()
   const resolvedName = fallbackName || session.name || "Go-RoBo Maker"
 
-  // Persist to authoritative DB first before confirming or updating local cache
-  if (pgEnabled && session.userId) {
+  if (session.provider === "google" && session.userId) {
+    // Handles both Neon Postgres (when configured) and neon_users_fallback.json (when Postgres is disabled)
     await saveUserAddressesInNeon({
       userId: session.userId,
       email: session.email,
       phone: session.phone,
       name: resolvedName,
       addresses,
+      allowCreate: false,
     })
+    return
   }
 
-  if (isSupabaseCloudConfigured() && session.provider === "supabase" && session.userId) {
-    const admin = getSupabaseAdmin()
-    const { error } = await admin
-      .from("users")
-      .update({ saved_addresses: addresses, updated_at: new Date().toISOString() })
-      .eq("id", session.userId)
-    if (error && !pgEnabled) {
-      throw new Error(error.message)
+  if (session.provider === "supabase" && session.userId) {
+    let supabaseSaved = false
+    if (isSupabaseCloudConfigured()) {
+      const admin = getSupabaseAdmin()
+      const { error } = await admin
+        .from("users")
+        .update({ saved_addresses: addresses, updated_at: new Date().toISOString() })
+        .eq("id", session.userId)
+      if (error) {
+        throw new Error(error.message)
+      }
+      supabaseSaved = true
     }
+
+    if (pgEnabled) {
+      await saveUserAddressesInNeon({
+        userId: session.userId,
+        email: null,
+        phone: session.phone,
+        name: resolvedName,
+        addresses,
+        allowCreate: false,
+      })
+    }
+
+    const existing = (localUsers[storageKey] as Record<string, unknown> | undefined) || {
+      uid: session.userId,
+      phone: session.phone || "",
+      name: resolvedName,
+      email: session.email || "",
+      created_at: new Date().toISOString(),
+      role: "customer",
+    }
+    localUsers[storageKey] = {
+      ...existing,
+      addresses,
+    }
+    writeLocalUsers(localUsers, !pgEnabled && !supabaseSaved)
+    return
+  }
+
+  // Verified phone_otp session
+  if (pgEnabled && session.userId) {
+    await saveUserAddressesInNeon({
+      userId: session.userId,
+      email: null,
+      phone: session.verifiedPhone || session.phone,
+      name: resolvedName,
+      addresses,
+      allowCreate: true,
+    })
   }
 
   const existing = (localUsers[storageKey] as Record<string, unknown> | undefined) || {
     uid: session.userId,
-    phone: session.phone || "",
+    phone: session.verifiedPhone || session.phone || "",
     name: resolvedName,
     email: session.email || "",
     created_at: new Date().toISOString(),
@@ -435,7 +499,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Never trust top-level body.phone as an account lookup key for Google or Supabase accounts.
-    const sessionPhone = session.phone ? cleanPhone(session.phone) : ""
+    const rawSessionPhone = session.verifiedPhone || session.phone || ""
+    const sessionPhone = rawSessionPhone ? cleanPhone(rawSessionPhone) : ""
     if (session.provider === "phone_otp" && sessionPhone.length !== 10) {
       return jsonWithCors(
         req,
@@ -533,36 +598,61 @@ export async function POST(req: NextRequest) {
     }
 
     if (body.action === "update-profile") {
-      if (body.name && pgEnabled) {
+      if (body.name && session.provider === "google") {
         await updateUserNameInNeon({
           userId: session.userId,
           name: body.name,
         })
+        return jsonWithCors(req, { success: true, message: "Profile updated." })
+      }
+
+      if (body.name && pgEnabled && session.provider === "phone_otp") {
+        await updateUserNameInNeon({
+          userId: session.userId,
+          name: body.name,
+          phone: sessionPhone || null,
+        })
       }
 
       if (isSupabaseCloudConfigured() && session.provider === "supabase") {
-        try {
-          const admin = getSupabaseAdmin()
-          const updateFields: Record<string, unknown> = { updated_at: new Date().toISOString() }
-          if (body.name) updateFields.name = body.name
-          await admin.from("users").update(updateFields).eq("id", session.userId)
-        } catch (err) {
-          if (!pgEnabled) throw err
+        const admin = getSupabaseAdmin()
+        const updateFields: Record<string, unknown> = { updated_at: new Date().toISOString() }
+        if (body.name) updateFields.name = body.name
+        const { error } = await admin.from("users").update(updateFields).eq("id", session.userId)
+        if (error) {
+          throw new Error(error.message)
+        }
+        if (body.name && pgEnabled) {
+          await updateUserNameInNeon({
+            userId: session.userId,
+            name: body.name,
+            phone: session.phone,
+          }).catch(() => {})
         }
       }
 
       const localUsers = readLocalUsers()
-      const existingUser = (localUsers[storageKey] as Record<string, unknown>) || { uid: session.userId }
+      const existingUser = (localUsers[storageKey] as Record<string, unknown>) || {
+        uid: session.userId,
+        phone: sessionPhone || session.phone || "",
+      }
       if (body.name) existingUser.name = body.name
       if (body.email && session.provider === "phone_otp") existingUser.email = body.email
       localUsers[storageKey] = existingUser
-      writeLocalUsers(localUsers, !pgEnabled)
+      writeLocalUsers(localUsers, !pgEnabled && session.provider !== "supabase")
 
       return jsonWithCors(req, { success: true, message: "Profile updated." })
     }
 
     return jsonWithCors(req, { success: false, error: "Unknown action" }, { status: 400 })
   } catch (err: unknown) {
+    if (err instanceof Error && err.message === "GOOGLE_REAUTH_REQUIRED") {
+      return jsonWithCors(
+        req,
+        { success: false, error: "Google profile session needs refresh. Please sign in with Google again." },
+        { status: 401 }
+      )
+    }
     console.error("[phone-otp route error]:", err)
     return jsonWithCors(req, { success: false, error: "Internal server error" }, { status: 500 })
   }

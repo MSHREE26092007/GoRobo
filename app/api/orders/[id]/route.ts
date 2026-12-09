@@ -6,7 +6,7 @@ import {
   type OrderStatus,
 } from "@/lib/orders-db"
 import { verifyAdminRequest, maskCustomerName, maskPhone, isSafeOutboundUrl } from "@/lib/security"
-import { getAuthenticatedSession } from "@/lib/auth-server"
+import { getAuthenticatedSession, isOrderOwnedBySession } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import { adminUpdateOrderSchema, formatZodError } from "@/lib/validation"
@@ -49,13 +49,7 @@ export async function GET(
     }
 
     const session = await getAuthenticatedSession(req)
-    const isOwner =
-      session.authenticated &&
-      ((session.userId && order.user_id && order.user_id === session.userId) ||
-        (session.email && order.customer_email && order.customer_email.toLowerCase() === session.email.toLowerCase()) ||
-        (session.phone &&
-          order.phone &&
-          session.phone.replace(/\D/g, "").slice(-10) === order.phone.replace(/\D/g, "").slice(-10)))
+    const isOwner = isOrderOwnedBySession(session, order)
 
     if (isOwner) {
       return jsonWithCors(req, { success: true, order })

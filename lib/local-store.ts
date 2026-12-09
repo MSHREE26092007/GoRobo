@@ -47,14 +47,15 @@ export function resolveLocalStorePaths(primaryFileName: string, tmpFileName: str
 
 /**
  * Reads a JSON store, distinguishing a missing store from an intentionally empty array/object.
- * Always prefers `primary` when present (writing to `primary` retires any stale `tmp` snapshot).
+ * Checks `tmp` before `primary` so an updated fallback on read-only filesystems is never masked by a stale bundled file;
+ * writing to a writable `primary` retires any stale `tmp` snapshot.
  */
 export function readJsonStore<T>(
   paths: LocalStorePaths,
   fallback: T,
   validate?: (val: unknown) => val is T
 ): { exists: boolean; data: T } {
-  for (const file of [paths.primary, paths.tmp]) {
+  for (const file of [paths.tmp, paths.primary]) {
     try {
       if (fs.existsSync(/*turbopackIgnore: true*/ file)) {
         const parsed: unknown = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8"))

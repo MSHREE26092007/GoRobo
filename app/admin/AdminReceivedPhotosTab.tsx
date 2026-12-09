@@ -9,6 +9,7 @@ export function AdminReceivedPhotosTab() {
   const [photos, setPhotos] = useState<ReceivedComponentPhotoRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
 
   const loadPhotos = async () => {
@@ -59,12 +60,21 @@ export function AdminReceivedPhotosTab() {
 
   async function handleDelete(id: string) {
     if (!window.confirm("Delete this uploaded customer photo?")) return
-    const res = await fetch(`/api/orders/received-photos?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-      credentials: "include",
-    })
-    if (res.ok) {
+    setActionError(null)
+    try {
+      const res = await fetch(`/api/orders/received-photos?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        credentials: "include",
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setActionError(data?.error || `Failed to delete photo (HTTP ${res.status}).`)
+        return
+      }
       setPhotos((prev) => prev.filter((p) => p.id !== id))
+    } catch (err) {
+      console.error("[AdminReceivedPhotosTab] Delete failed:", err)
+      setActionError("Network error while deleting photo. Please try again.")
     }
   }
 
@@ -91,6 +101,20 @@ export function AdminReceivedPhotosTab() {
           Refresh Gallery
         </button>
       </div>
+
+      {actionError && (
+        <div className="flex items-center justify-between rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200">
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            aria-label="Dismiss delete error"
+            className="text-rose-200/70 hover:text-white"
+          >
+            <X className="size-3.5" />
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-white/8 bg-white/2 py-16 text-white/40">

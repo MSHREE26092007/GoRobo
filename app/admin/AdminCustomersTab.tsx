@@ -26,8 +26,14 @@ import {
   Zap,
 } from "lucide-react"
 import type { CustomerRecord } from "@/lib/customers-local"
-import { STATUS_LABELS, type Order } from "@/lib/orders-local"
+import { formatCustomerPhoneDisplay, STATUS_LABELS, type Order } from "@/lib/orders-local"
 import { formatINR } from "@/lib/products"
+
+function getWhatsAppPhoneDigits(phone?: string | null): string | null {
+  const formatted = formatCustomerPhoneDisplay(String(phone || ""))
+  const digits = formatted.replace(/\D/g, "")
+  return digits.length >= 10 && digits.length <= 15 ? digits : null
+}
 
 interface AdminCustomersTabProps {
   orders?: Order[]
@@ -138,8 +144,13 @@ function CustomerFormModal({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const savingRef = useRef(false)
+  const safeClose = useCallback(() => {
+    if (!savingRef.current) onClose()
+  }, [onClose])
+
   const dialogRef = useRef<HTMLDivElement>(null)
-  useModalFocusTrap(dialogRef, onClose)
+  useModalFocusTrap(dialogRef, safeClose)
 
   const titleId = useId()
   const nameId = useId()
@@ -153,36 +164,54 @@ function CustomerFormModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
-    if (!name.trim() || !phone.trim()) {
+    const submitTarget = initialCustomer
+    const trimmedName = name.trim()
+    const trimmedPhone = phone.trim()
+    if (!trimmedName || !trimmedPhone) {
       setError("Customer name and mobile number are required.")
       return
     }
     setSaving(true)
+    savingRef.current = true
     try {
+      const trimmedCustom = customName.trim()
       const trimmedEmail = email.trim()
       const trimmedMaps = mapsUrl.trim()
       const trimmedAddress = address.trim()
       const trimmedNotes = notes.trim()
-      const payload = hasPersistedProfile && initialCustomer
-        ? {
-            id: initialCustomer.id,
-            name: name.trim(),
-            custom_name: customName.trim() || name.trim(),
-            phone: phone.trim(),
-            email: trimmedEmail || null,
-            maps_url: trimmedMaps || null,
-            doorstep_address: trimmedAddress || null,
-            notes: trimmedNotes || null,
-          }
-        : {
-            name: name.trim(),
-            custom_name: customName.trim() || name.trim(),
-            phone: phone.trim(),
-            ...(trimmedEmail ? { email: trimmedEmail } : {}),
-            ...(trimmedMaps ? { maps_url: trimmedMaps } : {}),
-            ...(trimmedAddress ? { doorstep_address: trimmedAddress } : {}),
-            ...(trimmedNotes ? { notes: trimmedNotes } : {}),
-          }
+
+      let payload: Record<string, unknown>
+      if (hasPersistedProfile && submitTarget) {
+        const diff: Record<string, unknown> = { id: submitTarget.id }
+        if (trimmedName !== (submitTarget.name || "").trim()) diff.name = trimmedName
+        if (trimmedCustom !== (submitTarget.custom_name || "").trim()) {
+          diff.custom_name = trimmedCustom || null
+        }
+        if (trimmedPhone !== (submitTarget.phone || "").trim()) diff.phone = trimmedPhone
+        if (trimmedEmail !== (submitTarget.email || "").trim()) {
+          diff.email = trimmedEmail || null
+        }
+        if (trimmedMaps !== (submitTarget.maps_url || "").trim()) {
+          diff.maps_url = trimmedMaps || null
+        }
+        if (trimmedAddress !== (submitTarget.doorstep_address || "").trim()) {
+          diff.doorstep_address = trimmedAddress || null
+        }
+        if (trimmedNotes !== (submitTarget.notes || "").trim()) {
+          diff.notes = trimmedNotes || null
+        }
+        payload = diff
+      } else {
+        payload = {
+          name: trimmedName,
+          ...(trimmedCustom ? { custom_name: trimmedCustom } : {}),
+          phone: trimmedPhone,
+          ...(trimmedEmail ? { email: trimmedEmail } : {}),
+          ...(trimmedMaps ? { maps_url: trimmedMaps } : {}),
+          ...(trimmedAddress ? { doorstep_address: trimmedAddress } : {}),
+          ...(trimmedNotes ? { notes: trimmedNotes } : {}),
+        }
+      }
 
       const res = await fetch("/api/admin/customers", {
         method: hasPersistedProfile ? "PATCH" : "POST",
@@ -199,6 +228,7 @@ function CustomerFormModal({
     } catch {
       setError("Network error while saving customer.")
     } finally {
+      savingRef.current = false
       setSaving(false)
     }
   }
@@ -206,7 +236,7 @@ function CustomerFormModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
-      onClick={onClose}
+      onClick={safeClose}
     >
       <div
         ref={dialogRef}
@@ -228,9 +258,10 @@ function CustomerFormModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={safeClose}
+            disabled={saving}
             aria-label="Close customer form"
-            className="rounded-lg p-1.5 text-white/40 hover:bg-white/8 hover:text-white transition"
+            className="rounded-lg p-1.5 text-white/40 hover:bg-white/8 hover:text-white disabled:opacity-40 transition"
           >
             <X className="size-5" />
           </button>
@@ -343,8 +374,9 @@ function CustomerFormModal({
           <div className="flex items-center justify-end gap-2 pt-2">
             <button
               type="button"
-              onClick={onClose}
-              className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-white/70 hover:bg-white/10 transition"
+              onClick={safeClose}
+              disabled={saving}
+              className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-white/70 hover:bg-white/10 disabled:opacity-40 transition"
             >
               Cancel
             </button>
@@ -409,7 +441,7 @@ function CustomerOrdersModal({
             <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-white/60">
               <span className="inline-flex items-center gap-1 font-mono">
                 <Phone className="size-3 text-emerald-400" />
-                +91 {customer.phone}
+                {formatCustomerPhoneDisplay(customer.phone)}
               </span>
               {customer.email && (
                 <span className="inline-flex items-center gap-1">
@@ -933,7 +965,7 @@ export function AdminCustomersTab({
                       )}
                     </td>
                     <td className="px-4 py-3.5 align-top font-mono text-xs text-white/75">
-                      <div>+91 {customer.phone}</div>
+                      <div>{formatCustomerPhoneDisplay(customer.phone)}</div>
                       {customer.email && (
                         <div className="mt-0.5 font-sans text-[11px] text-white/45">{customer.email}</div>
                       )}
@@ -1000,18 +1032,24 @@ export function AdminCustomersTab({
                     </td>
                     <td className="px-4 py-3.5 align-top text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        <a
-                          href={`https://wa.me/91${customer.phone}?text=${encodeURIComponent(
-                            `Hi ${customer.custom_name || customer.name}, thanks for shopping with Go RoBo Chennai!`
-                          )}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="Message on WhatsApp"
-                          aria-label={`Message ${customer.name} on WhatsApp`}
-                          className="rounded-lg p-1.5 text-white/40 hover:bg-emerald-500/20 hover:text-emerald-400 transition"
-                        >
-                          <MessageCircle className="size-4" />
-                        </a>
+                        {(() => {
+                          const waPhone = getWhatsAppPhoneDigits(customer.phone)
+                          if (!waPhone) return null
+                          return (
+                            <a
+                              href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
+                                `Hi ${customer.custom_name || customer.name}, thanks for shopping with Go RoBo Chennai!`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Message on WhatsApp"
+                              aria-label={`Message ${customer.name} on WhatsApp`}
+                              className="rounded-lg p-1.5 text-white/40 hover:bg-emerald-500/20 hover:text-emerald-400 transition"
+                            >
+                              <MessageCircle className="size-4" />
+                            </a>
+                          )
+                        })()}
                         <button
                           type="button"
                           onClick={() => setSelectedCustomer(customer)}
@@ -1029,15 +1067,17 @@ export function AdminCustomersTab({
                         >
                           <Edit3 className="size-4" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteCustomer(customer)}
-                          title="Delete customer profile"
-                          aria-label={`Delete ${customer.name}`}
-                          className="rounded-lg p-1.5 text-white/40 hover:bg-red-500/20 hover:text-red-400 transition cursor-pointer"
-                        >
-                          <Trash2 className="size-4" />
-                        </button>
+                        {customer.source !== "live" && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteCustomer(customer)}
+                            title="Delete customer profile"
+                            aria-label={`Delete ${customer.name}`}
+                            className="rounded-lg p-1.5 text-white/40 hover:bg-red-500/20 hover:text-red-400 transition cursor-pointer"
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -1060,7 +1100,9 @@ export function AdminCustomersTab({
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 font-mono text-xs text-white/55">+91 {customer.phone}</p>
+                    <p className="mt-0.5 font-mono text-xs text-white/55">
+                      {formatCustomerPhoneDisplay(customer.phone)}
+                    </p>
                   </div>
                   <div className="text-right">
                     <span className="font-mono text-sm font-bold text-emerald-400">
@@ -1110,6 +1152,8 @@ export function AdminCustomersTab({
                   <button
                     type="button"
                     onClick={() => setFormCustomer(customer)}
+                    title="Edit customer profile"
+                    aria-label={`Edit ${customer.name}`}
                     className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-white/75 cursor-pointer"
                   >
                     <Edit3 className="size-3.5" />
@@ -1130,8 +1174,22 @@ export function AdminCustomersTab({
             setSelectedCustomer(null)
             setFormCustomer(target)
           }}
-          onOpenInvoiceModal={onOpenInvoiceModal}
-          onSelectOrder={onSelectOrder}
+          onOpenInvoiceModal={
+            onOpenInvoiceModal
+              ? (order) => {
+                  setSelectedCustomer(null)
+                  onOpenInvoiceModal(order)
+                }
+              : undefined
+          }
+          onSelectOrder={
+            onSelectOrder
+              ? (order) => {
+                  setSelectedCustomer(null)
+                  onSelectOrder(order)
+                }
+              : undefined
+          }
         />
       )}
 

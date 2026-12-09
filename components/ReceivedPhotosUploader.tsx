@@ -55,6 +55,39 @@ interface StagedPhoto {
 
 const ALL_KIT_ID = "all-components"
 const ALL_KIT_LABEL = "All Received Components (Complete Kit)"
+const MAX_UPLOAD_JSON_BYTES = 2_500_000
+
+/** Splits staged photos into size-bounded batches so every request clears Vercel's 4.5 MB limit. */
+function chunkPhotosByPayloadLimit(
+  photos: StagedPhoto[],
+  basePayload: { codeOrOrderId: string; phoneLast4?: string; customerNote?: string }
+): StagedPhoto[][] {
+  const baseBytes = JSON.stringify({ ...basePayload, photos: [] }).length
+  const chunks: StagedPhoto[][] = []
+  let current: StagedPhoto[] = []
+  let currentBytes = baseBytes
+
+  for (const photo of photos) {
+    const itemBytes =
+      JSON.stringify({
+        itemId: photo.itemId,
+        itemName: photo.itemName,
+        imageDataUrl: photo.imageDataUrl,
+        caption: photo.caption.trim() || undefined,
+      }).length + 2
+
+    if (current.length > 0 && currentBytes + itemBytes > MAX_UPLOAD_JSON_BYTES) {
+      chunks.push(current)
+      current = [photo]
+      currentBytes = baseBytes + itemBytes
+    } else {
+      current.push(photo)
+      currentBytes += itemBytes
+    }
+  }
+  if (current.length > 0) chunks.push(current)
+  return chunks
+}
 
 /** Compresses a browser File into a crisp <=1280px JPEG data URL cleanly. */
 async function compressImageFileToDataUrl(file: File): Promise<string> {
@@ -119,6 +152,10 @@ export function ReceivedPhotosUploader() {
   const [previewLightboxUrl, setPreviewLightboxUrl] = useState<string | null>(null)
   const photoSeqRef = useRef(0)
   const orderGenRef = useRef(0)
+  const fileOpRef = useRef(0)
+  const submitOpRef = useRef(0)
+  const activeLookupCodeRef = useRef(initialCode.trim())
+  const displayedOrderIdRef = useRef<string | null>(null)
 
   const lookupInputId = useId()
   const mainFileInputId = useId()
@@ -131,7 +168,12 @@ export function ReceivedPhotosUploader() {
       setLookupError("Please enter your tracking number (e.g. GRB-1AAC9) or Order ID.")
       return
     }
+    activeLookupCodeRef.current = clean
     const gen = ++orderGenRef.current
+    fileOpRef.current += 1
+    submitOpRef.current += 1
+    setProcessingFiles(false)
+    setSubmitting(false)
     setLoadingOrder(true)
     setLookupError(null)
     setSubmitFeedback(null)
@@ -143,15 +185,21 @@ export function ReceivedPhotosUploader() {
       const data = await res.json().catch(() => ({}))
       if (gen !== orderGenRef.current) return
       if (!res.ok || !data.success || !data.order) {
+        displayedOrderIdRef.current = null
         setOrder(null)
         setUploadedPhotos([])
         setStagedPhotos([])
         setLookupError(data.error || "Could not find an order matching that tracking code.")
         return
       }
-      setOrder(data.order as OrderLookupInfo)
+      const nextOrder = data.order as OrderLookupInfo
+      const changedOrder = displayedOrderIdRef.current !== nextOrder.id
+      displayedOrderIdRef.current = nextOrder.id
+      setOrder(nextOrder)
       setUploadedPhotos(Array.isArray(data.photos) ? (data.photos as ReceivedComponentPhotoRecord[]) : [])
-      setStagedPhotos([])
+      if (changedOrder) {
+        setStagedPhotos([])
+      }
     } catch {
       if (gen === orderGenRef.current) {
         setLookupError("Network error while looking up your order.")
@@ -166,38 +214,25 @@ export function ReceivedPhotosUploader() {
   useEffect(() => {
     const clean = initialCode.trim()
     if (!clean) return
-    const gen = ++orderGenRef.current
-    let active = true
-    fetch(`/api/orders/received-photos?code=${encodeURIComponent(clean)}`, {
-      credentials: "include",
-      cache: "no-store",
-    })
-      .then(async (res) => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
-      .then(({ ok, data }) => {
-        if (!active || gen !== orderGenRef.current) return
-        if (!ok || !data.success || !data.order) {
-          setOrder(null)
-          setUploadedPhotos([])
-          setStagedPhotos([])
-          setLookupError(data.error || "Could not find an order matching that tracking code.")
-          return
-        }
-        setOrder(data.order as OrderLookupInfo)
-        setUploadedPhotos(Array.isArray(data.photos) ? (data.photos as ReceivedComponentPhotoRecord[]) : [])
-        setStagedPhotos([])
-      })
-      .catch(() => {
-        if (active && gen === orderGenRef.current) {
-          setLookupError("Network error while looking up your order.")
-        }
-      })
-    return () => {
-      active = false
-    }
-  }, [initialCode, isAuthenticated])
+    setLookupInput(initialCode)
+    void loadOrderDetails(clean)
+  }, [initialCode, loadOrderDetails])
+
+  useEffect(() => {
+    const activeCode = activeLookupCodeRef.current
+    if (!activeCode) return
+    void loadOrderDetails(activeCode)
+  }, [isAuthenticated, loadOrderDetails])
 
   async function handleFilesChosen(files: FileList | null, targetItem?: { itemId: string; itemName: string }) {
     if (!files || files.length === 0) return
+    if (loadingOrder || !order) {
+      setSubmitFeedback({
+        tone: "err",
+        text: "Wait for the order lookup to finish before attaching component photos.",
+      })
+      return
+    }
     const remainingSlots = Math.max(0, 12 - stagedPhotos.length)
     if (remainingSlots === 0) {
       setSubmitFeedback({ tone: "err", text: "Maximum 12 photos per upload batch." })
@@ -205,6 +240,8 @@ export function ReceivedPhotosUploader() {
     }
 
     const gen = orderGenRef.current
+    const opId = ++fileOpRef.current
+    const selectedOrderId = order.id
     const chosenTarget = targetItem || activeTargetItem
     setProcessingFiles(true)
     setSubmitFeedback(null)
@@ -213,7 +250,7 @@ export function ReceivedPhotosUploader() {
       const slice = Array.from(files).slice(0, remainingSlots)
       for (const file of slice) {
         const imageDataUrl = await compressImageFileToDataUrl(file)
-        if (gen !== orderGenRef.current) return
+        if (gen !== orderGenRef.current || displayedOrderIdRef.current !== selectedOrderId) return
         photoSeqRef.current += 1
         nextStaged.push({
           localId: `staged-${photoSeqRef.current}`,
@@ -224,17 +261,17 @@ export function ReceivedPhotosUploader() {
           fileName: file.name,
         })
       }
-      if (gen !== orderGenRef.current) return
+      if (gen !== orderGenRef.current || displayedOrderIdRef.current !== selectedOrderId) return
       setStagedPhotos((prev) => [...prev, ...nextStaged])
     } catch (err) {
-      if (gen === orderGenRef.current) {
+      if (gen === orderGenRef.current && displayedOrderIdRef.current === selectedOrderId) {
         setSubmitFeedback({
           tone: "err",
           text: err instanceof Error ? err.message : "Could not process selected photo.",
         })
       }
     } finally {
-      if (gen === orderGenRef.current) {
+      if (opId === fileOpRef.current) {
         setProcessingFiles(false)
       }
     }
@@ -260,51 +297,70 @@ export function ReceivedPhotosUploader() {
     }
 
     const gen = orderGenRef.current
-    const batch = [...stagedPhotos]
-    const submittedIds = new Set(batch.map((p) => p.localId))
+    const opId = ++submitOpRef.current
+    const codeOrOrderId = order.tracking_number || order.id
+    const basePayload = {
+      codeOrOrderId,
+      ...(order.requires_phone_last4 ? { phoneLast4: phoneLast4.trim() } : {}),
+      customerNote: customerNote.trim() || undefined,
+    }
+    const batches = chunkPhotosByPayloadLimit([...stagedPhotos], basePayload)
+    let uploadedTotal = 0
+
     setSubmitting(true)
     setSubmitFeedback(null)
     try {
-      const res = await fetch("/api/orders/received-photos", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          codeOrOrderId: order.tracking_number || order.id,
-          ...(order.requires_phone_last4 ? { phoneLast4: phoneLast4.trim() } : {}),
-          customerNote: customerNote.trim() || undefined,
-          photos: batch.map((p) => ({
-            itemId: p.itemId,
-            itemName: p.itemName,
-            imageDataUrl: p.imageDataUrl,
-            caption: p.caption.trim() || undefined,
-          })),
-        }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (gen !== orderGenRef.current) return
-      if (!res.ok || !data.success) {
-        setSubmitFeedback({
-          tone: "err",
-          text: data.error || "Could not upload received component photos.",
+      for (let i = 0; i < batches.length; i++) {
+        const subBatch = batches[i]
+        const sentIds = new Set(subBatch.map((p) => p.localId))
+        const res = await fetch("/api/orders/received-photos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            ...basePayload,
+            photos: subBatch.map((p) => ({
+              itemId: p.itemId,
+              itemName: p.itemName,
+              imageDataUrl: p.imageDataUrl,
+              caption: p.caption.trim() || undefined,
+            })),
+          }),
         })
-        return
+        const data = await res.json().catch(() => ({}))
+        if (gen !== orderGenRef.current) return
+        if (!res.ok || !data.success) {
+          const partialNote =
+            uploadedTotal > 0 ? ` (${uploadedTotal} earlier photo(s) uploaded; remaining photos kept below.)` : ""
+          setSubmitFeedback({
+            tone: "err",
+            text: `${data.error || "Could not upload received component photos."}${partialNote}`,
+          })
+          return
+        }
+        uploadedTotal += Number(data.uploadedCount ?? subBatch.length)
+        if (Array.isArray(data.photos)) {
+          setUploadedPhotos(data.photos as ReceivedComponentPhotoRecord[])
+        }
+        setStagedPhotos((prev) => prev.filter((p) => !sentIds.has(p.localId)))
       }
-      if (Array.isArray(data.photos)) {
-        setUploadedPhotos(data.photos as ReceivedComponentPhotoRecord[])
-      }
-      setStagedPhotos((prev) => prev.filter((p) => !submittedIds.has(p.localId)))
+
       setCustomerNote("")
       setSubmitFeedback({
         tone: "ok",
-        text: `Uploaded ${data.uploadedCount ?? 1} photo(s) successfully! Go RoBo has received your confirmation.`,
+        text: `Uploaded ${uploadedTotal || 1} photo(s) successfully! Go RoBo has received your confirmation.`,
       })
     } catch {
       if (gen === orderGenRef.current) {
-        setSubmitFeedback({ tone: "err", text: "Network error while uploading photos." })
+        const partialNote =
+          uploadedTotal > 0 ? ` (${uploadedTotal} photo(s) saved before the error; remaining photos kept below.)` : ""
+        setSubmitFeedback({
+          tone: "err",
+          text: `Network error while uploading photos.${partialNote}`,
+        })
       }
     } finally {
-      if (gen === orderGenRef.current) {
+      if (opId === submitOpRef.current) {
         setSubmitting(false)
       }
     }

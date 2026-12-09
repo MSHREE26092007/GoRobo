@@ -1,6 +1,7 @@
 import type { Product } from "./products"
 import {
   HISTORICAL_CUTOFF_ISO,
+  normalizePhoneForQuery,
   parseOrderNotes,
   type Order,
   type OrderItem,
@@ -264,8 +265,9 @@ export async function pgFindOrderByTracking(
   if (!clean) return null
   const cleanLower = clean.toLowerCase()
   const digits = clean.replace(/\D/g, "")
+  const normalizedDigits = normalizePhoneForQuery(clean)
   const allowPhoneMatch =
-    options.allowPhone !== false && digits.length >= 6 && !cleanLower.startsWith("grb-")
+    options.allowPhone !== false && normalizedDigits.length >= 6 && !cleanLower.startsWith("grb-")
 
   let rows: Record<string, unknown>[]
   if (UUID_RE.test(clean)) {
@@ -276,7 +278,7 @@ export async function pgFindOrderByTracking(
       [clean, cleanLower]
     )
   } else if (allowPhoneMatch) {
-    const phoneDigitsTail = digits.slice(-10)
+    const phoneDigitsTail = normalizedDigits.slice(-10)
     rows = await queryNeon(
       `SELECT * FROM public.orders
        WHERE LOWER(tracking_number) = $1
@@ -302,7 +304,11 @@ export async function pgFindOrderByTracking(
   if (direct) return direct
 
   if (!allowPhoneMatch) return null
-  const phoneMatch = mapped.find((d) => (d.phone || "").replace(/\D/g, "").includes(digits))
+  const phoneMatch = mapped.find((d) => {
+    const storedNormalized = normalizePhoneForQuery(d.phone || "")
+    const storedDigits = (d.phone || "").replace(/\D/g, "")
+    return storedNormalized.includes(normalizedDigits) || (digits.length > 0 && storedDigits.includes(digits))
+  })
   return phoneMatch || null
 }
 

@@ -16,6 +16,8 @@ export interface AuthenticatedSession {
   userId: string | null
   email: string | null
   phone: string | null
+  verifiedEmail?: string | null
+  verifiedPhone?: string | null
   name: string | null
   role: AuthenticatedRole | null
   provider: "google" | "supabase" | "phone_otp" | "admin_key" | null
@@ -45,6 +47,8 @@ export async function getAuthenticatedSession(
       userId: "admin",
       email: null,
       phone: null,
+      verifiedEmail: null,
+      verifiedPhone: null,
       name: "Go-RoBo Admin",
       role: "admin",
       provider: "admin_key",
@@ -60,6 +64,8 @@ export async function getAuthenticatedSession(
         userId: "admin",
         email: null,
         phone: null,
+        verifiedEmail: null,
+        verifiedPhone: null,
         name: "Go-RoBo Admin",
         role: "admin",
         provider: "admin_key",
@@ -135,11 +141,19 @@ export async function getAuthenticatedSession(
             }
           }
 
+          const verifiedPhone = user.phone || null
+          const verifiedEmail =
+            user.email && (Boolean(user.email_confirmed_at) || user.app_metadata?.provider === "google")
+              ? user.email
+              : null
+
           return {
             authenticated: true,
             userId: user.id,
             email: user.email || null,
             phone: dbPhone,
+            verifiedEmail,
+            verifiedPhone,
             name: dbName,
             role,
             provider: "supabase",
@@ -200,14 +214,17 @@ export async function getAuthenticatedSession(
         }
       }
 
+      const provider = verified.provider === "google" ? "google" : "phone_otp"
       return {
         authenticated: true,
         userId,
         email,
         phone,
+        verifiedEmail: provider === "google" ? verified.email || null : null,
+        verifiedPhone: provider === "phone_otp" ? verified.phone || null : null,
         name,
         role,
-        provider: verified.provider === "google" ? "google" : "phone_otp",
+        provider,
       }
     }
   } catch {
@@ -219,10 +236,44 @@ export async function getAuthenticatedSession(
     userId: null,
     email: null,
     phone: null,
+    verifiedEmail: null,
+    verifiedPhone: null,
     name: null,
     role: null,
     provider: null,
   }
+}
+
+/**
+ * Checks whether an authenticated session owns a target order using verified credentials only
+ * (never editable profile phone/email fields).
+ */
+export function isOrderOwnedBySession(
+  session: AuthenticatedSession,
+  order: { user_id?: string | null; phone?: string | null; customer_email?: string | null }
+): boolean {
+  if (!session.authenticated || !session.userId) return false
+  if (session.role === "admin") return true
+  if (order.user_id && order.user_id === session.userId) return true
+
+  const verifiedDigits = (session.verifiedPhone || "").replace(/\D/g, "")
+  const orderDigits = (order.phone || "").replace(/\D/g, "")
+  if (verifiedDigits && orderDigits) {
+    if (verifiedDigits === orderDigits) return true
+    if (verifiedDigits.slice(-10).length === 10 && verifiedDigits.slice(-10) === orderDigits.slice(-10)) {
+      return true
+    }
+  }
+
+  if (
+    session.verifiedEmail &&
+    order.customer_email &&
+    session.verifiedEmail.trim().toLowerCase() === order.customer_email.trim().toLowerCase()
+  ) {
+    return true
+  }
+
+  return false
 }
 
 /**

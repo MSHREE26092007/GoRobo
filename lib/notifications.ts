@@ -198,30 +198,36 @@ function mergeWithEnvDefaults(stored?: Partial<NotificationSettingsRecord> | nul
   }
 }
 
+function mapPgRowToStoredSettings(r: Record<string, unknown>): Partial<NotificationSettingsRecord> {
+  const strOrUndef = (v: unknown) => (v === null || v === undefined ? undefined : String(v))
+  return {
+    admin_whatsapp_phone: strOrUndef(r.admin_whatsapp_phone),
+    callmebot_api_key: strOrUndef(r.callmebot_api_key),
+    twilio_whatsapp_from: strOrUndef(r.twilio_whatsapp_from),
+    twilio_content_sid: strOrUndef(r.twilio_content_sid),
+    meta_phone_number_id: strOrUndef(r.meta_phone_number_id),
+    meta_access_token: strOrUndef(r.meta_access_token),
+    meta_template_name: strOrUndef(r.meta_template_name),
+    meta_template_language: strOrUndef(r.meta_template_language),
+    webhook_url: strOrUndef(r.webhook_url),
+    twilio_sms_enabled: Boolean(r.twilio_sms_enabled),
+    email_enabled: r.email_enabled === undefined ? true : Boolean(r.email_enabled),
+    updated_at:
+      r.updated_at instanceof Date ? r.updated_at.toISOString() : String(r.updated_at || new Date().toISOString()),
+  }
+}
+
+async function readStrictPgSettings(): Promise<Partial<NotificationSettingsRecord> | null> {
+  await ensureNotificationTables()
+  const rows = await queryNeon(`SELECT * FROM public.notification_settings WHERE id = 'default' LIMIT 1`)
+  return rows.length > 0 ? mapPgRowToStoredSettings(rows[0]) : null
+}
+
 export async function getEffectiveNotificationSettings(): Promise<NotificationSettingsRecord> {
   if (isPostgresConfigured()) {
     try {
-      await ensureNotificationTables()
-      const rows = await queryNeon(`SELECT * FROM public.notification_settings WHERE id = 'default' LIMIT 1`)
-      if (rows.length > 0) {
-        const r = rows[0]
-        const strOrUndef = (v: unknown) =>
-          v === null || v === undefined ? undefined : String(v)
-        const dbStored: Partial<NotificationSettingsRecord> = {
-          admin_whatsapp_phone: strOrUndef(r.admin_whatsapp_phone),
-          callmebot_api_key: strOrUndef(r.callmebot_api_key),
-          twilio_whatsapp_from: strOrUndef(r.twilio_whatsapp_from),
-          twilio_content_sid: strOrUndef(r.twilio_content_sid),
-          meta_phone_number_id: strOrUndef(r.meta_phone_number_id),
-          meta_access_token: strOrUndef(r.meta_access_token),
-          meta_template_name: strOrUndef(r.meta_template_name),
-          meta_template_language: strOrUndef(r.meta_template_language),
-          webhook_url: strOrUndef(r.webhook_url),
-          twilio_sms_enabled: Boolean(r.twilio_sms_enabled),
-          email_enabled: r.email_enabled === undefined ? true : Boolean(r.email_enabled),
-          updated_at:
-            r.updated_at instanceof Date ? r.updated_at.toISOString() : String(r.updated_at || new Date().toISOString()),
-        }
+      const dbStored = await readStrictPgSettings()
+      if (dbStored) {
         return mergeWithEnvDefaults(dbStored)
       }
     } catch (err) {
@@ -247,7 +253,10 @@ export async function saveNotificationSettings(patch: {
   clear_meta_token?: boolean
   clear_webhook_url?: boolean
 }): Promise<NotificationSettingsRecord> {
-  const current = await getEffectiveNotificationSettings()
+  const pgEnabled = isPostgresConfigured()
+  const current = pgEnabled
+    ? mergeWithEnvDefaults(await readStrictPgSettings())
+    : mergeWithEnvDefaults(readLocalSettings())
   const next: NotificationSettingsRecord = {
     admin_whatsapp_phone:
       patch.admin_whatsapp_phone !== undefined
@@ -294,7 +303,7 @@ export async function saveNotificationSettings(patch: {
     updated_at: new Date().toISOString(),
   }
 
-  const pgEnabled = isPostgresConfigured()
+  // Maintain existing pgEnabled local write below
   if (pgEnabled) {
     await ensureNotificationTables()
     await queryNeon(
@@ -469,6 +478,23 @@ async function sendViaCallMeBot(
   }
 }
 
+export function boundTwilioBody(message: string, maxLen = 1600): string {
+  if (message.length <= maxLen) return message
+  const suffix = "\n...(See full order in Go RoBo Admin)"
+  const cut = message.slice(0, maxLen - suffix.length)
+  const lastNewline = cut.lastIndexOf("\n")
+  const head = lastNewline > maxLen * 0.5 ? cut.slice(0, lastNewline) : cut
+  return `${head.trimEnd()}${suffix}`
+}
+
+export function toSingleLineTemplateVar(input: string, maxLen = 900): string {
+  return String(input || "")
+    .replace(/\s*[\r\n]+\s*/g, " | ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen)
+}
+
 async function sendViaTwilioWhatsApp(
   phoneE164: string,
   fromRaw: string,
@@ -490,9 +516,12 @@ async function sendViaTwilioWhatsApp(
   const form = new URLSearchParams({ From: normalizedFrom, To: normalizedTo })
   if (contentSid) {
     form.set("ContentSid", contentSid)
-    form.set("ContentVariables", JSON.stringify(templateVars || { "1": message.slice(0, 900) }))
+    const sanitizedVars = templateVars
+      ? Object.fromEntries(Object.entries(templateVars).map(([k, v]) => [k, toSingleLineTemplateVar(v, 900)]))
+      : { "1": toSingleLineTemplateVar(message, 900) }
+    form.set("ContentVariables", JSON.stringify(sanitizedVars))
   } else {
-    form.set("Body", message)
+    form.set("Body", boundTwilioBody(message, 1600))
   }
   const authHeader = "Basic " + Buffer.from(`${sid}:${token}`).toString("base64")
   try {
@@ -695,8 +724,8 @@ async function deliverTextAlertAcrossChannels(input: {
         message,
         settings.twilio_content_sid || undefined,
         {
-          "1": trackingNumber || orderId,
-          "2": message.slice(0, 900),
+          "1": toSingleLineTemplateVar(trackingNumber || orderId, 120),
+          "2": toSingleLineTemplateVar(message, 900),
         }
       )
     )
@@ -712,7 +741,7 @@ async function deliverTextAlertAcrossChannels(input: {
         message,
         settings.meta_template_name || undefined,
         settings.meta_template_language || "en",
-        [trackingNumber || orderId, message.slice(0, 500)]
+        [toSingleLineTemplateVar(trackingNumber || orderId, 120), toSingleLineTemplateVar(message, 500)]
       )
     )
   }
@@ -740,7 +769,7 @@ async function deliverTextAlertAcrossChannels(input: {
 
   if (settings.twilio_sms_enabled && adminPhoneE164) {
     tasks.push(
-      sendTwilioSms(adminPhoneE164, message).then((smsRes) => ({
+      sendTwilioSms(adminPhoneE164, boundTwilioBody(message, 1600)).then((smsRes) => ({
         channel: "twilio_sms" as const,
         status: smsRes.simulated ? ("failed" as const) : ("sent" as const),
         detail: smsRes.simulated

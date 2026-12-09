@@ -593,46 +593,77 @@ export async function saveUserAddressesInNeon(input: {
   phone?: string | null
   name?: string | null
   addresses: unknown[]
+  allowCreate?: boolean
 }): Promise<void> {
   const now = new Date().toISOString()
   const pgEnabled = isPostgresConfigured()
+  const isGoogleUser = input.userId.startsWith("usr_google_")
+  const allowCreate = input.allowCreate ?? !isGoogleUser
+
   if (pgEnabled) {
     await ensureAuthTablesReady()
-    const rows = await queryNeon<{ id: string }>(
-      `SELECT id FROM public.users WHERE id = $1 LIMIT 1`,
-      [input.userId]
-    )
-    const targetId = rows[0]?.id || input.userId
-    await queryNeon(
-      `INSERT INTO public.users (id, email, name, phone, role, auth_provider, saved_addresses, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, 'customer', $5, $6::jsonb, $7::timestamptz, $7::timestamptz)
-       ON CONFLICT (id) DO UPDATE SET
-         saved_addresses = EXCLUDED.saved_addresses,
-         name = COALESCE(NULLIF(public.users.name, ''), NULLIF(EXCLUDED.name, '')),
-         updated_at = EXCLUDED.updated_at`,
-      [
-        targetId,
-        input.email ? input.email.toLowerCase() : null,
-        input.name || "Go-RoBo Maker",
-        input.phone || null,
-        input.userId.startsWith("usr_google_") ? "google" : "phone_otp",
-        JSON.stringify(input.addresses || []),
-        now,
-      ]
-    )
+    if (isGoogleUser) {
+      const rows = await queryNeon<{ id: string; google_sub: string | null }>(
+        `SELECT id, google_sub FROM public.users WHERE id = $1 LIMIT 1`,
+        [input.userId]
+      )
+      if (!rows[0] || !rows[0].google_sub) {
+        throw new Error("GOOGLE_REAUTH_REQUIRED")
+      }
+      await queryNeon(
+        `UPDATE public.users
+         SET saved_addresses = $2::jsonb,
+             name = COALESCE(NULLIF(name, ''), NULLIF($3, '')),
+             updated_at = $4::timestamptz
+         WHERE id = $1`,
+        [input.userId, JSON.stringify(input.addresses || []), input.name || "", now]
+      )
+    } else if (!allowCreate) {
+      await queryNeon(
+        `UPDATE public.users
+         SET saved_addresses = $2::jsonb,
+             updated_at = $3::timestamptz
+         WHERE id = $1`,
+        [input.userId, JSON.stringify(input.addresses || []), now]
+      )
+    } else {
+      await queryNeon(
+        `INSERT INTO public.users (id, email, name, phone, role, auth_provider, saved_addresses, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, 'customer', 'phone_otp', $5::jsonb, $6::timestamptz, $6::timestamptz)
+         ON CONFLICT (id) DO UPDATE SET
+           saved_addresses = EXCLUDED.saved_addresses,
+           name = COALESCE(NULLIF(public.users.name, ''), NULLIF(EXCLUDED.name, '')),
+           updated_at = EXCLUDED.updated_at`,
+        [
+          input.userId,
+          null,
+          input.name || "Go-RoBo Maker",
+          input.phone || null,
+          JSON.stringify(input.addresses || []),
+          now,
+        ]
+      )
+    }
   }
 
   const users = readLocalUsersMap()
   const prev = users[input.userId]
+  if (!pgEnabled && isGoogleUser && !prev) {
+    throw new Error("GOOGLE_REAUTH_REQUIRED")
+  }
+  if (!allowCreate && !prev) {
+    return
+  }
+
   users[input.userId] = {
     id: input.userId,
     google_sub: prev?.google_sub || null,
-    email: input.email?.toLowerCase() || prev?.email || null,
+    email: prev?.email ?? (isGoogleUser ? input.email?.toLowerCase() || null : null),
     name: prev?.name || input.name || "Go-RoBo Maker",
     phone: input.phone || prev?.phone || null,
     avatar_url: prev?.avatar_url || null,
     role: prev?.role || "customer",
-    auth_provider: prev?.auth_provider || (input.userId.startsWith("usr_google_") ? "google" : "phone_otp"),
+    auth_provider: prev?.auth_provider || (isGoogleUser ? "google" : "phone_otp"),
     saved_addresses: input.addresses || [],
     created_at: prev?.created_at || now,
     updated_at: now,
@@ -643,20 +674,62 @@ export async function saveUserAddressesInNeon(input: {
 export async function updateUserNameInNeon(input: {
   userId: string
   name?: string | null
+  phone?: string | null
 }): Promise<void> {
   if (!input.name) return
+  const trimmedName = input.name.trim()
+  if (!trimmedName) return
   const now = new Date().toISOString()
   const pgEnabled = isPostgresConfigured()
+  const isGoogleUser = input.userId.startsWith("usr_google_")
+
   if (pgEnabled) {
     await ensureAuthTablesReady()
-    await queryNeon(
-      `UPDATE public.users SET name = $2, updated_at = $3::timestamptz WHERE id = $1`,
-      [input.userId, input.name.trim(), now]
-    )
+    if (isGoogleUser) {
+      const updated = await queryNeon<{ id: string }>(
+        `UPDATE public.users
+         SET name = $2, updated_at = $3::timestamptz
+         WHERE id = $1 AND google_sub IS NOT NULL
+         RETURNING id`,
+        [input.userId, trimmedName, now]
+      )
+      if (updated.length === 0) {
+        throw new Error("GOOGLE_REAUTH_REQUIRED")
+      }
+    } else {
+      await queryNeon(
+        `INSERT INTO public.users (id, phone, name, role, auth_provider, saved_addresses, created_at, updated_at)
+         VALUES ($1, $2, $3, 'customer', 'phone_otp', '[]'::jsonb, $4::timestamptz, $4::timestamptz)
+         ON CONFLICT (id) DO UPDATE SET
+           name = EXCLUDED.name,
+           updated_at = EXCLUDED.updated_at`,
+        [input.userId, input.phone || null, trimmedName, now]
+      )
+    }
   }
+
   const users = readLocalUsersMap()
-  if (users[input.userId]) {
-    users[input.userId] = { ...users[input.userId], name: input.name.trim(), updated_at: now }
+  const prev = users[input.userId]
+  if (prev) {
+    users[input.userId] = { ...prev, name: trimmedName, updated_at: now }
     writeLocalUsersMap(users, !pgEnabled)
+  } else if (!pgEnabled) {
+    if (isGoogleUser) {
+      throw new Error("GOOGLE_REAUTH_REQUIRED")
+    }
+    users[input.userId] = {
+      id: input.userId,
+      google_sub: null,
+      email: null,
+      name: trimmedName,
+      phone: input.phone || null,
+      avatar_url: null,
+      role: "customer",
+      auth_provider: "phone_otp",
+      saved_addresses: [],
+      created_at: now,
+      updated_at: now,
+    }
+    writeLocalUsersMap(users, true)
   }
 }

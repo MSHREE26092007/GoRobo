@@ -457,7 +457,7 @@ export function escapeHtml(input: string): string {
 }
 
 function redactPromptTags(text: string): string {
-  const tagStartRe = /<\/?(?:system|instruction|prompt|tool_call|function_call|assistant)(?=[\s>])/gi
+  const tagStartRe = /<\/?(?:system|instruction|prompt|tool_call|function_call|assistant)(?=[\s>/])/gi
   let result = ""
   let cursor = 0
 

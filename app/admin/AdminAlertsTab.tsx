@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useId, useState } from "react"
+import { useCallback, useEffect, useId, useRef, useState } from "react"
 import {
   Bell,
   BellRing,
@@ -51,6 +51,7 @@ export function AdminAlertsTab({
 
   const [adminPhone, setAdminPhone] = useState("")
   const [callmebotKey, setCallmebotKey] = useState("")
+  const [clearCallmebotRequested, setClearCallmebotRequested] = useState(false)
   const [twilioWhatsappFrom, setTwilioWhatsappFrom] = useState("")
   const [twilioContentSid, setTwilioContentSid] = useState("")
   const [metaPhoneId, setMetaPhoneId] = useState("")
@@ -70,6 +71,11 @@ export function AdminAlertsTab({
   const metaTemplateInput = useId()
   const webhookInputId = useId()
 
+  const onStatusChangeRef = useRef(onStatusChange)
+  useEffect(() => {
+    onStatusChangeRef.current = onStatusChange
+  }, [onStatusChange])
+
   const applyLoadedStatus = useCallback(
     (s: MaskedNotificationStatus, nextLogs: NotificationLogEntry[]) => {
       setStatus(s)
@@ -82,9 +88,9 @@ export function AdminAlertsTab({
       setWebhookUrl(s.webhook_url || "")
       setTwilioSmsEnabled(s.twilio_sms_enabled)
       setEmailEnabled(s.email_enabled)
-      onStatusChange?.(s)
+      onStatusChangeRef.current?.(s)
     },
-    [onStatusChange]
+    []
   )
 
   const loadConfig = useCallback(async () => {
@@ -139,7 +145,11 @@ export function AdminAlertsTab({
         body: JSON.stringify({
           action: "save",
           ...(adminPhone.trim() ? { admin_whatsapp_phone: adminPhone.trim() } : {}),
-          ...(callmebotKey.trim() ? { callmebot_api_key: callmebotKey.trim() } : {}),
+          ...(clearCallmebotRequested
+            ? { clear_callmebot_key: true }
+            : callmebotKey.trim()
+            ? { callmebot_api_key: callmebotKey.trim() }
+            : {}),
           twilio_whatsapp_from: twilioWhatsappFrom.trim() || null,
           twilio_content_sid: twilioContentSid.trim() || null,
           meta_phone_number_id: metaPhoneId.trim() || null,
@@ -159,9 +169,10 @@ export function AdminAlertsTab({
       }
       const nextStatus = data.status as MaskedNotificationStatus
       setStatus(nextStatus)
-      onStatusChange?.(nextStatus)
+      onStatusChangeRef.current?.(nextStatus)
       setLogs(Array.isArray(data.logs) ? (data.logs as NotificationLogEntry[]) : [])
       setCallmebotKey("")
+      setClearCallmebotRequested(false)
       setMetaToken("")
       setAdminPhone("")
       setFeedback({ tone: "ok", text: "WhatsApp Order Agent settings saved to Neon Postgres." })
@@ -336,9 +347,25 @@ export function AdminAlertsTab({
                 Option 1 (Fastest — 30 sec): CallMeBot Free WhatsApp Bot
               </span>
               {status?.has_callmebot_key && (
-                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                  Key Saved
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                    {clearCallmebotRequested ? "Will Disconnect on Save" : "Key Saved"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setClearCallmebotRequested((prev) => !prev)
+                      setCallmebotKey("")
+                    }}
+                    className={`rounded-lg border px-2 py-0.5 text-[10px] font-semibold transition cursor-pointer ${
+                      clearCallmebotRequested
+                        ? "border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+                        : "border-rose-400/35 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20"
+                    }`}
+                  >
+                    {clearCallmebotRequested ? "Keep Connected" : "Disconnect CallMeBot"}
+                  </button>
+                </div>
               )}
             </div>
             <p className="text-[11px] text-white/65 leading-relaxed">
@@ -362,8 +389,17 @@ export function AdminAlertsTab({
                 id={callmebotInputId}
                 type="password"
                 value={callmebotKey}
-                onChange={(e) => setCallmebotKey(e.target.value)}
-                placeholder={status?.has_callmebot_key ? "Key saved (leave blank to keep existing)" : "Enter CallMeBot API key"}
+                onChange={(e) => {
+                  setCallmebotKey(e.target.value)
+                  if (e.target.value.trim()) setClearCallmebotRequested(false)
+                }}
+                placeholder={
+                  clearCallmebotRequested
+                    ? "CallMeBot will be disconnected when you save"
+                    : status?.has_callmebot_key
+                    ? "Key saved (leave blank to keep existing)"
+                    : "Enter CallMeBot API key"
+                }
                 className="w-full rounded-xl border border-white/10 bg-black/50 px-3 py-2 font-mono text-xs text-white placeholder-white/35 outline-none focus:border-emerald-400"
               />
             </div>

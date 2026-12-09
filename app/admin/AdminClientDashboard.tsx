@@ -4,6 +4,7 @@ import { Users as CustomersIcon, BellRing as AlertsBellIcon, Camera as PhotosIco
 import { AdminCustomersTab } from "./AdminCustomersTab"
 import { AdminAlertsTab } from "./AdminAlertsTab"
 import { AdminReceivedPhotosTab } from "./AdminReceivedPhotosTab"
+import type { MaskedNotificationStatus } from "@/lib/notifications"
 import type { ReceivedComponentPhotoRecord } from "@/lib/received-photos-db"
 
 import { useEffect, useState, useCallback, useMemo, useRef } from "react"
@@ -1007,6 +1008,9 @@ export function AdminClientDashboard({
   const [dbStatus, setDbStatus] = useState<{ connected: boolean; tableExists: boolean; error?: string } | null>(null)
   const [activeSection, setActiveSection] = useState<"live" | "past" | "components" | "customers" | "invoices" | "photos" | "alerts" | "zoho">("live")
   const [whatsappConfigured, setWhatsappConfigured] = useState<boolean | null>(null)
+  const handleAlertsStatusChange = useCallback((s: MaskedNotificationStatus) => {
+    setWhatsappConfigured(s.whatsapp_configured)
+  }, [])
   const [incomingOrderAlerts, setIncomingOrderAlerts] = useState<Order[]>([])
   const incomingOrderAlert = incomingOrderAlerts[0] ?? null
   const seenOrderIdsRef = useRef<Set<string> | null>(null)
@@ -1684,7 +1688,7 @@ export function AdminClientDashboard({
         ) : activeSection === "photos" ? (
           <AdminReceivedPhotosTab />
         ) : activeSection === "alerts" ? (
-          <AdminAlertsTab onStatusChange={(s) => setWhatsappConfigured(s.whatsapp_configured)} />
+          <AdminAlertsTab onStatusChange={handleAlertsStatusChange} />
         ) : activeSection === "customers" ? (
           <AdminCustomersTab
             orders={orders}

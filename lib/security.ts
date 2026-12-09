@@ -72,8 +72,7 @@ export function verifyAdminToken(token?: string | null): boolean {
  * Checks:
  * 1. gorobo_admin_session HttpOnly cookie
  * 2. Authorization: Bearer <token>
- * 3. x-admin-key header
- * 4. ?key= or ?secret= query parameter (for owner direct access)
+ * 3. x-admin-key / x-owner-key header
  */
 export function verifyAdminRequest(req: NextRequest): boolean {
   // 1. HttpOnly signed admin cookie token
@@ -242,7 +241,8 @@ export function parseVerifiedUserSessionToken(token?: string | null): VerifiedUs
   const segments = payload.split(":")
   const phone = segments[1] || ""
   const userId = segments[2] || ""
-  if (!phone) return null
+  const signedTsRaw = segments[3] || ""
+  if (!phone || !signedTsRaw || signedTsRaw !== timestamp) return null
 
   return { phone, userId, issuedAt, provider: "phone_otp" }
 }

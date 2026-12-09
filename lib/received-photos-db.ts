@@ -135,7 +135,8 @@ export async function saveReceivedPhotos(input: {
   }
 
   const localExisting = readLocalPhotos()
-  writeLocalPhotos([...created, ...localExisting].slice(0, 200), !pgEnabled)
+  const mergedLocal = [...created, ...localExisting]
+  writeLocalPhotos(pgEnabled ? mergedLocal.slice(0, 200) : mergedLocal, !pgEnabled)
 
   return created
 }

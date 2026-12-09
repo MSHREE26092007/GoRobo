@@ -9,6 +9,11 @@ import {
   resolveSafeGoogleOrigin,
 } from "@/lib/google-auth"
 import { createSignedEphemeralToken, sanitizeRedirectPath } from "@/lib/security"
+import {
+  createSupabaseServerClient,
+  isSupabaseCloudConfigured,
+  isSupabaseReachable,
+} from "@/lib/supabase-server"
 
 export const dynamic = "force-dynamic"
 
@@ -57,6 +62,26 @@ export async function GET(req: NextRequest) {
 
   const { record } = await getEffectiveGoogleAuthSettings()
   if (!record.google_client_id || !record.google_client_secret) {
+    if (isSupabaseCloudConfigured()) {
+      try {
+        const health = await isSupabaseReachable()
+        if (health.reachable) {
+          const supabase = await createSupabaseServerClient()
+          const { data, error } = await supabase.auth.signInWithOAuth({
+            provider: "google",
+            options: {
+              redirectTo: `${callbackOrigin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
+              queryParams: { prompt: "select_account" },
+            },
+          })
+          if (!error && data?.url) {
+            return NextResponse.redirect(data.url)
+          }
+        }
+      } catch {
+        // Fall through to google_not_configured error redirect
+      }
+    }
     return NextResponse.redirect(`${origin}/dashboard/orders?auth_error=google_not_configured`)
   }
 

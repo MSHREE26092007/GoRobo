@@ -353,8 +353,12 @@ export async function sendTwilioSms(
     const twilio = (await import("twilio")).default
     const client = twilio(sid, token)
     const formattedTo = to.startsWith("+") ? to : `+91${to.replace(/^0+/, "")}`
+    const safeBody =
+      body.length <= 1600
+        ? body
+        : `${body.slice(0, 1555).trimEnd()}\n...(See Go RoBo Admin)`
     const result = await client.messages.create({
-      body,
+      body: safeBody,
       from,
       to: formattedTo,
     })
