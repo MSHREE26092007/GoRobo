@@ -1,0 +1,166 @@
+{
+  "company": {
+    "name": "Go RoBo",
+    "tagline": "Robotics & DIY Electronics Catalog & Services",
+    "description": "Go RoBo is India's leading maker & developer supplier for robotics, IoT microcontrollers, drone modules, and electronics DIY hardware components.",
+    "supportEmail": "goroboservices@gmail.com",
+    "operatingHours": "Monday - Saturday: 9:00 AM - 8:00 PM IST",
+    "headquarters": "Chennai, Tamil Nadu, India"
+  },
+  "deliveryOptions": [
+    {
+      "id": "normal",
+      "name": "Normal Delivery",
+      "eta": "1 - 3 Business Days",
+      "coverage": "All India (via BlueDart, DTDC, India Post)",
+      "cost": "Flat ₹50, free for orders above ₹999",
+      "description": "Standard reliable courier delivery with end-to-end tracking."
+    },
+    {
+      "id": "buzz",
+      "name": "⚡ Buzz Delivery (Express)",
+      "eta": "Same Day / 30 Minutes",
+      "coverage": "Chennai Metro Area Only",
+      "cost": "Dedicated two-wheeler express dispatch",
+      "description": "Ultra-fast 30-minute hyper-local delivery across Chennai for urgent prototyping and project needs."
+    }
+  ],
+  "discountsAndPromos": {
+    "general": "Flat 2% promotional discount on checkout or official quote request.",
+    "bulk": "Bulk orders (50+ units of single SKU) qualify for special institutional pricing (5-15% discount).",
+    "students": "Special kit pricing for college robotic teams, Hackathon participants, and Maker Labs."
+  },
+  "returnAndWarranty": {
+    "doaPolicy": "7-day replacement guarantee on any dead-on-arrival (DOA) or functionally defective electronic modules.",
+    "testingProcess": "Components undergo QA checks before dispatch. If an issue occurs, our engineering team offers remote debugging verification.",
+    "exceptions": "Burnt chips due to reverse polarity, over-voltage input beyond datasheet limits, or physical PCB damage are not eligible for warranty."
+  },
+  "featuredCategories": [
+    {
+      "category": "Microcontrollers & Dev Boards",
+      "popularItems": [
+        {
+          "name": "ESP32 NodeMCU Development Board WiFi + Bluetooth",
+          "price": 380,
+          "specs": "Dual-core Xtensa 32-bit LX6, 240MHz, integrated 802.11 b/g/n Wi-Fi & BLE 4.2",
+          "bestFor": "IoT projects, home automation, smart robotics"
+        },
+        {
+          "name": "Arduino Uno R3 Compatible (ATmega328P + CH340)",
+          "price": 420,
+          "specs": "14 Digital I/O, 6 PWM, 6 Analog Inputs, 16 MHz Crystal, 5V Operating Voltage",
+          "bestFor": "Beginner robotics, school and college lab experiments"
+        },
+        {
+          "name": "ESP32-CAM WiFi + Bluetooth Camera Module with OV2640",
+          "price": 490,
+          "specs": "2MP OV2640 Camera, microSD card slot, ultra-low power SoC",
+          "bestFor": "Computer vision, security cameras, AI face detection"
+        },
+        {
+          "name": "Arduino Nano V3 (Type-C / Mini-USB)",
+          "price": 240,
+          "specs": "Compact breadboard-friendly ATmega328P, 8 Analog inputs",
+          "bestFor": "Compact drone or wearable electronics"
+        }
+      ]
+    },
+    {
+      "category": "Motors, Drivers & Actuators",
+      "popularItems": [
+        {
+          "name": "L298N Dual H-Bridge Motor Driver Module",
+          "price": 140,
+          "specs": "Up to 2A per channel, controls 2 DC motors or 1 bipolar stepper, 5V-35V input",
+          "bestFor": "Robotic car chassis, robot warfare, dual wheel navigation"
+        },
+        {
+          "name": "SG90 9g Micro Servo Motor 180°",
+          "price": 95,
+          "specs": "Torque: 1.8 kg-cm at 4.8V, lightweight 9g nylon gear",
+          "bestFor": "Robotic grippers, camera pan-tilt mechanisms"
+        },
+        {
+          "name": "MG996R High Torque Metal Gear Servo Motor",
+          "price": 340,
+          "specs": "Torque: 11 kg-cm at 6V, metal gears, heavy-duty",
+          "bestFor": "Heavy robotic arms, hexapod walkers, RC steering"
+        },
+        {
+          "name": "Dual Shaft BO Motor (100 RPM / 300 RPM)",
+          "price": 45,
+          "specs": "Operating voltage 3V-9V, sturdy plastic gearbox, dual flat shafts",
+          "bestFor": "Line follower, obstacle avoider, 2WD/4WD chassis"
+        }
+      ]
+    },
+    {
+      "category": "Sensors & Detection Modules",
+      "popularItems": [
+        {
+          "name": "HC-SR04 Ultrasonic Distance Sensor",
+          "price": 65,
+          "specs": "Measurement range: 2cm - 400cm, accuracy: 3mm, 5V DC",
+          "bestFor": "Obstacle detection, distance measurement, automated liquid level"
+        },
+        {
+          "name": "DHT11 / DHT22 Temperature & Humidity Sensor",
+          "price": 85,
+          "specs": "Calibrated digital signal output, 20-90% RH humidity, 0-50°C temperature",
+          "bestFor": "Weather stations, greenhouse monitoring"
+        },
+        {
+          "name": "MPU-6050 6-Axis Gyroscope and Accelerometer",
+          "price": 120,
+          "specs": "I2C interface, 3-axis gyro + 3-axis accelerometer, onboard DMP",
+          "bestFor": "Self-balancing robots, flight controllers, motion gestures"
+        },
+        {
+          "name": "PIR Motion Sensor (HC-SR501)",
+          "price": 75,
+          "specs": "Infrared detection up to 7 meters, 120° cone angle, adjustable delay",
+          "bestFor": "Burglar alarms, automated lighting control"
+        }
+      ]
+    },
+    {
+      "category": "Power, Converters & Batteries",
+      "popularItems": [
+        {
+          "name": "LM2596 DC-DC Step-Down Buck Converter Module",
+          "price": 60,
+          "specs": "Input 4V-40V, Output 1.25V-37V adjustable, 3A max current",
+          "bestFor": "Powering 5V microcontrollers from 12V LiPo/SMPS"
+        },
+        {
+          "name": "TP4056 1A Li-ion Battery Charging Module with Protection",
+          "price": 35,
+          "specs": "Micro-USB / Type-C input, DW01A protection IC, 4.2V cutoff",
+          "bestFor": "18650 cell charging and battery-powered portable gadgets"
+        }
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "question": "How do I place an order?",
+      "answer": "You can add items to your cart directly on Go RoBo, review your order details, and complete checkout. You can also click 'Inquire on WhatsApp' to submit your order list directly to our support team for an instant quote."
+    },
+    {
+      "question": "How does Buzz Delivery work?",
+      "answer": "Buzz Delivery is our Chennai-exclusive express courier. If you are in Chennai and order before 4:00 PM, your order will be delivered to your doorstep within 2 to 4 hours."
+    },
+    {
+      "question": "Are product prices inclusive of tax?",
+      "answer": "Listed prices are transparent. Go RoBo does not add hidden charges during checkout — the price you see is what you pay."
+    },
+    {
+      "question": "How can I speak to human support?",
+      "answer": "Click the 'Call Support' button at any time. Our secure telephony bridge will connect you to our support desk without exposing real phone numbers. You can also leave a message in the chat widget to trigger an immediate email notification to our engineering team."
+    },
+    {
+      "question": "Do you provide invoices for college / company reimbursement?",
+      "answer": "Yes! All orders come with a downloadable PDF invoice containing complete line items and order details, suitable for college and business reimbursement records."
+    }
+  ]
+}
