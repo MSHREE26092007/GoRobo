@@ -1,0 +1,16 @@
+# Historical gitleaks fingerprints verified as either false positives
+# (browser localStorage key constant name) or removed public client-side
+# publishable fallback literals cleaned from HEAD.
+# Never ignore active credentials or new commits here.
+
+472d186e27e0baeb3242e7594548c6feee691bbf:lib/geolocation.ts:generic-api-key:230
+2c397ffbbf7c6c9f92e6f895dc1353091101e618:lib/geolocation.ts:generic-api-key:230
+
+472d186e27e0baeb3242e7594548c6feee691bbf:scripts/cleanup-test-makers.mjs:generic-api-key:9
+e4361cc8562bca5ebfbf7b553aef6e30427fd1ce:scripts/cleanup-test-makers.mjs:generic-api-key:9
+
+472d186e27e0baeb3242e7594548c6feee691bbf:scripts/format-and-sync-skus.mjs:generic-api-key:43
+e4361cc8562bca5ebfbf7b553aef6e30427fd1ce:scripts/format-and-sync-skus.mjs:generic-api-key:43
+
+472d186e27e0baeb3242e7594548c6feee691bbf:scripts/seed-products-supabase.mjs:generic-api-key:43
+e4361cc8562bca5ebfbf7b553aef6e30427fd1ce:scripts/seed-products-supabase.mjs:generic-api-key:43

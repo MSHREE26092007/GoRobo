@@ -37,14 +37,14 @@ function loadEnv() {
 
 loadEnv()
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://iftjfycerfievnxmosjy.supabase.co"
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || ""
 const SERVICE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "sb_publishable_lRQfe4P9nsqrB5yNmEdNeQ_Zmmt9FTm"
+  ""
 
-if (!SERVICE_KEY || SERVICE_KEY.includes("your-supabase")) {
-  console.error("❌ Error: SUPABASE_SERVICE_ROLE_KEY or anon key is missing.")
+if (!SUPABASE_URL || !SERVICE_KEY || SERVICE_KEY.includes("your-supabase")) {
+  console.error("❌ Error: NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (or anon key) are missing.")
   process.exit(1)
 }
 
