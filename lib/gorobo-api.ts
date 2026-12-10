@@ -199,7 +199,12 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
         throw new Error(data?.error || `Order failed (${res.status})`)
       }
     }
-    if (res.ok && data?.success && data?.order) {
+    if (
+      res.ok &&
+      data?.success &&
+      typeof data?.order?.id === "string" &&
+      data.order.id.trim()
+    ) {
       placed = data.order as PlacedOrder
       try {
         const { saveSingleLocalOrder } = await import("@/lib/orders-local")
@@ -263,21 +268,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
     }
   }
 
-  if (!placed) {
-    const fallbackId = `ORD-${Date.now().toString(36).toUpperCase()}`
-    placed = {
-      id: fallbackId,
-      user_name: input.name,
-      phone_number: input.phone,
-      items: input.items,
-      total: calculatedSubtotal,
-      delivery_mode: input.deliveryMode ?? "normal",
-      maps_url: input.mapsUrl,
-      created_at: new Date().toISOString(),
-      user_id: input.userId,
-      customer_email: input.userEmail,
-    }
-  }
+  if (!placed) throw new Error("Order could not be saved. Please try again.")
 
   return placed
 }

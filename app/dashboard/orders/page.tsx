@@ -18,7 +18,7 @@ import {
 } from "lucide-react"
 import { useAuth } from "@/components/auth-context"
 import { OrderCard } from "@/components/OrderCard"
-import { getLocalOrders, Order, phonesMatchCanonically } from "@/lib/orders-local"
+import { getLocalOrders, mergeServerOrders, Order, phonesMatchCanonically } from "@/lib/orders-local"
 import { InvoiceData } from "@/components/InvoiceTemplate"
 import { CallButton } from "@/components/CallButton"
 import { GoogleLogoIcon } from "@/components/GoogleSignInButton"
@@ -128,13 +128,7 @@ export default function OrdersHistoryPage() {
               tracking_number: o.tracking_number,
               carrier: o.carrier,
             }))
-            const orderMap = new Map<string, InvoiceData>()
-            serverMapped.forEach((o) => orderMap.set(o.id, o))
-            currentOrders.forEach((o) => orderMap.set(o.id, o))
-            const merged = Array.from(orderMap.values()).sort(
-              (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-            )
-            setOrders(merged)
+            setOrders(mergeServerOrders(serverMapped, currentOrders))
           }
         }
       } catch {

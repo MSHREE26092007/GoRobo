@@ -53,6 +53,19 @@ export function isHistoricalOrder(order: Order): boolean {
   return !isNaN(date) && date < new Date(HISTORICAL_CUTOFF_ISO).getTime()
 }
 
+export function mergeServerOrders<T extends Pick<Order, "id" | "created_at">>(
+  serverOrders: readonly T[],
+  localOrders: readonly T[],
+): T[] {
+  const ordersById = new Map<string, T>()
+  for (const order of localOrders) ordersById.set(order.id, order)
+  for (const order of serverOrders) ordersById.set(order.id, order)
+
+  return Array.from(ordersById.values()).sort(
+    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+  )
+}
+
 export type CreateOrderInput = {
   customer_name: string
   phone: string
