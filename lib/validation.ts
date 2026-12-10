@@ -27,16 +27,25 @@ export const emailSchema = z
   .max(254)
 
 // Order & Checkout schemas (prices sent by client are NEVER trusted; server recalculates)
-export const checkoutItemSchema = z.object({
-  itemId: trimmedString(1, 120).optional(),
-  id: trimmedString(1, 120).optional(),
-  sku: trimmedString(1, 120).optional(),
-  name: trimmedString(1, 200).optional(),
-  quantity: z.coerce.number().int().min(1).max(500).default(1),
-  qty: z.coerce.number().int().min(1).max(500).optional(),
-}).refine((item) => Boolean(item.itemId || item.sku || item.id || item.name), {
-  message: "Each order item must specify a product itemId, id, sku, or name",
-})
+export const checkoutItemSchema = z
+  .object({
+    itemId: trimmedString(1, 120).optional(),
+    id: trimmedString(1, 120).optional(),
+    sku: trimmedString(1, 120).optional(),
+    name: trimmedString(1, 200).optional(),
+    quantity: z.coerce.number().int().min(1).max(500).optional(),
+    qty: z.coerce.number().int().min(1).max(500).optional(),
+  })
+  .refine((item) => Boolean(item.itemId || item.sku || item.id || item.name), {
+    message: "Each order item must specify a product itemId, id, sku, or name",
+  })
+  .transform((item) => {
+    const resolvedQty = item.quantity ?? item.qty ?? 1
+    return {
+      ...item,
+      quantity: resolvedQty,
+    }
+  })
 
 export const shippingAddressObjectSchema = z.object({
   fullName: optionalTrimmedString(120),
@@ -104,7 +113,9 @@ export const adminUpdateOrderSchema = z.object({
   payment_status: paymentStatusEnum.optional(),
   tracking_number: optionalTrimmedString(120),
   tracking_id: optionalTrimmedString(120),
+  carrier: optionalTrimmedString(100),
   courier_name: optionalTrimmedString(100),
+  carrier_tracking_url: optionalTrimmedString(500),
   courier_url: optionalTrimmedString(500),
   estimated_delivery: optionalTrimmedString(120),
   notes: optionalTrimmedString(500),
@@ -185,10 +196,14 @@ export const hardwareDetectJsonSchema = z.object({
 })
 
 // Chatbot
-export const chatMessageItemSchema = z.object({
-  role: z.enum(["user", "assistant", "model"]),
-  content: trimmedString(1, 1500),
-})
+export const chatMessageItemSchema = z
+  .object({
+    role: z.enum(["user", "assistant", "model"]),
+    content: trimmedString(1, 6000),
+  })
+  .refine((m) => m.role !== "user" || m.content.length <= 1500, {
+    message: "User message must be at most 1500 characters",
+  })
 
 export const chatRequestSchema = z.object({
   message: optionalTrimmedString(1500),
@@ -404,6 +419,7 @@ function hasValidImageMagicBytes(dataUrl: string): boolean {
 
 // Customer Received Components Photo Upload schemas
 export const receivedPhotoItemSchema = z.object({
+  id: z.string().uuid().optional(),
   itemId: trimmedString(1, 120),
   itemName: trimmedString(1, 240),
   imageDataUrl: z

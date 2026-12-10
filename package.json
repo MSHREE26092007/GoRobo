@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "dev:webpack": "next dev --webpack",
-    "analyze": "cross-env ANALYZE=true next build",
+    "analyze": "node -e \"const { execSync } = require('child_process'); execSync('npx next build', { stdio: 'inherit', env: { ...process.env, ANALYZE: 'true' } })\"",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

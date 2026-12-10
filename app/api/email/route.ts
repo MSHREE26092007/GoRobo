@@ -4,7 +4,7 @@ import { sendInquiryEmail, InquiryEmailPayload } from "@/lib/email"
 import { isZohoCrmConfigured, syncLeadToZohoCrm } from "@/lib/zoho-crm"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
-import { escapeHtml, formatZodError } from "@/lib/validation"
+import { formatZodError } from "@/lib/validation"
 
 const emailInquirySchema = z.object({
   customerName: z.string().trim().max(100).optional(),
@@ -46,12 +46,12 @@ export async function POST(req: NextRequest) {
 
     const data = parsed.data
     const payload: InquiryEmailPayload = {
-      customerName: escapeHtml(data.customerName || "Prospective Client"),
+      customerName: data.customerName || "Prospective Client",
       customerEmail: data.customerEmail,
-      customerPhone: data.customerPhone ? escapeHtml(data.customerPhone) : undefined,
+      customerPhone: data.customerPhone || undefined,
       subject: (data.subject || "Customer Inquiry from Go-RoBo AI Assistant").slice(0, 150),
-      message: escapeHtml(data.message),
-      source: escapeHtml(data.source || "Go-RoBo AI Chatbot Widget"),
+      message: data.message,
+      source: data.source || "Go-RoBo AI Chatbot Widget",
       metadata: data.metadata,
     }
 
@@ -66,6 +66,21 @@ export async function POST(req: NextRequest) {
         subject: data.subject || "Customer Inquiry from Go-RoBo AI Assistant",
         message: data.message,
       }).catch(() => {})
+    }
+
+    if (!result.success || (process.env.NODE_ENV === "production" && result.provider === "simulated")) {
+      return jsonWithCors(
+        req,
+        {
+          success: false,
+          provider: result.provider,
+          error: result.success
+            ? "Email delivery service is temporarily unavailable. Please try again shortly."
+            : result.message,
+          timestamp: new Date().toISOString(),
+        },
+        { status: 503 }
+      )
     }
 
     return jsonWithCors(req, {

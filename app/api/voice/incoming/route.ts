@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getOrCreateSession, appendTurn } from "@/lib/voice-bot"
+import { getOrCreateSession, loadVoiceSession, persistVoiceSession } from "@/lib/voice-bot"
+import { isAuthorizedTelephonyWebhook, parseFormWebhookParams } from "@/lib/twilio"
 import { guardApiRequest } from "@/lib/api-guard"
 
 function resolveSafeWebhookBaseUrl(req: NextRequest): string {
@@ -27,13 +28,17 @@ export async function POST(req: NextRequest) {
   })
   if (blocked) return blocked
 
-  const formData = (await req.formData().catch(() => null)) as unknown as {
-    get(key: string): unknown
-  } | null
-  const callSid = String(formData?.get("CallSid") || `sim_${Date.now()}`)
-  const callerNumber = String(formData?.get("From") || "Unknown")
+  const formParams = await parseFormWebhookParams(req)
+  if (!(await isAuthorizedTelephonyWebhook(req, formParams))) {
+    return new NextResponse("Unauthorized", { status: 401 })
+  }
 
-  getOrCreateSession(callSid, callerNumber)
+  const callSid = String(formParams.CallSid || `sim_${Date.now()}`)
+  const callerNumber = String(formParams.From || "Unknown")
+
+  await loadVoiceSession(callSid)
+  const session = getOrCreateSession(callSid, callerNumber)
+  await persistVoiceSession(session)
 
   const appUrl = resolveSafeWebhookBaseUrl(req)
   const respondUrl = `${appUrl}/api/voice/respond`

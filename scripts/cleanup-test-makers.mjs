@@ -11,17 +11,14 @@ const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PU
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 function isTestOrZero(o) {
-  const name = (o.customer_name || o.user_name || '').trim();
-  const notes = (o.notes || '').trim();
+  const id = String(o.id || '').trim();
+  const notes = String(o.notes || '').trim();
+  const email = String(o.customer_email || '').trim().toLowerCase();
   const subtotal = Number(o.subtotal !== undefined ? o.subtotal : (o.total || 0));
 
-  if (subtotal <= 0) return true;
-  if (/maker/i.test(name)) return true;
-  if (/test/i.test(name)) return true;
-  if (/bot/i.test(name)) return true;
-  if (/checkout customer/i.test(name)) return true;
-  if (/mobile app user/i.test(name)) return true;
-  if (/verification/i.test(name)) return true;
+  if (!Number.isFinite(subtotal) || subtotal <= 0) return true;
+  if (notes.includes('[TEST_FIXTURE]') || notes.includes('Live end-to-end verification order')) return true;
+  if (/^(?:test_|usr_live_)/.test(id) || /^maker_\d+@gorobo\.in$/.test(email)) return true;
 
   return false;
 }
@@ -46,8 +43,8 @@ async function runCleanup() {
   const walletFile = path.join(process.cwd(), 'data', 'wallet_entries.json');
   if (fs.existsSync(walletFile)) {
     const rawWallet = JSON.parse(fs.readFileSync(walletFile, 'utf8'));
-    const nonZeroWallet = rawWallet.filter(e => Number(e.amount || 0) > 0);
-    const zeroWallet = rawWallet.filter(e => Number(e.amount || 0) <= 0);
+    const nonZeroWallet = rawWallet.filter(e => Number(e.amount || 0) !== 0);
+    const zeroWallet = rawWallet.filter(e => Number(e.amount || 0) === 0);
 
     fs.writeFileSync(walletFile, JSON.stringify(nonZeroWallet, null, 2), 'utf8');
     console.log(`✅ data/wallet_entries.json cleaned: Removed ${zeroWallet.length} zero-value records. Kept ${nonZeroWallet.length} non-zero entries.`);

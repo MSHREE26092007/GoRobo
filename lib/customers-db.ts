@@ -312,86 +312,141 @@ export async function syncHistoricalCustomersToDb(): Promise<{
   let syncedCount = 0
   if (pgEnabled) {
     await ensureCustomersTable()
-    const batchPayload = seeds.map((seed) => ({
-      id: seed.id,
-      name: seed.name,
-      custom_name: seed.custom_name ?? null,
-      phone: seed.phone,
-      email: seed.email ?? null,
-      maps_url: seed.maps_url ?? null,
-      doorstep_address: seed.doorstep_address ?? null,
-      notes: seed.notes ?? null,
-      source: seed.source,
-      match_key: getCustomerMatchKey(seed.phone, seed.name),
-      historical_orders: seed.historical_orders || [],
-      created_at: seed.created_at,
-      updated_at: seed.updated_at,
-    }))
-
-    const syncedRows = await queryNeon<{ id: string }>(
-      `INSERT INTO public.customers (
-        id, name, custom_name, phone, email, maps_url, doorstep_address,
-        notes, source, match_key, historical_orders, created_at, updated_at
-      )
-      SELECT
-        s.id,
-        s.name,
-        s.custom_name,
-        s.phone,
-        s.email,
-        s.maps_url,
-        s.doorstep_address,
-        s.notes,
-        s.source,
-        s.match_key,
-        COALESCE(s.historical_orders, '[]'::jsonb),
-        s.created_at,
-        s.updated_at
-      FROM jsonb_to_recordset($1::jsonb) AS s(
-        id uuid,
-        name text,
-        custom_name text,
-        phone text,
-        email text,
-        maps_url text,
-        doorstep_address text,
-        notes text,
-        source text,
-        match_key text,
-        historical_orders jsonb,
-        created_at timestamptz,
-        updated_at timestamptz
-      )
-      ON CONFLICT (match_key) WHERE match_key IS NOT NULL AND match_key <> 'name:unknown'
-      DO UPDATE SET
-        historical_orders = (
-          SELECT COALESCE(jsonb_agg(entry.obj), '[]'::jsonb)
-          FROM (
-            SELECT DISTINCT ON (COALESCE(obj->>'id', obj::text)) obj
-            FROM (
-              SELECT obj, 0 AS prio
-              FROM jsonb_array_elements(COALESCE(public.customers.historical_orders, '[]'::jsonb)) AS obj
-              UNION ALL
-              SELECT obj, 1 AS prio
-              FROM jsonb_array_elements(EXCLUDED.historical_orders) AS obj
-            ) combined
-            ORDER BY COALESCE(obj->>'id', obj::text), prio ASC
-          ) entry
-        ),
-        updated_at = GREATEST(public.customers.updated_at, EXCLUDED.updated_at)
-      WHERE EXISTS (
-        SELECT 1
-        FROM jsonb_array_elements(EXCLUDED.historical_orders) AS incoming
-        WHERE NOT EXISTS (
-          SELECT 1
-          FROM jsonb_array_elements(COALESCE(public.customers.historical_orders, '[]'::jsonb)) AS existing
-          WHERE existing->>'id' = incoming->>'id'
-        )
-      )
-      RETURNING id`,
-      [JSON.stringify(batchPayload)]
+    const existingDbRows = await queryNeon<{ id: string; match_key: string | null }>(
+      `SELECT id, match_key FROM public.customers`
     )
-    syncedCount = syncedRows.length
+    const existingIds = new Set(existingDbRows.map((r) => String(r.id)))
+
+    const batchPayload = seeds.map((seed) => {
+      const matchKey = getCustomerMatchKey(seed.phone, seed.name)
+      return {
+        id: seed.id,
+        name: seed.name,
+        custom_name: seed.custom_name ?? null,
+        phone: seed.phone,
+        email: seed.email ?? null,
+        maps_url: seed.maps_url ?? null,
+        doorstep_address: seed.doorstep_address ?? null,
+        notes: seed.notes ?? null,
+        source: seed.source,
+        match_key: matchKey,
+        historical_orders: seed.historical_orders || [],
+        created_at: seed.created_at,
+        updated_at: seed.updated_at,
+      }
+    })
+
+    // Partition seeds whose seed UUID already exists (e.g., phone edited after prior sync)
+    // so historical_orders merge safely by primary key without violating PK vs match_key conflict targets.
+    const existingByIdPayload = batchPayload.filter((s) => existingIds.has(s.id))
+    const newInsertPayload = batchPayload.filter((s) => !existingIds.has(s.id))
+
+    if (existingByIdPayload.length > 0) {
+      const updatedExistingRows = await queryNeon<{ id: string }>(
+        `UPDATE public.customers AS target
+         SET historical_orders = (
+           SELECT COALESCE(jsonb_agg(entry.obj), '[]'::jsonb)
+           FROM (
+             SELECT DISTINCT ON (COALESCE(obj->>'id', obj::text)) obj
+             FROM (
+               SELECT obj, 0 AS prio
+               FROM jsonb_array_elements(COALESCE(target.historical_orders, '[]'::jsonb)) AS obj
+               UNION ALL
+               SELECT obj, 1 AS prio
+               FROM jsonb_array_elements(s.historical_orders) AS obj
+             ) combined
+             ORDER BY COALESCE(obj->>'id', obj::text), prio ASC
+           ) entry
+         ),
+         updated_at = GREATEST(target.updated_at, s.updated_at)
+         FROM jsonb_to_recordset($1::jsonb) AS s(
+           id uuid,
+           historical_orders jsonb,
+           updated_at timestamptz
+         )
+         WHERE target.id = s.id
+           AND EXISTS (
+             SELECT 1
+             FROM jsonb_array_elements(s.historical_orders) AS incoming
+             WHERE NOT EXISTS (
+               SELECT 1
+               FROM jsonb_array_elements(COALESCE(target.historical_orders, '[]'::jsonb)) AS existing
+               WHERE existing->>'id' = incoming->>'id'
+             )
+           )
+         RETURNING target.id`,
+        [JSON.stringify(existingByIdPayload)]
+      )
+      syncedCount += updatedExistingRows.length
+    }
+
+    if (newInsertPayload.length > 0) {
+      const syncedRows = await queryNeon<{ id: string }>(
+        `INSERT INTO public.customers (
+          id, name, custom_name, phone, email, maps_url, doorstep_address,
+          notes, source, match_key, historical_orders, created_at, updated_at
+        )
+        SELECT
+          s.id,
+          s.name,
+          s.custom_name,
+          s.phone,
+          s.email,
+          s.maps_url,
+          s.doorstep_address,
+          s.notes,
+          s.source,
+          s.match_key,
+          COALESCE(s.historical_orders, '[]'::jsonb),
+          s.created_at,
+          s.updated_at
+        FROM jsonb_to_recordset($1::jsonb) AS s(
+          id uuid,
+          name text,
+          custom_name text,
+          phone text,
+          email text,
+          maps_url text,
+          doorstep_address text,
+          notes text,
+          source text,
+          match_key text,
+          historical_orders jsonb,
+          created_at timestamptz,
+          updated_at timestamptz
+        )
+        ON CONFLICT (match_key) WHERE match_key IS NOT NULL AND match_key <> 'name:unknown'
+        DO UPDATE SET
+          historical_orders = (
+            SELECT COALESCE(jsonb_agg(entry.obj), '[]'::jsonb)
+            FROM (
+              SELECT DISTINCT ON (COALESCE(obj->>'id', obj::text)) obj
+              FROM (
+                SELECT obj, 0 AS prio
+                FROM jsonb_array_elements(COALESCE(public.customers.historical_orders, '[]'::jsonb)) AS obj
+                UNION ALL
+                SELECT obj, 1 AS prio
+                FROM jsonb_array_elements(EXCLUDED.historical_orders) AS obj
+              ) combined
+              ORDER BY COALESCE(obj->>'id', obj::text), prio ASC
+            ) entry
+          ),
+          updated_at = GREATEST(public.customers.updated_at, EXCLUDED.updated_at)
+        WHERE EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(EXCLUDED.historical_orders) AS incoming
+          WHERE NOT EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(COALESCE(public.customers.historical_orders, '[]'::jsonb)) AS existing
+            WHERE existing->>'id' = incoming->>'id'
+          )
+        )
+        RETURNING id`,
+        [JSON.stringify(newInsertPayload)]
+      )
+      syncedCount += syncedRows.length
+    }
+
     await fetchStoredCustomers()
     return {
       syncedCount,
@@ -666,6 +721,13 @@ export async function patchCustomerRecord(
   const pgEnabled = isPostgresConfigured()
   if (pgEnabled && UUID_RE.test(id)) {
     await ensureCustomersTable()
+    const currentRows = await queryNeon<{ phone: string | null; name: string | null }>(
+      `SELECT phone, name FROM public.customers WHERE id = $1::uuid LIMIT 1`,
+      [id]
+    )
+    if (currentRows.length === 0) return null
+    const current = currentRows[0]
+
     const assignments: string[] = []
     const params: unknown[] = []
     let idx = 1
@@ -680,18 +742,11 @@ export async function patchCustomerRecord(
     if (patchedCustomName !== undefined) pushCol("custom_name", patchedCustomName)
     if (cleanPhone !== undefined) pushCol("phone", cleanPhone)
     if (cleanPhone !== undefined || cleanName !== undefined) {
-      const nextPhoneIdx = idx++
-      const nextNameIdx = idx++
-      params.push(cleanPhone ?? null, cleanName ?? null)
-      assignments.push(`"match_key" = CASE
-        WHEN length(regexp_replace(COALESCE($${nextPhoneIdx}, phone, ''), '\\D', '', 'g')) >= 6
-          THEN 'phone:' || CASE
-            WHEN length(regexp_replace(COALESCE($${nextPhoneIdx}, phone, ''), '\\D', '', 'g')) >= 10
-              THEN right(regexp_replace(COALESCE($${nextPhoneIdx}, phone, ''), '\\D', '', 'g'), 10)
-            ELSE regexp_replace(COALESCE($${nextPhoneIdx}, phone, ''), '\\D', '', 'g')
-          END
-        ELSE 'name:' || COALESCE(NULLIF(lower(btrim(COALESCE($${nextNameIdx}, name))), ''), 'unknown')
-      END`)
+      const nextMatchKey = getCustomerMatchKey(
+        cleanPhone !== undefined ? cleanPhone : current.phone,
+        cleanName !== undefined ? cleanName : current.name
+      )
+      pushCol("match_key", nextMatchKey)
     }
     if (patchedEmail !== undefined) pushCol("email", patchedEmail)
     if (patchedMapsUrl !== undefined) pushCol("maps_url", patchedMapsUrl)
@@ -735,6 +790,21 @@ export async function patchCustomerRecord(
   const foundIndex = existingAll.findIndex((c) => c.id === id)
   if (foundIndex < 0) return null
   const existing = existingAll[foundIndex]
+  const nextPhone = cleanPhone !== undefined ? cleanPhone : existing.phone
+  const nextName = patch.name !== undefined ? patch.name.trim() : existing.name
+  const nextMatchKey = getCustomerMatchKey(nextPhone, nextName)
+  if (
+    nextMatchKey.startsWith("phone:") &&
+    existingAll.some(
+      (c) => c.id !== id && getCustomerMatchKey(c.phone, c.name) === nextMatchKey
+    )
+  ) {
+    throw Object.assign(
+      new Error("Another customer profile already uses that phone number."),
+      { code: "23505" }
+    )
+  }
+
   const nextCleared = mergeClearedFieldsList(
     existing.cleared_fields,
     clearedNow,
@@ -744,7 +814,7 @@ export async function patchCustomerRecord(
   delete baseWithoutCleared.cleared_fields
   const updated: CustomerStoredRecord = {
     ...baseWithoutCleared,
-    ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
+    ...(patch.name !== undefined ? { name: nextName } : {}),
     ...(patchedCustomName !== undefined ? { custom_name: patchedCustomName } : {}),
     ...(cleanPhone !== undefined ? { phone: cleanPhone } : {}),
     ...(patchedEmail !== undefined ? { email: patchedEmail } : {}),

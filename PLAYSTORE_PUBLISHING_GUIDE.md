@@ -57,7 +57,12 @@ If you have Java JDK and Android SDK installed locally:
 # 1. Install Bubblewrap CLI
 npm install -g @bubblewrap/cli
 
-# 2. Build the Android package from the pre-configured twa-manifest.json
+# 2. Create (or copy) the signing keystore referenced by twa-manifest.json
+#    Keep android.keystore and its passwords backed up securely outside git!
+keytool -genkeypair -v -keystore ./android.keystore -alias gorobo \
+  -keyalg RSA -keysize 2048 -validity 10000
+
+# 3. Build the Android package from the pre-configured twa-manifest.json
 bubblewrap build
 ```
 

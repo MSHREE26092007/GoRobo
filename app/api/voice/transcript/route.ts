@@ -1,8 +1,21 @@
 import { NextRequest } from "next/server"
-import { getSession, deleteSession, sendCallTranscriptEmail } from "@/lib/voice-bot"
-import { verifyAdminRequest } from "@/lib/security"
+import {
+  loadVoiceSession,
+  removeVoiceSession,
+  sendCallTranscriptEmail,
+} from "@/lib/voice-bot"
+import { isAuthorizedAdminRequest } from "@/lib/auth-server"
+import { isAuthorizedTelephonyWebhook, parseFormWebhookParams } from "@/lib/twilio"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
+
+const TERMINAL_STATUSES = new Set([
+  "completed",
+  "no-answer",
+  "failed",
+  "busy",
+  "canceled",
+])
 
 export async function OPTIONS(req: NextRequest) {
   return handleCorsPreflight(req, "GET, POST, OPTIONS")
@@ -10,7 +23,7 @@ export async function OPTIONS(req: NextRequest) {
 
 /**
  * POST /api/voice/transcript
- * Processes call completion webhooks and dispatches transcript email internally.
+ * Processes terminal call completion webhooks and dispatches transcript email internally.
  */
 export async function POST(req: NextRequest) {
   const blocked = await guardApiRequest(req, {
@@ -21,41 +34,59 @@ export async function POST(req: NextRequest) {
   if (blocked) return blocked
 
   try {
-    let callSid = ""
-    let callStatus = ""
-
     const contentType = req.headers.get("content-type") || ""
-    if (
+    const isFormPayload =
       contentType.includes("application/x-www-form-urlencoded") ||
       contentType.includes("multipart/form-data")
-    ) {
-      const form = (await req.formData().catch(() => null)) as unknown as {
-        get(key: string): unknown
-      } | null
-      callSid = String(form?.get("CallSid") || "")
-      callStatus = String(form?.get("CallStatus") || "")
-    } else {
-      const json = await req.json().catch(() => ({}))
-      callSid = String(json.CallSid || json.callSid || "")
-      callStatus = String(json.CallStatus || json.callStatus || "")
+
+    const formParams = isFormPayload ? await parseFormWebhookParams(req) : {}
+    if (!(await isAuthorizedTelephonyWebhook(req, formParams))) {
+      return jsonWithCors(
+        req,
+        { error: "Unauthorized: Invalid webhook signature or operator token" },
+        { status: 401 }
+      )
     }
+
+    const body: Record<string, unknown> = isFormPayload
+      ? formParams
+      : await req.json().catch(() => ({}))
+
+    const callSid = String(body.CallSid || body.callSid || "").trim()
+    const callStatus = String(body.CallStatus || body.callStatus || "").trim()
 
     if (!callSid || callSid.length > 120) {
       return jsonWithCors(req, { error: "Missing or invalid CallSid" }, { status: 400 })
     }
 
-    const session = getSession(callSid)
+    if (!TERMINAL_STATUSES.has(callStatus.toLowerCase())) {
+      return jsonWithCors(
+        req,
+        { error: "Call has not reached a terminal status" },
+        { status: 400 }
+      )
+    }
+
+    const session = await loadVoiceSession(callSid)
     if (!session) {
       return jsonWithCors(req, { ok: true, message: "Session already processed or expired" })
     }
 
     if (session.turns.length === 0) {
-      deleteSession(callSid)
+      await removeVoiceSession(callSid)
       return jsonWithCors(req, { ok: true, message: "No conversation turns to email" })
     }
 
-    await sendCallTranscriptEmail(session)
-    deleteSession(callSid)
+    const sent = await sendCallTranscriptEmail(session)
+    if (!sent) {
+      return jsonWithCors(
+        req,
+        { error: "Failed to dispatch transcript email" },
+        { status: 502 }
+      )
+    }
+
+    await removeVoiceSession(callSid)
 
     return jsonWithCors(req, {
       ok: true,
@@ -79,7 +110,7 @@ export async function GET(req: NextRequest) {
   if (blocked) return blocked
 
   // Never expose caller PII or conversation transcripts to unauthenticated callers
-  if (!verifyAdminRequest(req)) {
+  if (!(await isAuthorizedAdminRequest(req))) {
     return jsonWithCors(
       req,
       { error: "Unauthorized: Operator authorization required" },
@@ -91,7 +122,7 @@ export async function GET(req: NextRequest) {
   const callSid = (searchParams.get("callSid") || "").trim().slice(0, 120)
 
   if (callSid) {
-    const session = getSession(callSid)
+    const session = await loadVoiceSession(callSid)
     if (!session) {
       return jsonWithCors(req, { status: "not_found" }, { status: 404 })
     }

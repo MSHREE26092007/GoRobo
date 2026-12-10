@@ -3,6 +3,7 @@ import twilio from "twilio"
 import { z } from "zod"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
+import { canCallerDialPhone } from "@/lib/twilio"
 import { escapeHtml, formatZodError } from "@/lib/validation"
 
 const initiateCallSchema = z.object({
@@ -41,6 +42,17 @@ export async function POST(req: NextRequest) {
     }
 
     const { customerNumber, customerName } = parsed.data
+    if (!(await canCallerDialPhone(req, customerNumber))) {
+      return jsonWithCors(
+        req,
+        {
+          success: false,
+          error: "Verify this phone number via OTP or sign in as administrator before initiating an outbound call.",
+        },
+        { status: 401 }
+      )
+    }
+
     const accountSid = process.env.TWILIO_ACCOUNT_SID || process.env.TELEPHONY_ACCOUNT_SID
     const authToken = process.env.TWILIO_AUTH_TOKEN || process.env.TELEPHONY_AUTH_TOKEN
     const twilioNumber = process.env.TWILIO_PHONE_NUMBER || process.env.TELEPHONY_VIRTUAL_NUMBER

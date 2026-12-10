@@ -3,7 +3,25 @@ import {
   getOrCreateSession,
   appendTurn,
   generateVoiceReply,
+  loadVoiceSession,
+  persistVoiceSession,
+  removeVoiceSession,
+  sendCallTranscriptEmail,
 } from "@/lib/voice-bot"
+import { isAuthorizedTelephonyWebhook, parseFormWebhookParams } from "@/lib/twilio"
+
+function resolveSafeWebhookBaseUrl(req: NextRequest): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL
+  if (configured && configured.startsWith("https://")) {
+    try {
+      return new URL(configured).origin
+    } catch {}
+  }
+  if (process.env.NODE_ENV === "production") {
+    return "https://gorobo.vercel.app"
+  }
+  return new URL(req.url).origin
+}
 
 /**
  * POST /api/voice/respond
@@ -19,37 +37,36 @@ export async function POST(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const isTimeout = searchParams.get("timeout") === "true"
 
-  const formData: any = await req.formData().catch(() => ({}))
-  const callSid = (formData.get ? formData.get("CallSid") : "") || `sim_${Date.now()}`
-  const callerNumber = (formData.get ? formData.get("From") : "") || "Unknown"
-  const speechResult = ((formData.get ? formData.get("SpeechResult") : "") || "").trim()
-  const confidence = parseFloat((formData.get ? formData.get("Confidence") : "") || "0")
+  const formParams = await parseFormWebhookParams(req)
+  if (!(await isAuthorizedTelephonyWebhook(req, formParams))) {
+    return new NextResponse("Unauthorized", { status: 401 })
+  }
 
+  const callSid = String(formParams.CallSid || `sim_${Date.now()}`).slice(0, 120)
+  const callerNumber = String(formParams.From || "Unknown").slice(0, 40)
+  const speechResult = String(formParams.SpeechResult || "").trim()
+  const confidence = parseFloat(String(formParams.Confidence || "0")) || 0
+
+  await loadVoiceSession(callSid)
   const session = getOrCreateSession(callSid, callerNumber)
 
-  const host = req.headers.get("x-forwarded-host") || req.headers.get("host")
-  const proto = req.headers.get("x-forwarded-proto") || "https"
-  const appUrl =
-    (host && !host.includes("localhost"))
-      ? `${proto}://${host}`
-      : (process.env.NEXT_PUBLIC_APP_URL || `http://${host || "localhost:3000"}`)
-
+  const appUrl = resolveSafeWebhookBaseUrl(req)
   const respondUrl = `${appUrl}/api/voice/respond`
-  const transcriptUrl = `${appUrl}/api/voice/transcript`
 
   // ── Handle silence / timeout ───────────────────────────────────────────────
   if (isTimeout || !speechResult) {
     const silenceReply = "I did not catch that. Could you please repeat your question? I am here to help with products, delivery, and orders."
     appendTurn(callSid, "bot", silenceReply)
+    await persistVoiceSession(session)
 
     return new NextResponse(
-      buildGatherTwiml(silenceReply, respondUrl, transcriptUrl),
+      buildGatherTwiml(silenceReply, respondUrl),
       { status: 200, headers: { "Content-Type": "application/xml" } }
     )
   }
 
   // ── Log caller speech ──────────────────────────────────────────────────────
-  console.log(`[voice/respond] [${callSid}] Caller said: "${speechResult}" (confidence: ${confidence.toFixed(2)})`)
+  console.log(`[voice/respond] [${callSid}] Turn recorded (confidence: ${confidence.toFixed(2)})`)
   appendTurn(callSid, "caller", speechResult)
 
   // ── Detect end-of-call intent ──────────────────────────────────────────────
@@ -57,6 +74,7 @@ export async function POST(req: NextRequest) {
   if (q.match(/bye|goodbye|thank you|thanks|that.?s all|no thanks|hang up|disconnect|end call/)) {
     const farewell = "Thank you for calling Go RoBo! A summary of our conversation will be sent to our support team. Have a great day and happy building!"
     appendTurn(callSid, "bot", farewell)
+    await persistVoiceSession(session)
 
     const twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
@@ -64,8 +82,10 @@ export async function POST(req: NextRequest) {
   <Hangup/>
 </Response>`
 
-    // Trigger async transcript email (fire and forget)
-    triggerTranscriptEmail(callSid, transcriptUrl).catch(console.warn)
+    const sent = await sendCallTranscriptEmail(session).catch(() => false)
+    if (sent) {
+      await removeVoiceSession(callSid)
+    }
 
     return new NextResponse(twiml, {
       status: 200,
@@ -83,17 +103,17 @@ export async function POST(req: NextRequest) {
   }
 
   appendTurn(callSid, "bot", botReply)
-  console.log(`[voice/respond] [${callSid}] Bot replies: "${botReply}"`)
+  await persistVoiceSession(session)
 
   return new NextResponse(
-    buildGatherTwiml(botReply, respondUrl, transcriptUrl),
+    buildGatherTwiml(botReply, respondUrl),
     { status: 200, headers: { "Content-Type": "application/xml" } }
   )
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function buildGatherTwiml(botReply: string, respondUrl: string, transcriptUrl: string): string {
+function buildGatherTwiml(botReply: string, respondUrl: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Say voice="Polly.Aditi" language="en-IN">${escapeXml(botReply)}</Say>
@@ -105,18 +125,6 @@ function buildGatherTwiml(botReply: string, respondUrl: string, transcriptUrl: s
   <Say voice="Polly.Aditi" language="en-IN">Thank you for calling Go RoBo. Have a great day!</Say>
   <Hangup/>
 </Response>`
-}
-
-async function triggerTranscriptEmail(callSid: string, transcriptUrl: string) {
-  try {
-    await fetch(transcriptUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ CallSid: callSid, CallStatus: "completed" }).toString(),
-    })
-  } catch (err) {
-    console.warn("[voice/respond] Failed to trigger transcript email:", err)
-  }
 }
 
 function escapeXml(str: string): string {

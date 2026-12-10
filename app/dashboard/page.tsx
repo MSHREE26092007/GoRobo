@@ -25,7 +25,13 @@ import {
 import { useAuth } from "@/components/auth-context"
 import { CallButton } from "@/components/CallButton"
 import { GoogleLogoIcon } from "@/components/GoogleSignInButton"
-import { buildOrderInvoicePdfUrl, getLocalOrders, Order, sanitizeInvoicePdfFilename } from "@/lib/orders-local"
+import {
+  buildOrderInvoicePdfUrl,
+  getLocalOrders,
+  Order,
+  phonesMatchCanonically,
+  sanitizeInvoicePdfFilename,
+} from "@/lib/orders-local"
 import { formatINR } from "@/lib/products"
 
 export default function DashboardOverviewPage() {
@@ -43,47 +49,50 @@ export default function DashboardOverviewPage() {
   }
 
   useEffect(() => {
+    if (isLoading) return
+
+    let active = true
+    const controller = new AbortController()
+
     async function loadOrders() {
-      const cleanUserPhone = (user?.phone || "").replace(/\D/g, "")
-      const userLast5 = cleanUserPhone.length >= 5 ? cleanUserPhone.slice(-5) : ""
       const userEmail = (user?.email || "").toLowerCase()
       const userId = user?.uid
 
       const isUserOrder = (o: Order) => {
-        if (!user) return true // guest sees local device orders
+        if (!user) return true // guest sees current guest-scoped device orders only
         if (userId && o.user_id === userId) return true
         if (userEmail && (o.customer_email || "").toLowerCase() === userEmail) return true
-        if (cleanUserPhone) {
-          const oDigits = (o.phone || "").replace(/\D/g, "")
-          if (oDigits === cleanUserPhone || (userLast5 && oDigits.endsWith(userLast5))) return true
-        }
+        if (user.phone && phonesMatchCanonically(user.phone, o.phone)) return true
         return false
       }
 
-      // 1. Initial load from local session
+      // 1. Always replace displayed orders for the active identity (clearing prior user's view even if empty)
       const local = getLocalOrders().filter(isUserOrder)
-      let currentOrders: Order[] = []
-      if (local && local.length > 0) {
-        currentOrders = local
-        setOrders(local)
-      }
+      setOrders(local)
+
+      if (!user) return
 
       // 2. Fetch latest server orders (scoped to logged-in user)
       try {
         const queryParams = new URLSearchParams()
-        if (user?.uid) queryParams.set("userId", user.uid)
-        if (user?.phone) queryParams.set("phone", user.phone)
-        if (user?.email) queryParams.set("email", user.email)
+        if (user.uid) queryParams.set("userId", user.uid)
+        if (user.phone) queryParams.set("phone", user.phone)
+        if (user.email) queryParams.set("email", user.email)
         const url = queryParams.toString() ? `/api/orders?${queryParams.toString()}` : "/api/orders"
 
-        const res = await fetch(url, { signal: AbortSignal.timeout(6000) })
+        const timer = setTimeout(() => controller.abort(), 6000)
+        const res = await fetch(url, { signal: controller.signal })
+        clearTimeout(timer)
+        if (!active) return
+
         if (res.ok) {
           const data = await res.json()
+          if (!active) return
           if (data.success && Array.isArray(data.orders)) {
             const serverFiltered = data.orders.filter(isUserOrder)
             const orderMap = new Map<string, Order>()
             serverFiltered.forEach((o: Order) => orderMap.set(o.id, o))
-            currentOrders.forEach((o) => orderMap.set(o.id, o))
+            local.forEach((o) => orderMap.set(o.id, o))
             const merged = Array.from(orderMap.values()).sort(
               (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
             )
@@ -91,12 +100,16 @@ export default function DashboardOverviewPage() {
           }
         }
       } catch {
-        // Fallback to local orders
+        // Ignore abort/offline fallback; local state already matches active scope
       }
     }
 
     loadOrders()
-  }, [user])
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [user, isLoading])
 
   // Protected Route Check
   if (isLoading) {

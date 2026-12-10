@@ -100,6 +100,9 @@ export function SimulationArena({
   // Compute simulated real-time state outputs from environment & hardware present
   const hasMcu = components.some((c) => c.role === "brain")
   const hasDriver = components.some((c) => c.role === "driver")
+  const hasMotors =
+    components.some((c) => c.role === "actuator" || Boolean(c.spec.thrustGramsPerUnit)) &&
+    (analysis.thrustToWeightRatio ?? 0) > 0
   const hasPower = components.some((c) => c.spec.isPowerSource)
 
   const simOutputs = useMemo(() => {
@@ -131,26 +134,28 @@ export function SimulationArena({
     }
 
     if (simMode === "drone") {
-      const ratio = analysis.thrustToWeightRatio ?? 1.4
-      const activeThrottle = driverActive ? env.throttlePct : 0
+      const ratio = hasMotors ? (analysis.thrustToWeightRatio ?? 0) : 0
+      const activeThrottle = driverActive && hasMotors ? env.throttlePct : 0
       const effectiveLiftRatio = (activeThrottle / 100) * ratio
       const status = !powered
         ? "DISARMED"
         : !hasDriver
           ? "MISSING ESC STAGE"
-          : activeThrottle < 15
-            ? "IDLE SPIN"
-            : effectiveLiftRatio >= 1.05
-              ? "AIRBORNE / CLIMBING"
-              : effectiveLiftRatio >= 0.9
-                ? "GROUND HOVER"
-                : "LOW THROTTLE (ON GROUND)"
+          : !hasMotors
+            ? "MISSING MOTORS (NO LIFT)"
+            : activeThrottle < 15
+              ? "IDLE SPIN"
+              : effectiveLiftRatio >= 1.05
+                ? "AIRBORNE / CLIMBING"
+                : effectiveLiftRatio >= 0.9
+                  ? "GROUND HOVER"
+                  : "LOW THROTTLE (ON GROUND)"
       return {
         pwmPct: activeThrottle,
         relayOn: false,
-        buzzerOn: powered && ratio < 1.3 && activeThrottle > 50,
+        buzzerOn: powered && hasMotors && ratio < 1.3 && activeThrottle > 50,
         motionLabel: status,
-        alertActive: !hasDriver || ratio < 1.5,
+        alertActive: !hasDriver || !hasMotors || ratio < 1.5,
         readoutA: `${Math.round(activeThrottle * 118)} RPM`,
         readoutB: `${ratio.toFixed(2)}:1 TWR`,
       }
@@ -386,9 +391,9 @@ export function SimulationArena({
               )}
               {simMode === "drone" && (
                 <DroneCanvasSVG
-                  throttlePct={env.throttlePct}
-                  thrustRatio={analysis.thrustToWeightRatio ?? 1.4}
-                  isRunning={env.isRunning && hasMcu && hasDriver}
+                  throttlePct={hasMotors ? env.throttlePct : 0}
+                  thrustRatio={hasMotors ? (analysis.thrustToWeightRatio ?? 0) : 0}
+                  isRunning={env.isRunning && hasMcu && hasDriver && hasMotors}
                   pitchDeg={env.pitchDeg}
                   tick={tick}
                 />

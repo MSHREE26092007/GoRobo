@@ -726,7 +726,25 @@ export function rankProductsSemantically(
       }
     }
 
-    // 3. Semantic concept & keyword expansion matching
+    // 3. AI-expanded semantic keywords scoring (secondary boost below direct query tokens)
+    const normalizedExtraKeywords = Array.from(
+      new Set(extraKeywords.map((k) => k.trim().toLowerCase()).filter((k) => k.length >= 2))
+    )
+    for (const ek of normalizedExtraKeywords) {
+      if (qTokens.includes(ek)) continue
+      if (nameLower.includes(ek)) {
+        score += 18
+        if (!primaryMatchReason) {
+          primaryMatchReason = interpretedIntent || `AI-matched concept (${ek})`
+        }
+      } else if (catLower.includes(ek)) {
+        score += 12
+      } else if (descLower.includes(ek)) {
+        score += 6
+      }
+    }
+
+    // 4. Semantic concept & keyword expansion matching
     for (const concept of detected) {
       let conceptHit = false
 

@@ -319,6 +319,22 @@ export async function unshortenUrl(rawUrl: string): Promise<string> {
 
 function normalizeStage(text: string): NormalizedDeliveryStage {
   const t = text.toLowerCase()
+  if (
+    t.includes("undelivered") ||
+    t.includes("not delivered") ||
+    t.includes("failed delivery") ||
+    t.includes("delivery failed") ||
+    t.includes("delivery attempt") ||
+    t.includes("attempted delivery") ||
+    t.includes("cannot deliver") ||
+    t.includes("returning") ||
+    t.includes("returned")
+  ) {
+    return "out_for_delivery"
+  }
+  if (t.includes("cancelled") || t.includes("canceled")) {
+    return "cancelled"
+  }
   if (t.includes("delivered") || t.includes("completed") || t.includes("reached destination")) {
     return "delivered"
   }
@@ -415,9 +431,9 @@ export async function scrapeHyperlocalTracking(rawInput: string): Promise<Hyperl
     trackingId = idMatch[1]
   }
 
-  // Default baseline telemetry
+  // Default baseline telemetry (remains unverified/false until live fetch succeeds)
   const result: HyperlocalTrackingResult = {
-    success: true,
+    success: false,
     carrier,
     carrierDisplayName: brand.displayName,
     carrierBrandColor: brand.brandColor,
@@ -425,38 +441,76 @@ export async function scrapeHyperlocalTracking(rawInput: string): Promise<Hyperl
     rawUrl: extractedUrl,
     canonicalUrl,
     trackingId,
-    status: "out_for_delivery",
-    statusText: `${brand.displayName} — Live Courier Dispatch Active`,
-    eta: "In Transit (20–40 mins)",
+    status: "assigned",
+    statusText: `${brand.displayName} — Live Telemetry Unavailable`,
     pickupAddress: "Go RoBo Central Fulfillment Hub, Chennai",
     liveMapUrl: canonicalUrl,
     lastUpdated: new Date().toISOString(),
-    isLive: true,
-    driver: {
-      name: carrier === "rapido" ? "Rapido Captain" : carrier === "porter" ? "Porter Partner" : "Courier Rider",
-      vehicleType: carrier === "porter" ? "truck" : "bike",
-    },
+    isLive: false,
   }
 
-  // 2. Fetch page HTML and attempt deep scraping (strict allowlist + manual redirect guard)
+  if (isFastTrackDemoUrl(safeTargetUrl)) {
+    result.success = true
+    result.isLive = true
+    result.status = "out_for_delivery"
+    result.statusText = `${brand.displayName} — Live Courier Dispatch Active`
+    result.eta = "In Transit (20–40 mins)"
+    result.driver = {
+      name: carrier === "rapido" ? "Rapido Captain" : carrier === "porter" ? "Porter Partner" : "Courier Rider",
+      vehicleType: carrier === "porter" ? "truck" : "bike",
+    }
+    return result
+  }
+
+  // 2. Fetch page HTML and attempt deep scraping (strict allowlist + manual redirect guard + full-body deadline)
+  const overallController = new AbortController()
+  const overallDeadline = setTimeout(() => overallController.abort(), 7000)
   try {
-    const fetched = isFastTrackDemoUrl(safeTargetUrl)
-      ? null
-      : await safeCourierFetch(
-          safeTargetUrl,
-          "GET",
-          {
-            "User-Agent":
-              "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.6261.94 Mobile Safari/537.36",
-            Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-            "Accept-Language": "en-IN,en-US;q=0.9,en;q=0.8",
-          },
-          7000
+    const fetched = await Promise.race([
+      safeCourierFetch(
+        safeTargetUrl,
+        "GET",
+        {
+          "User-Agent":
+            "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.6261.94 Mobile Safari/537.36",
+          Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+          "Accept-Language": "en-IN,en-US;q=0.9,en;q=0.8",
+        },
+        7000
+      ),
+      new Promise<null>((_, reject) => {
+        overallController.signal.addEventListener(
+          "abort",
+          () => reject(new Error("Courier telemetry request timed out")),
+          { once: true }
         )
+      }),
+    ])
 
     const resp = fetched?.response
     if (resp && resp.ok) {
-      const html = await resp.text()
+      const html = await Promise.race([
+        resp.text(),
+        new Promise<string>((_, reject) => {
+          overallController.signal.addEventListener(
+            "abort",
+            () => {
+              void resp.body?.cancel().catch(() => {})
+              reject(new Error("Courier response body timed out"))
+            },
+            { once: true }
+          )
+        }),
+      ])
+      result.success = true
+      result.isLive = true
+      result.status = "out_for_delivery"
+      result.statusText = `${brand.displayName} — Live Courier Dispatch Active`
+      result.eta = "In Transit (20–40 mins)"
+      result.driver = {
+        name: carrier === "rapido" ? "Rapido Captain" : carrier === "porter" ? "Porter Partner" : "Courier Rider",
+        vehicleType: carrier === "porter" ? "truck" : "bike",
+      }
 
       // A. Extract OpenGraph and Title metadata
       const ogTitleMatch = html.match(/<meta\s+property=["']og:title["']\s+content=["']([^"']+)["']/i)
@@ -559,6 +613,8 @@ export async function scrapeHyperlocalTracking(rawInput: string): Promise<Hyperl
   } catch (err: any) {
     // Graceful fallback to verified link representation
     console.warn("[scrapeHyperlocalTracking] Live scraping notice:", err?.message)
+  } finally {
+    clearTimeout(overallDeadline)
   }
 
   return result

@@ -5,7 +5,7 @@ import {
   deleteReceivedPhoto,
   getAllReceivedPhotos,
   getReceivedPhotosByOrder,
-  saveReceivedPhotos,
+  saveReceivedPhotosWithStats,
 } from "@/lib/received-photos-db"
 import { dispatchReceivedPhotosAlert, enrichOrderItemsWithFullNames } from "@/lib/notifications"
 import {
@@ -56,8 +56,8 @@ export async function GET(req: NextRequest) {
       )
     }
 
-    // Require exact tracking code or order ID (never resolve via phone enumeration)
-    const order = await findOrderByTracking(code, { allowPhone: false })
+    // Require exact tracking code or order ID (never resolve via phone enumeration or ID prefix)
+    const order = await findOrderByTracking(code, { allowPhone: false, allowPrefix: false })
     if (!order) {
       return jsonWithCors(req, { success: false, error: "Order not found" }, { status: 404 })
     }
@@ -131,7 +131,10 @@ export async function POST(req: NextRequest) {
     }
 
     const data = parsed.data
-    const order = await findOrderByTracking(data.codeOrOrderId, { allowPhone: false })
+    const order = await findOrderByTracking(data.codeOrOrderId, {
+      allowPhone: false,
+      allowPrefix: false,
+    })
     if (!order) {
       return jsonWithCors(req, { success: false, error: "Order not found" }, { status: 404 })
     }
@@ -161,12 +164,13 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const saved = await saveReceivedPhotos({
+    const { records: saved, insertedCount } = await saveReceivedPhotosWithStats({
       orderId: order.id,
       trackingNumber: order.tracking_number,
       customerName: order.customer_name,
       customerNote: data.customerNote || null,
       photos: data.photos.map((p) => ({
+        id: p.id,
         itemId: p.itemId,
         itemName: p.itemName,
         imageDataUrl: p.imageDataUrl,
@@ -177,42 +181,44 @@ export async function POST(req: NextRequest) {
     const trackingLabel = order.tracking_number || order.id.slice(0, 8).toUpperCase()
     const summaryList = saved.map((s) => `• ${escapeHtml(s.item_name)}`).join("\n")
 
-    scheduleAfterResponse("received-photos-notify", async () => {
-      await Promise.allSettled([
-        dispatchReceivedPhotosAlert({
-          orderId: order.id,
-          trackingNumber: order.tracking_number,
-          customerName: order.customer_name,
-          phone: order.phone,
-          itemNames: saved.map((s) => s.item_name),
-          photoCount: saved.length,
-          customerNote: data.customerNote || null,
-        }),
-        sendInquiryEmail({
-          customerName: order.customer_name,
-          customerEmail: order.customer_email || "goroboservices@gmail.com",
-          customerPhone: order.phone,
-          subject: `📸 Received Component Photos Uploaded (#${trackingLabel})`,
-          message: `Customer ${escapeHtml(order.customer_name)} uploaded ${saved.length} photo(s) of received components for Order #${escapeHtml(trackingLabel)}:\n${summaryList}${
-            data.customerNote ? `\n\nCustomer Note: ${escapeHtml(data.customerNote)}` : ""
-          }`,
-          source: "Received Components Photo Proof",
-        }),
-      ])
-    })
+    if (insertedCount > 0) {
+      scheduleAfterResponse("received-photos-notify", async () => {
+        await Promise.allSettled([
+          dispatchReceivedPhotosAlert({
+            orderId: order.id,
+            trackingNumber: order.tracking_number,
+            customerName: order.customer_name,
+            phone: order.phone,
+            itemNames: saved.map((s) => s.item_name),
+            photoCount: insertedCount,
+            customerNote: data.customerNote || null,
+          }),
+          sendInquiryEmail({
+            customerName: order.customer_name,
+            customerEmail: order.customer_email || "goroboservices@gmail.com",
+            customerPhone: order.phone,
+            subject: `📸 Received Component Photos Uploaded (#${trackingLabel})`,
+            message: `Customer ${escapeHtml(order.customer_name)} uploaded ${insertedCount} photo(s) of received components for Order #${escapeHtml(trackingLabel)}:\n${summaryList}${
+              data.customerNote ? `\n\nCustomer Note: ${escapeHtml(data.customerNote)}` : ""
+            }`,
+            source: "Received Components Photo Proof",
+          }),
+        ])
+      })
+    }
 
-    const rawPhotos = await getReceivedPhotosByOrder(order.id, order.tracking_number)
-    const allPhotos = isAdmin
-      ? rawPhotos
-      : rawPhotos.map((p) => ({ ...p, customer_name: maskCustomerName(p.customer_name) }))
+    const maskedSaved = isAdmin
+      ? saved
+      : saved.map((p) => ({ ...p, customer_name: maskCustomerName(p.customer_name) }))
     return jsonWithCors(
       req,
       {
         success: true,
-        uploadedCount: saved.length,
-        photos: allPhotos,
+        uploadedCount: insertedCount,
+        deduplicated: insertedCount === 0,
+        photos: maskedSaved,
       },
-      { status: 201 }
+      { status: insertedCount > 0 ? 201 : 200 }
     )
   } catch (err: unknown) {
     console.error("[api/orders/received-photos POST] Error:", err)

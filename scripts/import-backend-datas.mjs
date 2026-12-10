@@ -100,15 +100,27 @@ async function runImport() {
   const orderTuples = parseSqlTuples(ordersRaw);
   console.log(`   Found ${orderTuples.length} order rows.`);
 
-  const goroboOrderRows = orderTuples.map((t) => {
-    let items = [];
+  let skippedInvalidOrders = 0
+  const goroboOrderRows = orderTuples.flatMap((t) => {
+    let items
     try {
-      items = JSON.parse(t[3]);
+      items = JSON.parse(t[3])
     } catch {
-      items = [];
+      try {
+        items = JSON.parse(t[3].replace(/\\"/g, '"').replace(/\\\\/g, '\\'))
+      } catch (err) {
+        skippedInvalidOrders += 1
+        console.warn(`⚠️ Skipping order ${t[0]} with unparsable items JSON:`, err?.message || "invalid JSON")
+        return []
+      }
+    }
+    if (!Array.isArray(items)) {
+      skippedInvalidOrders += 1
+      console.warn(`⚠️ Skipping order ${t[0]} because parsed items is not an array`)
+      return []
     }
 
-    return {
+    return [{
       id: t[0],
       user_name: t[1] || "",
       phone_number: t[2] || "",
@@ -125,8 +137,11 @@ async function runImport() {
       notes: t[13] || "",
       delivery_mode: t[14] || "normal",
       maps_url: t[15] || "",
-    };
-  });
+    }]
+  })
+  if (skippedInvalidOrders > 0) {
+    console.warn(`⚠️ Skipped ${skippedInvalidOrders} order(s) with unparsable item payloads instead of overwriting items with [].`)
+  }
 
   // 2. Insert into public.gorobo_orders
   console.log(`\n🔹 2. Upserting ${goroboOrderRows.length} rows into public.gorobo_orders...`);

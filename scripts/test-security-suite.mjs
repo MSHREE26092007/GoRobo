@@ -112,6 +112,7 @@ async function runSecuritySuite() {
     `Public GET /admin redirects unauthenticated callers to /admin/login (${publicAdmin.status} -> ${redirectPathname || "none"})`
   )
 
+  let adminCookie = ""
   if (OWNER_KEY) {
     const loginRes = await fetch(`${BASE_URL}/api/admin/auth`, {
       method: "POST",
@@ -122,22 +123,39 @@ async function runSecuritySuite() {
       loginRes.status === 200,
       `POST /api/admin/auth sets HttpOnly cookie (received: ${loginRes.status})`
     )
+    const setCookieHeader = loginRes.headers.get("set-cookie") || ""
+    adminCookie = setCookieHeader.split(";")[0]?.trim() || ""
   }
 
   // ── TEST 6: Server-Side Request Forgery (SSRF) Defense ─────────────────────
   console.log("\n🔹 TEST 6: Server-Side Request Forgery (SSRF) Defense")
+  const unauthPublicUrlProbe = await fetch(
+    `${BASE_URL}/api/track/scrape?url=${encodeURIComponent("https://example.com")}`
+  )
+  assert(
+    unauthPublicUrlProbe.status === 401,
+    `Unauthenticated GET /api/track/scrape with public URL is rejected with HTTP 401 (received: ${unauthPublicUrlProbe.status})`
+  )
+
   const ssrfPayloads = [
     "http://169.254.169.254/latest/meta-data/",
     "http://127.0.0.1:8080/admin",
     "http://localhost:3000/api/admin",
     "http://10.0.0.1/router",
   ]
+  const adminProbeHeaders = {
+    ...(OWNER_KEY ? { "x-admin-key": OWNER_KEY } : {}),
+    ...(adminCookie ? { Cookie: adminCookie } : {}),
+  }
   for (const url of ssrfPayloads) {
-    const ssrfRes = await fetch(`${BASE_URL}/api/track/scrape?url=${encodeURIComponent(url)}`)
-    const data = await ssrfRes.json()
+    const ssrfRes = await fetch(`${BASE_URL}/api/track/scrape?url=${encodeURIComponent(url)}`, {
+      headers: adminProbeHeaders,
+    })
+    const data = await ssrfRes.json().catch(() => ({}))
+    const errorMsg = String(data.error || data.tracking?.error || "")
     assert(
-      data.tracking?.success === false || data.success === false,
-      `SSRF attempt to '${url}' is strictly blocked`
+      ssrfRes.status === 400 && data.success === false && /blocked unsafe url/i.test(errorMsg),
+      `SSRF attempt to '${url}' is blocked specifically by URL guard (HTTP ${ssrfRes.status}: ${errorMsg || "no error"})`
     )
   }
 

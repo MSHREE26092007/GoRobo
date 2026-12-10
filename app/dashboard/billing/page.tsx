@@ -21,7 +21,7 @@ import {
 import { useAuth } from "@/components/auth-context"
 import { CallButton } from "@/components/CallButton"
 import { formatINR } from "@/lib/products"
-import { getLocalOrders, type Order } from "@/lib/orders-local"
+import { getLocalOrders, phonesMatchCanonically, type Order } from "@/lib/orders-local"
 import { SavedAddressesManager } from "@/components/SavedAddressesManager"
 import { GoogleLogoIcon } from "@/components/GoogleSignInButton"
 
@@ -37,27 +37,44 @@ export default function BillingPage() {
       setAuthError(result.error)
     }
   }
-  const [collegeName, setCollegeName] = useState("")
-  const [projectTitle, setProjectTitle] = useState("")
-  const [isSaved, setIsSaved] = useState(false)
 
   useEffect(() => {
+    if (isLoading) return
+
+    let active = true
+    const controller = new AbortController()
+
     async function loadOrders() {
-      const local = getLocalOrders()
-      let currentOrders: Order[] = []
-      if (local && local.length > 0) {
-        currentOrders = local
-        setOrders(local)
+      const userEmail = (user?.email || "").toLowerCase()
+      const userId = user?.uid
+
+      const isUserOrder = (o: Order) => {
+        if (!user) return true // guest sees current guest-scoped device orders only
+        if (userId && o.user_id === userId) return true
+        if (userEmail && (o.customer_email || "").toLowerCase() === userEmail) return true
+        if (user.phone && phonesMatchCanonically(user.phone, o.phone)) return true
+        return false
       }
 
+      const local = getLocalOrders().filter(isUserOrder)
+      setOrders(local)
+
+      if (!user) return
+
       try {
-        const res = await fetch("/api/orders", { signal: AbortSignal.timeout(6000) })
+        const timer = setTimeout(() => controller.abort(), 6000)
+        const res = await fetch("/api/orders", { signal: controller.signal })
+        clearTimeout(timer)
+        if (!active) return
+
         if (res.ok) {
           const data = await res.json()
+          if (!active) return
           if (data.success && Array.isArray(data.orders)) {
+            const serverFiltered = (data.orders as Order[]).filter(isUserOrder)
             const orderMap = new Map<string, Order>()
-            data.orders.forEach((o: Order) => orderMap.set(o.id, o))
-            currentOrders.forEach((o) => orderMap.set(o.id, o))
+            serverFiltered.forEach((o: Order) => orderMap.set(o.id, o))
+            local.forEach((o) => orderMap.set(o.id, o))
             const merged = Array.from(orderMap.values()).sort(
               (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
             )
@@ -65,12 +82,16 @@ export default function BillingPage() {
           }
         }
       } catch {
-        // Fallback to local orders
+        // Ignore abort/offline fallback; local state already matches active scope
       }
     }
 
     loadOrders()
-  }, [user])
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [user, isLoading])
 
   // Protected Route Check
   if (isLoading) {
@@ -128,12 +149,6 @@ export default function BillingPage() {
     )
   }
 
-  const handleSavePreferences = (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsSaved(true)
-    setTimeout(() => setIsSaved(false), 3000)
-  }
-
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       {/* Header */}
@@ -151,7 +166,7 @@ export default function BillingPage() {
             <span>Billing, Addresses &amp; Tax Profile</span>
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
-            Manage your saved delivery addresses, tax invoice credentials, and college funding reimbursement vouchers.
+            Manage your saved delivery addresses and download certified GST vouchers for college or lab reimbursements.
           </p>
         </div>
 
@@ -178,53 +193,14 @@ export default function BillingPage() {
           <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
             <h2 className="text-base font-bold text-foreground mb-1 flex items-center gap-2 font-mono">
               <Building className="h-4 w-4 text-primary" />
-              <span>College &amp; Corporate Reimbursement Data</span>
+              <span>College &amp; Corporate Reimbursement Invoices</span>
             </h2>
-            <p className="text-xs text-muted-foreground mb-5">
-              These details are automatically printed on your official Tax Invoices for hassle-free grant and college lab funding approval.
+            <p className="text-xs text-muted-foreground mb-4">
+              Your downloadable GST PDF vouchers below use the verified recipient name, phone, and delivery address from your checkout order. Add your lab or institution name as the recipient/address label when saving an address above, or contact support for custom proforma PO vouchers.
             </p>
-
-            <form onSubmit={handleSavePreferences} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-medium text-foreground mb-1">
-                  Institution / College / Company Name
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. IIT Madras / SRM University / Maker Studio Pvt Ltd"
-                  value={collegeName}
-                  onChange={(e) => setCollegeName(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                />
-              </div>
-
-              <div>
-                <label className="block font-medium text-foreground mb-1">
-                  Project Title / Lab Grant Reference
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Autonomous Ground Vehicle / DRDO Research Grant 2026"
-                  value={projectTitle}
-                  onChange={(e) => setProjectTitle(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                />
-              </div>
-
-              {isSaved && (
-                <div className="flex items-center gap-2 rounded-xl bg-emerald-500/10 p-3 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>Preferences updated successfully! Future invoices will reflect these details.</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                className="rounded-xl bg-primary px-5 py-2.5 font-bold text-primary-foreground shadow-md shadow-primary/20 hover:opacity-95 transition-colors cursor-pointer"
-              >
-                Save Invoicing Profile
-              </button>
-            </form>
+            <div className="flex flex-wrap items-center gap-3">
+              <CallButton variant="outline" topic="College Lab GST / Proforma PO Billing" />
+            </div>
           </div>
 
           {/* Quick Invoice Downloads List */}

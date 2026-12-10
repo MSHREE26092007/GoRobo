@@ -13,7 +13,9 @@ describe("Supabase fallback and reachability resilience", () => {
   const originalAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   const originalServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
   const originalDbUrl = process.env.DATABASE_URL
+  const originalDbUnpooledUrl = process.env.DATABASE_URL_UNPOOLED
   const originalPgUrl = process.env.POSTGRES_URL
+  const originalPgNonPoolingUrl = process.env.POSTGRES_URL_NON_POOLING
 
   afterEach(() => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = originalUrl
@@ -21,8 +23,12 @@ describe("Supabase fallback and reachability resilience", () => {
     process.env.SUPABASE_SERVICE_ROLE_KEY = originalServiceKey
     if (originalDbUrl === undefined) delete process.env.DATABASE_URL
     else process.env.DATABASE_URL = originalDbUrl
+    if (originalDbUnpooledUrl === undefined) delete process.env.DATABASE_URL_UNPOOLED
+    else process.env.DATABASE_URL_UNPOOLED = originalDbUnpooledUrl
     if (originalPgUrl === undefined) delete process.env.POSTGRES_URL
     else process.env.POSTGRES_URL = originalPgUrl
+    if (originalPgNonPoolingUrl === undefined) delete process.env.POSTGRES_URL_NON_POOLING
+    else process.env.POSTGRES_URL_NON_POOLING = originalPgNonPoolingUrl
     vi.restoreAllMocks()
     invalidateLiveProductsCache()
     invalidateSupabaseReachabilityCache()
@@ -60,7 +66,9 @@ describe("Supabase fallback and reachability resilience", () => {
 
   it("falls back rapidly to bundled catalog without hanging", async () => {
     delete process.env.DATABASE_URL
+    delete process.env.DATABASE_URL_UNPOOLED
     delete process.env.POSTGRES_URL
+    delete process.env.POSTGRES_URL_NON_POOLING
     markSupabaseUnavailable("Supabase Auth is unreachable (fetch failed).")
     const start = Date.now()
     const result = await getLiveProducts()
@@ -73,7 +81,9 @@ describe("Supabase fallback and reachability resilience", () => {
 
   it("accepts and retrieves checkout orders rapidly when Supabase is unreachable", async () => {
     delete process.env.DATABASE_URL
+    delete process.env.DATABASE_URL_UNPOOLED
     delete process.env.POSTGRES_URL
+    delete process.env.POSTGRES_URL_NON_POOLING
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://unreachable-order-test.supabase.co"
     process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key"
     markSupabaseUnavailable("Supabase Auth is unreachable (fetch failed).")

@@ -32,6 +32,16 @@ CREATE TABLE IF NOT EXISTS public.users (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Ensure pre-existing installations (from schema.sql) receive required account columns
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS full_name text;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS name text;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS phone text;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS avatar_url text;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'customer';
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS saved_addresses jsonb NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+
 -- Dedicated profiles table (mirrored cleanly for profile lookups)
 CREATE TABLE IF NOT EXISTS public.profiles (
   id uuid REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
@@ -229,6 +239,9 @@ DECLARE
 BEGIN
   caller_role := coalesce((select auth.jwt()) -> 'app_metadata' ->> 'role', '');
   IF (select auth.uid()) IS NOT NULL AND caller_role <> 'admin' THEN
+    IF TG_OP = 'INSERT' THEN
+      RAISE EXCEPTION 'Unauthorized: direct client order inserts are disabled; use checkout API';
+    END IF;
     IF NEW.status IS DISTINCT FROM OLD.status
       OR NEW.payment_status IS DISTINCT FROM OLD.payment_status
       OR NEW.subtotal IS DISTINCT FROM OLD.subtotal
@@ -245,7 +258,7 @@ $$;
 
 DROP TRIGGER IF EXISTS trg_protect_orders_integrity ON public.orders;
 CREATE TRIGGER trg_protect_orders_integrity
-  BEFORE UPDATE ON public.orders
+  BEFORE INSERT OR UPDATE ON public.orders
   FOR EACH ROW EXECUTE FUNCTION public.protect_order_financials_and_status();
 
 -- Safe signup trigger assigning strict customer defaults
@@ -412,7 +425,8 @@ CREATE POLICY "chat_sessions_delete_own" ON public.chat_sessions
   FOR DELETE TO authenticated
   USING ((select auth.uid()) = user_id);
 
--- ORDERS: authenticated users view own orders / create pending orders only; price/status locked by trigger
+-- ORDERS: authenticated users view own orders; order creation goes exclusively through server checkout API (service_role)
+DROP POLICY IF EXISTS "orders_insert_own_pending" ON public.orders;
 CREATE POLICY "orders_select_own_or_admin" ON public.orders
   FOR SELECT TO authenticated
   USING (
@@ -420,12 +434,9 @@ CREATE POLICY "orders_select_own_or_admin" ON public.orders
     OR ((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin'
   );
 
-CREATE POLICY "orders_insert_own_pending" ON public.orders
+CREATE POLICY "orders_admin_insert" ON public.orders
   FOR INSERT TO authenticated
-  WITH CHECK (
-    ((select auth.uid()) = user_id AND status = 'pending' AND payment_status = 'pending')
-    OR ((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin'
-  );
+  WITH CHECK (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
 
 CREATE POLICY "orders_update_own_safe_or_admin" ON public.orders
   FOR UPDATE TO authenticated

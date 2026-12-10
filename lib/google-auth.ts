@@ -417,7 +417,11 @@ export async function upsertGoogleUserInNeon(googleUser: GoogleUserInfo): Promis
   const displayName = googleUser.name || googleUser.email.split("@")[0] || "Go-RoBo Maker"
   const avatar =
     googleUser.picture ||
-    `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(googleUser.email)}`
+    `https://api.dicebear.com/7.x/bottts/svg?seed=${crypto
+      .createHash("sha256")
+      .update(googleUser.sub)
+      .digest("hex")
+      .slice(0, 16)}`
 
   const pgEnabled = isPostgresConfigured()
   if (pgEnabled) {
@@ -514,7 +518,8 @@ export async function getUserProfileFromNeon(lookup: {
   const cleanPhone10 = (lookup.phone || "").replace(/\D/g, "").slice(-10)
   const isGoogleId = Boolean(userId && userId.startsWith("usr_google_"))
 
-  if (isPostgresConfigured()) {
+  const pgEnabled = isPostgresConfigured()
+  if (pgEnabled) {
     try {
       await ensureAuthTablesReady()
       if (userId) {
@@ -570,6 +575,7 @@ export async function getUserProfileFromNeon(lookup: {
     } catch (err) {
       if (lookup.throwOnPgError) throw err
       console.warn("[lib/google-auth] getUserProfileFromNeon error:", err)
+      return null
     }
   }
 

@@ -1,5 +1,10 @@
 import fs from "fs"
 import path from "path"
+import twilio from "twilio"
+import type { NextRequest } from "next/server"
+import { getAuthenticatedSession, isAuthorizedAdminRequest } from "@/lib/auth-server"
+import { phonesMatchCanonically } from "@/lib/security"
+import { escapeHtml } from "@/lib/validation"
 
 /**
  * Go RoBo Telephony Gateway & Masked Calling Integration
@@ -29,7 +34,7 @@ function syncEnvFromLocalFile() {
             .slice(idx + 1)
             .trim()
             .replace(/^["']|["']$/g, "")
-          if (val) {
+          if (val && !process.env[key]) {
             process.env[key] = val
           }
         }
@@ -194,8 +199,8 @@ export async function initiateMaskedCall(
 <Response>
   <Say voice="alice" language="en-IN">Welcome to Go RoBo technical support. Please hold while we connect you to an available engineer.</Say>
   <Pause length="1"/>
-  <Dial callerId="${virtualNumber}" timeout="30">
-    <Number>${adminPhone}</Number>
+  <Dial callerId="${escapeXmlValue(virtualNumber)}" timeout="30">
+    <Number>${escapeXmlValue(adminPhone)}</Number>
   </Dial>
   <Say voice="alice" language="en-IN">Our engineer is currently unavailable. Please send us an inquiry via the website. Thank you.</Say>
 </Response>`
@@ -317,8 +322,116 @@ export async function initiateMaskedCall(
   }
 }
 
+function escapeXmlValue(str: string): string {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;")
+}
+
+/** Parses `application/x-www-form-urlencoded` or multipart bodies into flat string params for Twilio signature validation. */
+export async function parseFormWebhookParams(
+  req: NextRequest | Request
+): Promise<Record<string, string>> {
+  const params: Record<string, string> = {}
+  const contentType = req.headers.get("content-type") || ""
+  if (
+    !contentType.includes("application/x-www-form-urlencoded") &&
+    !contentType.includes("multipart/form-data")
+  ) {
+    return params
+  }
+  const cloned = req.clone()
+  if (contentType.includes("application/x-www-form-urlencoded")) {
+    const raw = await cloned.text().catch(() => "")
+    const sp = new URLSearchParams(raw)
+    for (const [k, v] of sp.entries()) params[k] = v
+    return params
+  }
+  const form = (await cloned.formData().catch(() => null)) as unknown as {
+    entries?: () => Iterable<[string, unknown]>
+  } | null
+  if (form && typeof form.entries === "function") {
+    for (const [k, v] of form.entries()) {
+      if (typeof v === "string") {
+        params[k] = v
+      } else if (v && typeof v === "object" && "name" in v) {
+        params[k] = String((v as { name: unknown }).name ?? "")
+      }
+    }
+  }
+  return params
+}
+
+/** Validates authentic Twilio webhook requests via `X-Twilio-Signature` HMAC-SHA1. Fail-closed without token. */
+export function verifyTwilioWebhookRequest(
+  req: NextRequest | Request,
+  formParams: Record<string, string> = {}
+): boolean {
+  syncEnvFromLocalFile()
+  const authToken = getTelephonyToken()
+  const signature = req.headers.get("x-twilio-signature")?.trim() || ""
+  if (!authToken || !signature) return false
+
+  try {
+    const parsedUrl = new URL(req.url)
+    const pathAndQuery = `${parsedUrl.pathname}${parsedUrl.search}`
+    const candidateUrls = new Set<string>([req.url])
+
+    const configuredAppUrl = (process.env.NEXT_PUBLIC_APP_URL || "").trim()
+    if (configuredAppUrl.startsWith("https://") || configuredAppUrl.startsWith("http://localhost")) {
+      try {
+        candidateUrls.add(`${new URL(configuredAppUrl).origin}${pathAndQuery}`)
+      } catch {
+        // ignore invalid configured URL
+      }
+    }
+
+    const fwdHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim()
+    const fwdProto = (req.headers.get("x-forwarded-proto") || "https").split(",")[0]?.trim()
+    if (fwdHost) {
+      candidateUrls.add(`${fwdProto}://${fwdHost}${pathAndQuery}`)
+    }
+    const host = req.headers.get("host")?.trim()
+    if (host) {
+      candidateUrls.add(`${fwdProto}://${host}${pathAndQuery}`)
+    }
+
+    for (const candidateUrl of candidateUrls) {
+      if (twilio.validateRequest(authToken, signature, candidateUrl, formParams)) {
+        return true
+      }
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
+/** Allows telephony webhooks only from signed Twilio callbacks or authenticated operators. */
+export async function isAuthorizedTelephonyWebhook(
+  req: NextRequest | Request,
+  formParams: Record<string, string> = {}
+): Promise<boolean> {
+  if (verifyTwilioWebhookRequest(req, formParams)) return true
+  return isAuthorizedAdminRequest(req)
+}
+
+/** Authorizes outbound PSTN dialing only for administrators or the verified owner of the target phone. */
+export async function canCallerDialPhone(
+  req: NextRequest | Request,
+  targetPhone: string
+): Promise<boolean> {
+  if (await isAuthorizedAdminRequest(req)) return true
+  const session = await getAuthenticatedSession(req)
+  if (!session.authenticated || !session.verifiedPhone) return false
+  return phonesMatchCanonically(session.verifiedPhone, targetPhone)
+}
+
 /**
- * Generate TwiML response for voice webhooks without leaking internal numbers
+ * Generate TwiML response for authenticated voice webhooks.
  */
 export function generateSupportTwiML(): string {
   const adminPhone = getAdminPhone()
@@ -326,8 +439,8 @@ export function generateSupportTwiML(): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Say voice="Polly.Aditi" language="en-IN">Welcome to Go RoBo technical customer care. We are connecting you to an available engineer.</Say>
-  <Dial record="record-from-answer" timeout="30" callerId="${virtualNumber}">
-    <Number>${adminPhone}</Number>
+  <Dial record="record-from-answer" timeout="30" callerId="${escapeXmlValue(virtualNumber)}">
+    <Number>${escapeXmlValue(adminPhone)}</Number>
   </Dial>
 </Response>`
 }

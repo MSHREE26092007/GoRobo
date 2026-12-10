@@ -10,6 +10,7 @@ import {
   sendQuotationEmailToGoRobo,
   formatQuotationMarkdown,
 } from "@/lib/quotation"
+import { getLiveProducts } from "@/lib/products-db"
 import {
   generateProjectEstimate,
   type ProjectEstimate,
@@ -251,6 +252,12 @@ function isQuotationIntent(text: string): boolean {
  */
 function isProjectEstimateIntent(query: string): boolean {
   const q = query.toLowerCase().trim()
+  const isPureTechnicalQuestion =
+    /\b(how to wire|how do i wire|pinout|circuit diagram|wiring diagram|code for|sketch for|troubleshoot|why is my|not working|debug)\b/i.test(q) &&
+    !/\b(cost|price|budget|estimate|quotation|quote|bom|bill of materials|how much to build|buy|components? needed|parts? for)\b/i.test(q)
+  if (isPureTechnicalQuestion) {
+    return false
+  }
   if (
     q.startsWith("estimate") ||
     q.startsWith("project:") ||
@@ -258,19 +265,14 @@ function isProjectEstimateIntent(query: string): boolean {
     q.includes("smart automated garden") ||
     q.includes("smart garden") ||
     q.includes("quadcopter drone") ||
-    q.includes("quadcopter") ||
-    q.includes("drone") ||
-    q.includes("robot car") ||
-    q.includes("spider robot") ||
-    q.includes("line follower") ||
-    q.includes("components for") ||
-    q.includes("hardware for") ||
-    q.includes("parts for") ||
     q.includes("cost to build") ||
     q.includes("how much to build") ||
     q.includes("build a project") ||
     q.includes("project estimate") ||
     q.includes("bill of materials") ||
+    q.includes("components for") ||
+    q.includes("hardware for") ||
+    q.includes("parts for") ||
     q.includes("hardware required for")
   ) {
     return true
@@ -745,9 +747,10 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 0B. Automatic Quotation & Price Calculation
+    // 0B. Automatic Quotation & Price Calculation (uses live Postgres/Supabase catalog prices)
     if (isQuotationIntent(userQuery)) {
-      const quotation = calculateQuotation(userQuery, { name: session.name || "Customer" })
+      const { items: liveCatalog } = await getLiveProducts().catch(() => ({ items: [] }))
+      const quotation = calculateQuotation(userQuery, { name: session.name || "Customer" }, liveCatalog)
       if (quotation.items.length > 0 && quotation.items.some((i) => i.matchedProduct !== null)) {
         const emailStatus = await sendQuotationEmailToGoRobo(quotation)
         quotation.emailSent = emailStatus.success

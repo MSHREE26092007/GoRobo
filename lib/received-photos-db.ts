@@ -16,6 +16,7 @@ export interface ReceivedComponentPhotoRecord {
 }
 
 export interface SaveReceivedPhotoInput {
+  id?: string
   itemId: string
   itemName: string
   imageDataUrl: string
@@ -85,17 +86,26 @@ function mapPgPhotoRow(row: Record<string, unknown>): ReceivedComponentPhotoReco
   }
 }
 
-/** Saves uploaded photos of received components for an order into Neon Postgres and local fallback. */
-export async function saveReceivedPhotos(input: {
+/** Saves uploaded photos of received components with idempotent UUID deduplication. */
+export async function saveReceivedPhotosWithStats(input: {
   orderId: string
   trackingNumber: string | null
   customerName: string
   customerNote?: string | null
   photos: SaveReceivedPhotoInput[]
-}): Promise<ReceivedComponentPhotoRecord[]> {
+}): Promise<{ records: ReceivedComponentPhotoRecord[]; insertedCount: number }> {
   const now = new Date().toISOString()
-  const created: ReceivedComponentPhotoRecord[] = input.photos.map((p) => ({
-    id: crypto.randomUUID(),
+  const dedupedInput: SaveReceivedPhotoInput[] = []
+  const seenInputIds = new Set<string>()
+  for (const p of input.photos) {
+    const resolvedId = p.id || crypto.randomUUID()
+    if (seenInputIds.has(resolvedId)) continue
+    seenInputIds.add(resolvedId)
+    dedupedInput.push({ ...p, id: resolvedId })
+  }
+
+  const created: ReceivedComponentPhotoRecord[] = dedupedInput.map((p) => ({
+    id: p.id!,
     order_id: input.orderId,
     tracking_number: input.trackingNumber,
     customer_name: input.customerName,
@@ -107,10 +117,13 @@ export async function saveReceivedPhotos(input: {
     created_at: now,
   }))
 
+  let insertedCount = created.length
+  let resultRecords: ReceivedComponentPhotoRecord[] = created
+
   const pgEnabled = isPostgresConfigured()
   if (pgEnabled) {
     await ensurePhotosTable()
-    await queryNeon(
+    const insertedRows = await queryNeon(
       `INSERT INTO public.received_component_photos (
         id, order_id, tracking_number, customer_name, item_id, item_name,
         image_data_url, caption, customer_note, created_at
@@ -129,48 +142,83 @@ export async function saveReceivedPhotos(input: {
         caption text,
         customer_note text,
         created_at timestamptz
-      )`,
+      )
+      ON CONFLICT (id) DO NOTHING
+      RETURNING *`,
       [JSON.stringify(created)]
     )
+    insertedCount = insertedRows.length
+
+    if (insertedRows.length < created.length) {
+      const requestedIds = created.map((c) => c.id)
+      const matchingRows = await queryNeon(
+        `SELECT * FROM public.received_component_photos
+         WHERE order_id = $1 AND id = ANY($2::uuid[])`,
+        [input.orderId, requestedIds]
+      )
+      resultRecords = matchingRows.map(mapPgPhotoRow)
+    } else {
+      resultRecords = insertedRows.map(mapPgPhotoRow)
+    }
   }
 
   const localExisting = readLocalPhotos()
-  const mergedLocal = [...created, ...localExisting]
-  writeLocalPhotos(pgEnabled ? mergedLocal.slice(0, 200) : mergedLocal, !pgEnabled)
+  const existingById = new Map(localExisting.map((r) => [r.id, r]))
+  const localInserted = created.filter((r) => !existingById.has(r.id))
+  if (!pgEnabled) {
+    insertedCount = localInserted.length
+    resultRecords = created
+      .map((r) => {
+        const existing = existingById.get(r.id)
+        if (existing) {
+          return existing.order_id === input.orderId ? existing : null
+        }
+        return r
+      })
+      .filter((r): r is ReceivedComponentPhotoRecord => r !== null)
+  }
 
-  return created
+  if (localInserted.length > 0) {
+    const mergedLocal = [...localInserted, ...localExisting]
+    writeLocalPhotos(pgEnabled ? mergedLocal.slice(0, 200) : mergedLocal, !pgEnabled)
+  }
+
+  return { records: resultRecords, insertedCount }
 }
 
-/** Fetches all customer-uploaded photos matching an order ID or tracking number. */
+/** Saves uploaded photos of received components for an order into Neon Postgres and local fallback. */
+export async function saveReceivedPhotos(input: {
+  orderId: string
+  trackingNumber: string | null
+  customerName: string
+  customerNote?: string | null
+  photos: SaveReceivedPhotoInput[]
+}): Promise<ReceivedComponentPhotoRecord[]> {
+  const { records } = await saveReceivedPhotosWithStats(input)
+  return records
+}
+
+/** Fetches all customer-uploaded photos matching an exact order ID. */
 export async function getReceivedPhotosByOrder(
   orderId: string,
-  trackingNumber?: string | null
+  _trackingNumber?: string | null
 ): Promise<ReceivedComponentPhotoRecord[]> {
   if (isPostgresConfigured()) {
     try {
       await ensurePhotosTable()
-      const rows = trackingNumber
-        ? await queryNeon(
-            `SELECT * FROM public.received_component_photos
-             WHERE order_id = $1 OR tracking_number = $2
-             ORDER BY created_at DESC`,
-            [orderId, trackingNumber]
-          )
-        : await queryNeon(
-            `SELECT * FROM public.received_component_photos
-             WHERE order_id = $1
-             ORDER BY created_at DESC`,
-            [orderId]
-          )
+      const rows = await queryNeon(
+        `SELECT * FROM public.received_component_photos
+         WHERE order_id = $1
+         ORDER BY created_at DESC`,
+        [orderId]
+      )
       return rows.map(mapPgPhotoRow)
     } catch (err) {
       console.warn("[received-photos-db] Query fallback:", err)
     }
   }
 
-  return readLocalPhotos().filter(
-    (p) => p.order_id === orderId || (trackingNumber && p.tracking_number === trackingNumber)
-  )
+  return readLocalPhotos().filter((p) => p.order_id === orderId)
 }
 
 /** Fetches recent uploaded received component photos across all orders for admin review. */

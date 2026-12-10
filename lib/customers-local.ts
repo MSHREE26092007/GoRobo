@@ -46,10 +46,16 @@ const SYNTHETIC_TEST_CUSTOMERS = new Set([
   "live browser test",
 ])
 
-/** Normalizes a phone string into its trailing 10 digits when available. */
+/**
+ * Normalizes a phone string for matching/keys: strips `+91`/`0` for 10-digit Indian numbers
+ * while preserving explicit international country codes (e.g. `+1415...` vs `+91415...`).
+ */
 export function normalizePhoneDigits(phone?: string | null): string {
-  const digits = String(phone || "").replace(/\D/g, "")
-  return digits.length >= 10 ? digits.slice(-10) : digits
+  const cleaned = String(phone || "")
+    .trim()
+    .replace(/[\s\-()]/g, "")
+    .replace(/^(?:\+?91|0)(?=\d{10}$)/, "")
+  return cleaned.replace(/\D/g, "")
 }
 
 /** Checks whether a customer name belongs to an automated checkout/verification fixture. */

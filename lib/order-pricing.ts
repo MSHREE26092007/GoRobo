@@ -70,7 +70,7 @@ export async function computeAuthoritativeOrderPricing(
   }
 
   const verifiedItems: OrderItem[] = []
-  let subtotal = 0
+  let subtotalPaise = 0
   let unitCount = 0
 
   for (const raw of rawItems) {
@@ -108,8 +108,8 @@ export async function computeAuthoritativeOrderPricing(
       }
     }
 
-    const unitPrice = Math.round(Number(matched.price))
-    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+    const unitPaise = Math.round(Number(matched.price) * 100)
+    if (!Number.isFinite(unitPaise) || unitPaise < 0) {
       return {
         ok: false,
         status: 500,
@@ -117,7 +117,8 @@ export async function computeAuthoritativeOrderPricing(
       }
     }
 
-    subtotal += unitPrice * qtyRaw
+    const unitPrice = unitPaise / 100
+    subtotalPaise += unitPaise * qtyRaw
     unitCount += qtyRaw
 
     verifiedItems.push({
@@ -128,6 +129,7 @@ export async function computeAuthoritativeOrderPricing(
     })
   }
 
+  const subtotal = subtotalPaise / 100
   const deliveryFee = 0
   const discountAmount = 0
   const total = subtotal + deliveryFee - discountAmount

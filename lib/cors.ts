@@ -60,12 +60,21 @@ export function isOriginAllowed(origin: string | null | undefined, req?: NextReq
     return true
   }
 
-  // Allow explicit same-host origin in local dev when hitting via LAN/port
-  if (process.env.NODE_ENV !== "production" && req) {
+  // Allow exact same-origin requests against the request's verified URL or host in production too
+  if (req) {
     try {
       const reqUrl = new URL(req.url)
       const selfOrigin = `${reqUrl.protocol}//${reqUrl.host}`.toLowerCase()
       if (normalized === selfOrigin) return true
+
+      const forwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim()
+      const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https"
+      const hostHeader = req.headers.get("host")?.trim()
+      for (const h of [forwardedHost, hostHeader]) {
+        if (h && normalized === `${forwardedProto}://${h}`.toLowerCase()) {
+          return true
+        }
+      }
     } catch {
       // ignore invalid req.url
     }

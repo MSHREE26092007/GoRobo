@@ -128,6 +128,20 @@ async function compressImageFileToDataUrl(file: File): Promise<string> {
   }
 }
 
+function createStagedPhotoUuid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID()
+  }
+  const bytes = new Uint8Array(16)
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    crypto.getRandomValues(bytes)
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`
+}
+
 export function ReceivedPhotosUploader() {
   const searchParams = useSearchParams()
   const initialCode = searchParams.get("code") || searchParams.get("orderId") || ""
@@ -252,8 +266,9 @@ export function ReceivedPhotosUploader() {
         const imageDataUrl = await compressImageFileToDataUrl(file)
         if (gen !== orderGenRef.current || displayedOrderIdRef.current !== selectedOrderId) return
         photoSeqRef.current += 1
+        const uuid = createStagedPhotoUuid()
         nextStaged.push({
-          localId: `staged-${photoSeqRef.current}`,
+          localId: uuid,
           itemId: chosenTarget.itemId,
           itemName: chosenTarget.itemName,
           imageDataUrl,
@@ -320,6 +335,7 @@ export function ReceivedPhotosUploader() {
           body: JSON.stringify({
             ...basePayload,
             photos: subBatch.map((p) => ({
+              id: p.localId,
               itemId: p.itemId,
               itemName: p.itemName,
               imageDataUrl: p.imageDataUrl,
@@ -340,7 +356,11 @@ export function ReceivedPhotosUploader() {
         }
         uploadedTotal += Number(data.uploadedCount ?? subBatch.length)
         if (Array.isArray(data.photos)) {
-          setUploadedPhotos(data.photos as ReceivedComponentPhotoRecord[])
+          const incoming = data.photos as ReceivedComponentPhotoRecord[]
+          setUploadedPhotos((prev) => {
+            const incomingIds = new Set(incoming.map((p) => p.id))
+            return [...incoming, ...prev.filter((p) => !incomingIds.has(p.id))]
+          })
         }
         setStagedPhotos((prev) => prev.filter((p) => !sentIds.has(p.localId)))
       }
@@ -511,7 +531,13 @@ export function ReceivedPhotosUploader() {
                           </div>
                         </div>
 
-                        <label className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/22 transition cursor-pointer">
+                        <label
+                          className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-3 py-2 text-xs font-semibold text-emerald-300 transition ${
+                            loadingOrder || submitting
+                              ? "opacity-50 cursor-not-allowed"
+                              : "hover:bg-emerald-500/22 cursor-pointer"
+                          }`}
+                        >
                           <Camera className="size-3.5" />
                           <span>Add Photo</span>
                           <input
@@ -519,6 +545,7 @@ export function ReceivedPhotosUploader() {
                             accept="image/jpeg,image/png,image/webp"
                             capture="environment"
                             multiple
+                            disabled={loadingOrder || submitting}
                             className="sr-only"
                             onChange={(e) => {
                               void handleFilesChosen(e.target.files, {
@@ -572,7 +599,9 @@ export function ReceivedPhotosUploader() {
 
                   <label
                     htmlFor={mainFileInputId}
-                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-black hover:bg-emerald-400 transition cursor-pointer shadow-lg shadow-emerald-500/20"
+                    className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-black transition shadow-lg shadow-emerald-500/20 ${
+                      loadingOrder || submitting ? "opacity-50 cursor-not-allowed" : "hover:bg-emerald-400 cursor-pointer"
+                    }`}
                   >
                     {processingFiles ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
                     <span>{processingFiles ? "Preparing Photos..." : "Choose / Take Kit Photos"}</span>
@@ -582,6 +611,7 @@ export function ReceivedPhotosUploader() {
                       accept="image/jpeg,image/png,image/webp"
                       capture="environment"
                       multiple
+                      disabled={loadingOrder || submitting}
                       className="sr-only"
                       onChange={(e) => {
                         setActiveTargetItem({ itemId: ALL_KIT_ID, itemName: ALL_KIT_LABEL })
@@ -711,7 +741,7 @@ export function ReceivedPhotosUploader() {
                 <div className="flex items-center justify-end gap-3">
                   <button
                     type="submit"
-                    disabled={submitting || stagedPhotos.length === 0}
+                    disabled={loadingOrder || processingFiles || submitting || stagedPhotos.length === 0}
                     className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-bold text-black hover:bg-emerald-400 disabled:opacity-45 transition cursor-pointer"
                   >
                     {submitting ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}

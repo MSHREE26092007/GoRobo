@@ -6,7 +6,12 @@ import {
   isSupabaseCloudConfigured,
   isSupabaseReachable,
 } from "@/lib/supabase-server"
-import { parseVerifiedUserSessionToken, verifyAdminRequest } from "@/lib/security"
+import {
+  canonicalizePhoneIdentity,
+  parseVerifiedUserSessionToken,
+  phonesMatchCanonically,
+  verifyAdminRequest,
+} from "@/lib/security"
 import { getUserProfileFromNeon } from "@/lib/google-auth"
 
 export type AuthenticatedRole = "admin" | "delivery_agent" | "customer"
@@ -256,13 +261,8 @@ export function isOrderOwnedBySession(
   if (session.role === "admin") return true
   if (order.user_id && order.user_id === session.userId) return true
 
-  const verifiedDigits = (session.verifiedPhone || "").replace(/\D/g, "")
-  const orderDigits = (order.phone || "").replace(/\D/g, "")
-  if (verifiedDigits && orderDigits) {
-    if (verifiedDigits === orderDigits) return true
-    if (verifiedDigits.slice(-10).length === 10 && verifiedDigits.slice(-10) === orderDigits.slice(-10)) {
-      return true
-    }
+  if (phonesMatchCanonically(session.verifiedPhone, order.phone)) {
+    return true
   }
 
   if (

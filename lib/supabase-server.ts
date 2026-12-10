@@ -8,6 +8,8 @@ import {
   type MarketingSubscriber,
   isSupabaseCloudConfigured,
 } from "./supabase"
+import { isPostgresConfigured, queryNeon } from "./postgres-db"
+import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "./local-store"
 
 export { isSupabaseCloudConfigured }
 
@@ -238,7 +240,7 @@ export async function syncUserProfileAndMarketing(user: User): Promise<{
   const avatarUrl =
     user.user_metadata?.avatar_url ||
     user.user_metadata?.picture ||
-    `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(email)}`
+    `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(user.id)}`
 
   const profile: UserProfile = {
     id: user.id,
@@ -322,7 +324,6 @@ async function attemptSupabaseSync(profile: UserProfile, subscriber: MarketingSu
         email: profile.email,
         full_name: profile.full_name,
         avatar_url: profile.avatar_url,
-        last_sign_in_at: new Date().toISOString(),
       },
       { onConflict: "id" }
     )
@@ -345,9 +346,71 @@ async function attemptSupabaseSync(profile: UserProfile, subscriber: MarketingSu
   console.log(`[supabase-sync] ✅ Synced ${profile.email} → public.users + public.marketing_subscribers`)
 }
 
+async function ensureMarketingTable(): Promise<void> {
+  await queryNeon(`
+    CREATE TABLE IF NOT EXISTS public.marketing_subscribers (
+      id text PRIMARY KEY,
+      user_id text,
+      email text UNIQUE NOT NULL,
+      full_name text,
+      subscribed_at timestamptz NOT NULL DEFAULT now(),
+      marketing_opt_in boolean NOT NULL DEFAULT true,
+      tags jsonb NOT NULL DEFAULT '["web_newsletter"]'::jsonb
+    )
+  `)
+}
+
+function getMarketingStorePaths() {
+  return resolveLocalStorePaths("marketing_subscribers.json", "gorobo-marketing-subscribers.json")
+}
+
 export async function getMarketingSubscribers(): Promise<MarketingSubscriber[]> {
-  const localList = readLocalJson<MarketingSubscriber>("marketing_subscribers.json")
-  return localList.filter((s) => s.marketing_opt_in)
+  if (isPostgresConfigured()) {
+    await ensureMarketingTable()
+    const rows = await queryNeon<Record<string, unknown>>(
+      `SELECT id, user_id, email, full_name, subscribed_at, marketing_opt_in, tags
+       FROM public.marketing_subscribers
+       WHERE marketing_opt_in = true
+       ORDER BY subscribed_at DESC`
+    )
+    return rows.map((r) => ({
+      id: String(r.id),
+      user_id: typeof r.user_id === "string" ? r.user_id : null,
+      email: String(r.email),
+      full_name: typeof r.full_name === "string" ? r.full_name : "",
+      subscribed_at: r.subscribed_at ? new Date(String(r.subscribed_at)).toISOString() : new Date().toISOString(),
+      marketing_opt_in: Boolean(r.marketing_opt_in),
+      tags: Array.isArray(r.tags) ? (r.tags as string[]) : ["web_newsletter"],
+    }))
+  }
+
+  if (isSupabaseCloudConfigured() && (await isSupabaseReachable()).reachable) {
+    const admin = getSupabaseAdmin()
+    const { data, error } = await admin
+      .from("marketing_subscribers")
+      .select("id, user_id, email, full_name, subscribed_at, marketing_opt_in")
+      .eq("marketing_opt_in", true)
+      .order("subscribed_at", { ascending: false })
+    if (error) {
+      throw new Error(`Failed to load marketing subscribers: ${error.message}`)
+    }
+    return (data || []).map((r: Record<string, unknown>) => ({
+      id: String(r.id),
+      user_id: typeof r.user_id === "string" ? r.user_id : null,
+      email: String(r.email),
+      full_name: typeof r.full_name === "string" ? r.full_name : "",
+      subscribed_at: r.subscribed_at ? String(r.subscribed_at) : new Date().toISOString(),
+      marketing_opt_in: Boolean(r.marketing_opt_in),
+      tags: ["web_newsletter"],
+    }))
+  }
+
+  const { data } = readJsonStore<MarketingSubscriber[]>(
+    getMarketingStorePaths(),
+    [],
+    (v): v is MarketingSubscriber[] => Array.isArray(v)
+  )
+  return data.filter((s) => s.marketing_opt_in)
 }
 
 export async function subscribeToMarketing(
@@ -356,17 +419,53 @@ export async function subscribeToMarketing(
   userId?: string
 ): Promise<MarketingSubscriber> {
   const normEmail = email.trim().toLowerCase()
+  const now = new Date().toISOString()
   const subscriber: MarketingSubscriber = {
     id: `sub_${Date.now()}`,
     user_id: userId || null,
     email: normEmail,
     full_name: fullName || normEmail.split("@")[0],
-    subscribed_at: new Date().toISOString(),
+    subscribed_at: now,
     marketing_opt_in: true,
     tags: ["web_newsletter"],
   }
 
-  const subscribers = readLocalJson<MarketingSubscriber>("marketing_subscribers.json")
+  if (isPostgresConfigured()) {
+    await ensureMarketingTable()
+    await queryNeon(
+      `INSERT INTO public.marketing_subscribers (id, user_id, email, full_name, subscribed_at, marketing_opt_in, tags)
+       VALUES ($1, $2, $3, $4, $5::timestamptz, true, '["web_newsletter"]'::jsonb)
+       ON CONFLICT (email) DO UPDATE SET
+         full_name = COALESCE(NULLIF(EXCLUDED.full_name, ''), public.marketing_subscribers.full_name),
+         marketing_opt_in = true`,
+      [subscriber.id, subscriber.user_id, subscriber.email, subscriber.full_name, now]
+    )
+    return subscriber
+  }
+
+  if (isSupabaseCloudConfigured() && (await isSupabaseReachable()).reachable) {
+    const admin = getSupabaseAdmin()
+    const { error } = await admin.from("marketing_subscribers").upsert(
+      {
+        user_id: subscriber.user_id,
+        email: subscriber.email,
+        full_name: subscriber.full_name,
+        marketing_opt_in: true,
+      },
+      { onConflict: "email" }
+    )
+    if (error) {
+      throw new Error(`Failed to persist marketing subscription: ${error.message}`)
+    }
+    return subscriber
+  }
+
+  const paths = getMarketingStorePaths()
+  const { data: subscribers } = readJsonStore<MarketingSubscriber[]>(
+    paths,
+    [],
+    (v): v is MarketingSubscriber[] => Array.isArray(v)
+  )
   const idx = subscribers.findIndex((s) => s.email.toLowerCase() === normEmail)
   if (idx >= 0) {
     subscribers[idx] = {
@@ -377,7 +476,7 @@ export async function subscribeToMarketing(
   } else {
     subscribers.push(subscriber)
   }
-  writeLocalJson("marketing_subscribers.json", subscribers)
+  writeJsonStore(paths, subscribers, { required: true })
 
   return subscriber
 }

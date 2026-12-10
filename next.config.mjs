@@ -1,6 +1,20 @@
 /** @type {import('next').NextConfig} */
 const isProd = process.env.NODE_ENV === 'production';
 
+const extraApiOrigins = [
+  process.env.NEXT_PUBLIC_GOROBO_API_URL,
+  process.env.NEXT_PUBLIC_API_BASE_URL,
+]
+  .map((val) => {
+    try {
+      return val ? new URL(val).origin : ""
+    } catch {
+      return ""
+    }
+  })
+  .filter((origin) => /^https?:\/\//i.test(origin))
+  .join(" ");
+
 const cspDirectives = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
@@ -8,6 +22,8 @@ const cspDirectives = [
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com https://robu-prod-media.s3.ap-south-1.amazonaws.com https://api.dicebear.com https://images.unsplash.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
   `connect-src 'self' https://go-robo.vercel.app https://gorobo.vercel.app https://gorobo-admin.vercel.app https://gorobo.in https://*.supabase.co wss://*.supabase.co https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com${
+    extraApiOrigins ? ` ${extraApiOrigins}` : ''
+  }${
     isProd ? '' : ' http://localhost:3000 http://localhost:3001 http://127.0.0.1:3000 http://127.0.0.1:3001 ws://localhost:*'
   }`,
   "frame-src 'self' https://accounts.google.com",

@@ -298,14 +298,77 @@ export function resolveCatalogProduct(
   return searchInPool(pool) || (pool !== localProducts ? searchInPool(localProducts) : null)
 }
 
+export type ControllerBoardKind =
+  | "fc"
+  | "jetson"
+  | "esp32-cam"
+  | "esp32"
+  | "esp8266"
+  | "arduino-mega"
+  | "arduino"
+  | "stm32"
+
+/**
+ * Identifies true microcontroller / flight-controller boards while ignoring cables,
+ * power adapters, relays, shields, sensors, or compatibility clauses ("for Arduino").
+ */
+export function classifyControllerIdentity(product: Product): ControllerBoardKind | null {
+  const rawName = normalizeCatalogText(product.name || "")
+  const cat = normalizeCatalogText(product.category || "")
+  // Strip compatibility phrases like "for arduino raspberry pi esp32"
+  const primarySubject = rawName.split(/\b(?:for|compatible with|ideal for)\b/)[0]?.trim() || rawName
+
+  if (
+    /\b(adaptor|adapter|power supply|battery charger|charger|usb cable|cable|connector|jack|jumper|breadboard|relay|sensor|ultrasonic|rfid|gps|display|oled|lcd|motor|servo|solenoid|valve|buzzer|chassis|frame|propeller|esc|programmer|expansion board|expansion|shield)\b/.test(
+      primarySubject
+    )
+  ) {
+    return null
+  }
+
+  if (
+    (/\b(pixhawk|apm 2\.8|f405|f722)\b/.test(primarySubject) ||
+      primarySubject.includes("flight controller")) &&
+    !primarySubject.includes("gps")
+  ) {
+    return "fc"
+  }
+  if (primarySubject.includes("jetson") || /\braspberry pi\b/.test(primarySubject)) {
+    return "jetson"
+  }
+  if (primarySubject.includes("esp32-cam") || (primarySubject.includes("esp32") && primarySubject.includes("cam"))) {
+    return "esp32-cam"
+  }
+  if (primarySubject.includes("esp32")) {
+    return "esp32"
+  }
+  if (primarySubject.includes("esp8266") || primarySubject.includes("nodemcu") || primarySubject.includes("esp-01")) {
+    return "esp8266"
+  }
+  if (primarySubject.includes("stm32")) {
+    return "stm32"
+  }
+  if (primarySubject.includes("arduino mega") || primarySubject.includes("mega 2560")) {
+    return "arduino-mega"
+  }
+  if (
+    cat.includes("arduino board") ||
+    /\barduino\s+(uno|nano|mega|leonardo|pro mini|due|micro)\b/.test(primarySubject)
+  ) {
+    return "arduino"
+  }
+  return null
+}
+
 /**
  * Classifies any Go RoBo catalog product with electrical, mechanical, and pin-bus specs.
  */
 export function inferComponentSpec(product: Product, roleHint?: SlotRole): ComponentElectricalSpec {
   const s = normalizeCatalogText(`${product.name} ${product.category} ${product.description || ""}`)
+  const controllerKind = classifyControllerIdentity(product)
 
   // Controllers / MCUs / Flight Controllers
-  if (s.includes("pixhawk") || s.includes("apm 2.8") || s.includes("f405") || s.includes("f722") || s.includes("flight controller")) {
+  if (controllerKind === "fc") {
     return {
       voltageLabel: "5V Power Module / BEC",
       voltageMinV: 4.8,
@@ -319,7 +382,7 @@ export function inferComponentSpec(product: Product, roleHint?: SlotRole): Compo
       isMcuOrFc: true,
     }
   }
-  if (s.includes("jetson")) {
+  if (controllerKind === "jetson") {
     return {
       voltageLabel: "5V–19V DC Barrel / USB-C",
       voltageMinV: 5,
@@ -333,7 +396,7 @@ export function inferComponentSpec(product: Product, roleHint?: SlotRole): Compo
       isMcuOrFc: true,
     }
   }
-  if (s.includes("esp32-cam") || (s.includes("esp32") && s.includes("cam"))) {
+  if (controllerKind === "esp32-cam") {
     return {
       voltageLabel: "5V Regulated (2A Recommended)",
       voltageMinV: 4.8,
@@ -347,7 +410,7 @@ export function inferComponentSpec(product: Product, roleHint?: SlotRole): Compo
       isMcuOrFc: true,
     }
   }
-  if (s.includes("esp32")) {
+  if (controllerKind === "esp32") {
     return {
       voltageLabel: "5V USB / 3.3V Logic",
       voltageMinV: 3.3,
@@ -361,7 +424,7 @@ export function inferComponentSpec(product: Product, roleHint?: SlotRole): Compo
       isMcuOrFc: true,
     }
   }
-  if (s.includes("esp8266") || s.includes("nodemcu") || s.includes("esp-01")) {
+  if (controllerKind === "esp8266") {
     return {
       voltageLabel: "5V USB / 3.3V Logic",
       voltageMinV: 3.3,
@@ -375,7 +438,7 @@ export function inferComponentSpec(product: Product, roleHint?: SlotRole): Compo
       isMcuOrFc: true,
     }
   }
-  if (s.includes("arduino mega")) {
+  if (controllerKind === "arduino-mega") {
     return {
       voltageLabel: "7–12V Vin / 5V USB",
       voltageMinV: 5,
@@ -389,15 +452,15 @@ export function inferComponentSpec(product: Product, roleHint?: SlotRole): Compo
       isMcuOrFc: true,
     }
   }
-  if (s.includes("arduino") || s.includes("stm32")) {
+  if (controllerKind === "arduino" || controllerKind === "stm32") {
     return {
-      voltageLabel: s.includes("stm32") ? "3.3V / 5V USB" : "5V USB / 7–12V Vin",
+      voltageLabel: controllerKind === "stm32" ? "3.3V / 5V USB" : "5V USB / 7–12V Vin",
       voltageMinV: 5,
       voltageMaxV: 12,
-      logicLevelV: s.includes("stm32") ? 3.3 : 5,
+      logicLevelV: controllerKind === "stm32" ? 3.3 : 5,
       idleCurrentMa: 45,
       peakCurrentMa: 120,
-      weightGrams: s.includes("nano") || s.includes("stm32") ? 8 : 25,
+      weightGrams: s.includes("nano") || controllerKind === "stm32" ? 8 : 25,
       interfaces: ["Digital I/O", "PWM", "ADC", "I2C", "SPI", "UART"],
       summary: "Reliable 5V/3.3V microcontroller board for sensors & actuation",
       isMcuOrFc: true,
@@ -1234,20 +1297,10 @@ export function buildProjectFromPreset(
 }
 
 export function inferRoleFromProduct(product: Product): SlotRole {
-  const s = normalizeCatalogText(`${product.name} ${product.category}`)
-  if (
-    s.includes("arduino") ||
-    s.includes("esp32") ||
-    s.includes("esp8266") ||
-    s.includes("nodemcu") ||
-    s.includes("stm32") ||
-    s.includes("flight controller") ||
-    s.includes("pixhawk") ||
-    s.includes("apm") ||
-    s.includes("jetson")
-  ) {
+  if (classifyControllerIdentity(product)) {
     return "brain"
   }
+  const s = normalizeCatalogText(`${product.name} ${product.category}`)
   if (
     s.includes("l298n") ||
     s.includes("l293d") ||
@@ -1603,13 +1656,69 @@ export function analyzeProjectBuild(
   }
 }
 
+function getBoardPinConfig(isEsp32: boolean) {
+  return isEsp32
+    ? {
+        hcsr04Trig: "GPIO 5",
+        hcsr04Echo: "GPIO 18",
+        hcsr04TrigNum: 5,
+        hcsr04EchoNum: 18,
+        i2cSda: "GPIO 21",
+        i2cScl: "GPIO 22",
+        spiPins: "VSPI (5,18,19,23)",
+        spiSsNum: 5,
+        spiRstNum: 22,
+        soilPinLabel: "GPIO 34 (ADC1)",
+        soilPinCode: "34",
+        dhtPinLabel: "GPIO 4",
+        dhtPinNum: 4,
+        mqPinLabel: "GPIO 35 (ADC)",
+        l298PinsLabel: "GPIO 12,14,27,26 + PWM (13/25)",
+        l298Code: { ena: 13, in1: 12, in2: 14, enb: 25, in3: 27, in4: 26 },
+        relayPinLabel: "GPIO 26",
+        relayPinNum: 26,
+        servoPinLabel: "GPIO 19 (PWM)",
+        servoPinNum: 19,
+        buzzerPinLabel: "GPIO 15",
+        buzzerPinNum: 15,
+        dronePins: [13, 12, 14, 27] as const,
+      }
+    : {
+        hcsr04Trig: "D9",
+        hcsr04Echo: "D10",
+        hcsr04TrigNum: 9,
+        hcsr04EchoNum: 10,
+        i2cSda: "A4 (SDA)",
+        i2cScl: "A5 (SCL)",
+        spiPins: "D10, D13, D11, D12",
+        spiSsNum: 10,
+        spiRstNum: 9,
+        soilPinLabel: "A0",
+        soilPinCode: "A0",
+        dhtPinLabel: "D4",
+        dhtPinNum: 4,
+        mqPinLabel: "A1",
+        l298PinsLabel: "D2,D4,D5,D7 + D3/D11 PWM",
+        l298Code: { ena: 3, in1: 2, in2: 4, enb: 11, in3: 5, in4: 7 },
+        relayPinLabel: "D7",
+        relayPinNum: 7,
+        servoPinLabel: "D6 (PWM)",
+        servoPinNum: 6,
+        buzzerPinLabel: "D8",
+        buzzerPinNum: 8,
+        dronePins: [3, 5, 6, 9] as const,
+      }
+}
+
 export function generatePinoutConnections(
   simMode: SimulationMode,
   components: ResolvedBuildComponent[]
 ): PinConnection[] {
   const mcu = components.find((c) => c.role === "brain")
   const mcuName = mcu ? mcu.product.name.split(" ").slice(0, 3).join(" ") : "Microcontroller"
-  const isEsp32 = normalizeCatalogText(mcu?.product.name || "").includes("esp32")
+  const mcuNorm = normalizeCatalogText(mcu?.product.name || "")
+  const isEsp32 = mcuNorm.includes("esp32") || mcuNorm.includes("esp8266") || mcuNorm.includes("nodemcu")
+  const pins = getBoardPinConfig(isEsp32)
 
   const rows: PinConnection[] = []
 
@@ -1641,7 +1750,7 @@ export function generatePinoutConnections(
         fromModule: pName,
         fromPin: "VCC / GND",
         toModule: mcuName,
-        toPin: isEsp32 ? "VIN / GND" : "VIN / GND",
+        toPin: "VIN / GND",
         bus: "POWER",
         voltage: powerSrc.spec.voltageLabel,
         note: "Primary power distribution rail",
@@ -1657,7 +1766,7 @@ export function generatePinoutConnections(
     if (n.includes("ultrasonic") || n.includes("hc-sr04")) {
       rows.push({
         fromModule: mcuName,
-        fromPin: isEsp32 ? "GPIO 5 / GPIO 18" : "D9 / D10",
+        fromPin: `${pins.hcsr04Trig} / ${pins.hcsr04Echo}`,
         toModule: "HC-SR04 Ultrasonic",
         toPin: "TRIG / ECHO",
         bus: "GPIO",
@@ -1667,7 +1776,7 @@ export function generatePinoutConnections(
     } else if (n.includes("vl53") || n.includes("oled") || n.includes("lcd") || n.includes("mpu") || n.includes("bme280")) {
       rows.push({
         fromModule: mcuName,
-        fromPin: isEsp32 ? "GPIO 21 / GPIO 22" : "A4 (SDA) / A5 (SCL)",
+        fromPin: `${pins.i2cSda} / ${pins.i2cScl}`,
         toModule: shortName,
         toPin: "SDA / SCL",
         bus: "I2C",
@@ -1677,7 +1786,7 @@ export function generatePinoutConnections(
     } else if (n.includes("rfid") || n.includes("rc522")) {
       rows.push({
         fromModule: mcuName,
-        fromPin: isEsp32 ? "VSPI (5,18,19,23)" : "D10, D13, D11, D12",
+        fromPin: pins.spiPins,
         toModule: "RC522 RFID Reader",
         toPin: "SDA, SCK, MOSI, MISO",
         bus: "SPI",
@@ -1687,7 +1796,7 @@ export function generatePinoutConnections(
     } else if (n.includes("soil")) {
       rows.push({
         fromModule: mcuName,
-        fromPin: isEsp32 ? "GPIO 34 (ADC1)" : "A0",
+        fromPin: pins.soilPinLabel,
         toModule: "Soil Moisture Sensor",
         toPin: "AOUT",
         bus: "ANALOG",
@@ -1697,7 +1806,7 @@ export function generatePinoutConnections(
     } else if (n.includes("dht")) {
       rows.push({
         fromModule: mcuName,
-        fromPin: isEsp32 ? "GPIO 4" : "D4",
+        fromPin: pins.dhtPinLabel,
         toModule: shortName,
         toPin: "DATA",
         bus: "GPIO",
@@ -1707,7 +1816,7 @@ export function generatePinoutConnections(
     } else if (n.includes("mq")) {
       rows.push({
         fromModule: mcuName,
-        fromPin: isEsp32 ? "GPIO 35 (ADC)" : "A1",
+        fromPin: pins.mqPinLabel,
         toModule: shortName,
         toPin: "AOUT",
         bus: "ANALOG",
@@ -1717,7 +1826,7 @@ export function generatePinoutConnections(
     } else if (n.includes("l298n") || n.includes("l293d") || n.includes("tb6612")) {
       rows.push({
         fromModule: mcuName,
-        fromPin: isEsp32 ? "GPIO 12,14,27,26 + PWM" : "D2,D4,D5,D7 + D3/D11 PWM",
+        fromPin: pins.l298PinsLabel,
         toModule: shortName,
         toPin: "IN1–IN4, ENA, ENB",
         bus: "PWM",
@@ -1727,7 +1836,7 @@ export function generatePinoutConnections(
     } else if (n.includes("relay")) {
       rows.push({
         fromModule: mcuName,
-        fromPin: isEsp32 ? "GPIO 26" : "D7",
+        fromPin: pins.relayPinLabel,
         toModule: shortName,
         toPin: "IN Signal",
         bus: "GPIO",
@@ -1737,7 +1846,7 @@ export function generatePinoutConnections(
     } else if (n.includes("servo") || n.includes("esc")) {
       rows.push({
         fromModule: mcuName,
-        fromPin: simMode === "drone" ? "M1 / M2 / M3 / M4" : isEsp32 ? "GPIO 13 (PWM)" : "D6 (PWM)",
+        fromPin: simMode === "drone" ? "M1 / M2 / M3 / M4" : pins.servoPinLabel,
         toModule: shortName,
         toPin: "PWM Signal Wire",
         bus: "PWM",
@@ -1747,7 +1856,7 @@ export function generatePinoutConnections(
     } else if (n.includes("buzzer")) {
       rows.push({
         fromModule: mcuName,
-        fromPin: isEsp32 ? "GPIO 15" : "D8",
+        fromPin: pins.buzzerPinLabel,
         toModule: "Piezo Buzzer",
         toPin: "+ Signal",
         bus: "GPIO",
@@ -1777,20 +1886,24 @@ export function generateArduinoFirmware(
 ): string {
   const mcu = components.find((c) => c.role === "brain")
   const mcuName = mcu ? mcu.product.name : "Arduino / ESP32 Board"
+  const mcuNorm = normalizeCatalogText(mcu?.product.name || "")
+  const isEsp32 = mcuNorm.includes("esp32") || mcuNorm.includes("esp8266") || mcuNorm.includes("nodemcu")
+  const pins = getBoardPinConfig(isEsp32)
+  const servoInclude = isEsp32 ? "#include <ESP32Servo.h>" : "#include <Servo.h>"
   const partsComment = components.map((c) => `// - ${c.product.name} (x${c.qty})`).join("\n")
 
   if (simMode === "rover") {
     return `// Go RoBo Simulator — Auto-Generated Starter Sketch
 // Project: ${title}
-// Target MCU: ${mcuName}
+// Target MCU: ${mcuName} (Pins match Pinout Wiring Table)
 ${partsComment}
 
-#include <Servo.h>
+${servoInclude}
 
-const int TRIG_PIN = 9;
-const int ECHO_PIN = 10;
-const int ENA = 3, IN1 = 2, IN2 = 4;
-const int ENB = 11, IN3 = 5, IN4 = 7;
+const int TRIG_PIN = ${pins.hcsr04TrigNum};
+const int ECHO_PIN = ${pins.hcsr04EchoNum};
+const int ENA = ${pins.l298Code.ena}, IN1 = ${pins.l298Code.in1}, IN2 = ${pins.l298Code.in2};
+const int ENB = ${pins.l298Code.enb}, IN3 = ${pins.l298Code.in3}, IN4 = ${pins.l298Code.in4};
 Servo scannerServo;
 
 void setup() {
@@ -1799,7 +1912,7 @@ void setup() {
   pinMode(ECHO_PIN, INPUT);
   pinMode(ENA, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
   pinMode(ENB, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
-  scannerServo.attach(6);
+  scannerServo.attach(${pins.servoPinNum});
   scannerServo.write(90);
 }
 
@@ -1838,7 +1951,7 @@ void loop() {
 // Target Avionics: ${mcuName}
 ${partsComment}
 
-#include <Servo.h>
+${servoInclude}
 
 // M1..M4 Motor Channels (Quad-X Layout)
 Servo m1FrontRight, m2RearLeft, m3FrontLeft, m4RearRight;
@@ -1846,10 +1959,10 @@ int baseThrottleUs = 1150; // Range: 1000us (idle) .. 2000us (full)
 
 void setup() {
   Serial.begin(115200);
-  m1FrontRight.attach(3, 1000, 2000);
-  m2RearLeft.attach(5, 1000, 2000);
-  m3FrontLeft.attach(6, 1000, 2000);
-  m4RearRight.attach(9, 1000, 2000);
+  m1FrontRight.attach(${pins.dronePins[0]}, 1000, 2000);
+  m2RearLeft.attach(${pins.dronePins[1]}, 1000, 2000);
+  m3FrontLeft.attach(${pins.dronePins[2]}, 1000, 2000);
+  m4RearRight.attach(${pins.dronePins[3]}, 1000, 2000);
   delay(2000); // Arm ESCs safely (props removed on bench!)
 }
 
@@ -1866,16 +1979,18 @@ void loop() {
   }
 
   if (simMode === "garden") {
+    const maxAdc = isEsp32 ? 4095 : 1023
+    const wetAdc = isEsp32 ? 1200 : 350
     return `// Go RoBo Simulator — IoT Smart Irrigation Controller
 // Project: ${title}
-// Target MCU: ${mcuName}
+// Target MCU: ${mcuName} (Pins match Pinout Wiring Table)
 ${partsComment}
 
 #include <DHT.h>
-const int SOIL_PIN = 34;     // Analog moisture sensor
-const int RELAY_PIN = 26;    // Opto-isolated pump relay
+const int SOIL_PIN = ${pins.soilPinCode};     // Analog moisture sensor
+const int RELAY_PIN = ${pins.relayPinNum};    // Opto-isolated pump relay
 const int DRY_THRESHOLD = 35;
-DHT dht(4, DHT11);
+DHT dht(${pins.dhtPinNum}, DHT11);
 
 void setup() {
   Serial.begin(115200);
@@ -1886,14 +2001,15 @@ void setup() {
 
 void loop() {
   int rawSoil = analogRead(SOIL_PIN);
-  int moisturePct = map(rawSoil, 4095, 1200, 0, 100);
+  int moisturePct = map(rawSoil, ${maxAdc}, ${wetAdc}, 0, 100);
   float tempC = dht.readTemperature();
 
   bool pumpOn = moisturePct < DRY_THRESHOLD;
   digitalWrite(RELAY_PIN, pumpOn ? HIGH : LOW);
 
-  Serial.printf("MOISTURE=%d%% TEMP=%.1fC PUMP=%s\\n",
-    moisturePct, tempC, pumpOn ? "ACTIVE" : "IDLE");
+  Serial.print("MOISTURE="); Serial.print(moisturePct);
+  Serial.print("% TEMP="); Serial.print(tempC, 1);
+  Serial.print("C PUMP="); Serial.println(pumpOn ? "ACTIVE" : "IDLE");
   delay(1000);
 }`
   }
@@ -1901,11 +2017,11 @@ void loop() {
   if (simMode === "radar") {
     return `// Go RoBo Simulator — 180° Sweeping Sonar Radar Sketch
 // Project: ${title}
-// Target MCU: ${mcuName}
+// Target MCU: ${mcuName} (Pins match Pinout Wiring Table)
 ${partsComment}
 
-#include <Servo.h>
-const int TRIG_PIN = 10, ECHO_PIN = 11, BUZZER_PIN = 8;
+${servoInclude}
+const int TRIG_PIN = ${pins.hcsr04TrigNum}, ECHO_PIN = ${pins.hcsr04EchoNum}, BUZZER_PIN = ${pins.buzzerPinNum};
 Servo radarServo;
 
 int measureCm() {
@@ -1919,7 +2035,7 @@ void setup() {
   Serial.begin(115200);
   pinMode(TRIG_PIN, OUTPUT); pinMode(ECHO_PIN, INPUT);
   pinMode(BUZZER_PIN, OUTPUT);
-  radarServo.attach(12);
+  radarServo.attach(${pins.servoPinNum});
 }
 
 void loop() {
@@ -1936,12 +2052,12 @@ void loop() {
   if (simMode === "lock") {
     return `// Go RoBo Simulator — RFID Solenoid Door Access Sketch
 // Project: ${title}
-// Target MCU: ${mcuName}
+// Target MCU: ${mcuName} (Pins match Pinout Wiring Table)
 ${partsComment}
 
 #include <SPI.h>
 #include <MFRC522.h>
-const int SS_PIN = 10, RST_PIN = 9, RELAY_PIN = 4, BUZZER_PIN = 6;
+const int SS_PIN = ${pins.spiSsNum}, RST_PIN = ${pins.spiRstNum}, RELAY_PIN = ${pins.relayPinNum}, BUZZER_PIN = ${pins.buzzerPinNum};
 MFRC522 rfid(SS_PIN, RST_PIN);
 String AUTHORIZED_UID = "A4 7E 21 C9";
 
@@ -1962,12 +2078,12 @@ void loop() {
   }
   uid.toUpperCase();
   if (uid == AUTHORIZED_UID) {
-    tone(BUZZER_PIN, 1800, 140);
+    digitalWrite(BUZZER_PIN, HIGH); delay(140); digitalWrite(BUZZER_PIN, LOW);
     digitalWrite(RELAY_PIN, HIGH); // Unlock 12V Solenoid
     delay(3000);
     digitalWrite(RELAY_PIN, LOW);
   } else {
-    tone(BUZZER_PIN, 420, 400);  // Access denied tone
+    digitalWrite(BUZZER_PIN, HIGH); delay(400); digitalWrite(BUZZER_PIN, LOW); // Access denied beep
   }
   rfid.PICC_HaltA();
 }`

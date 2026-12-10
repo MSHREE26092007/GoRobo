@@ -220,6 +220,7 @@ async function main() {
   // 4. Upsert into public.products
   console.log("\n🚀 Syncing into 'public.products'...")
   let prodUploaded = 0
+  let prodFailed = 0
   for (let i = 0; i < productItems.length; i += BATCH_SIZE) {
     const batch = productItems.slice(i, i + BATCH_SIZE)
     const { error } = await supabase
@@ -231,42 +232,51 @@ async function main() {
       for (let j = 0; j < batch.length; j += 50) {
         const sub = batch.slice(j, j + 50)
         const { error: subErr } = await supabase.from("products").upsert(sub, { onConflict: "id" })
-        if (subErr) console.error(`  Sub-batch failed:`, subErr.message)
-        else prodUploaded += sub.length
+        if (subErr) {
+          prodFailed += sub.length
+          console.error(`  Sub-batch failed:`, subErr.message)
+        } else {
+          prodUploaded += sub.length
+        }
       }
     } else {
       prodUploaded += batch.length
     }
     process.stdout.write(`\r⏳ products: ${prodUploaded} / ${productItems.length} synced...`)
   }
-  console.log(`\n✅ products sync complete: ${prodUploaded} items upserted.`)
+  console.log(`\n✅ products sync complete: ${prodUploaded} items upserted (${prodFailed} failed).`)
 
-  // 5. Update local disk cache data/products_cache.json
-  console.log("\n💾 Refreshing local disk cache 'data/products_cache.json'...")
-  try {
-    const dataDir = path.join(ROOT_DIR, "data")
-    if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true })
-    const cacheFile = path.join(dataDir, "products_cache.json")
+  // 5. Update local disk cache data/products_cache.json ONLY if every product batch succeeded
+  if (prodFailed > 0) {
+    console.warn(`\n⚠️ Skipping data/products_cache.json update because ${prodFailed} product row(s) failed to upload to Supabase.`)
+    process.exitCode = 1
+  } else {
+    console.log("\n💾 Refreshing local disk cache 'data/products_cache.json'...")
+    try {
+      const dataDir = path.join(ROOT_DIR, "data")
+      if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true })
+      const cacheFile = path.join(dataDir, "products_cache.json")
 
-    // Map to Product interface for web app
-    const mappedCache = productItems.map((p) => ({
-      id: p.id,
-      name: p.name,
-      category: p.category,
-      description: p.description,
-      price: p.price,
-      image: p.image,
-      inStock: p.in_stock,
-    }))
+      // Map to Product interface for web app
+      const mappedCache = productItems.map((p) => ({
+        id: p.id,
+        name: p.name,
+        category: p.category,
+        description: p.description,
+        price: p.price,
+        image: p.image,
+        inStock: p.in_stock,
+      }))
 
-    fs.writeFileSync(
-      cacheFile,
-      JSON.stringify({ items: mappedCache, cachedAt: Date.now() }),
-      "utf-8"
-    )
-    console.log(`✅ Saved ${mappedCache.length} products to local fast cache!`)
-  } catch (err) {
-    console.warn("⚠️ Failed to write local cache:", err)
+      fs.writeFileSync(
+        cacheFile,
+        JSON.stringify({ items: mappedCache, cachedAt: Date.now() }),
+        "utf-8"
+      )
+      console.log(`✅ Saved ${mappedCache.length} products to local fast cache!`)
+    } catch (err) {
+      console.warn("⚠️ Failed to write local cache:", err)
+    }
   }
 
   // 6. Verify total counts in Supabase

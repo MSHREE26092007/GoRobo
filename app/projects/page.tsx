@@ -486,7 +486,7 @@ export default function ProjectsHubPage() {
     "esc-4in1-35a": { terms: ["35A V2.1 2-5S 4-in-1 Brushless ESC", "30A Simonk ESC"], categories: ["Quadcopter & Drones"] },
     "motor-2205": { terms: ["920KV 2212 BLDC Motor", "1000KV BLDC Brushless Motor"], categories: ["Quadcopter & Drones"] },
     "props-5045": { terms: ["10x4.5 Quadcopter Propeller Set"], categories: ["Quadcopter & Drones"] },
-    "vtx-fpv-58": { terms: ["2.4GHz NRF24L01+PA+LNA", "gps pixhawk"], categories: ["Sensors & Modules", "Quadcopter & Drones"] },
+    "vtx-fpv-58": { terms: ["5.8GHz FPV VTX Video Transmitter", "FPV Video Transmitter"], categories: ["Quadcopter & Drones"] },
     "xt60-pigtail": { terms: ["XT60 Connector Set"], categories: ["Power Supply & Converters"] },
     "chassis-4wd": { terms: ["4WD Robot Chassis Kit"], categories: ["Robotic Kits"] },
     "driver-l298n": { terms: ["L298N Dual H-Bridge Motor Driver Module"], categories: ["Motor Driver & Shield"] },
@@ -521,14 +521,14 @@ export default function ProjectsHubPage() {
     )
   }
 
-  // Calculate blueprint subtotal based on verified catalog prices for checked items
+  // Calculate blueprint subtotal based on verified catalog prices for checked & available items
   const getBlueprintTotal = (bp: ProjectBlueprint) => {
     const checks = selectedBOMs[bp.id] || {}
     return bp.components
       .filter((c) => checks[c.id] !== false)
       .reduce((sum, c) => {
         const matched = resolveBomCatalogProduct(c)
-        return sum + (matched ? matched.price : c.unitPrice) * c.qty
+        return matched ? sum + matched.price * c.qty : sum
       }, 0)
   }
 
@@ -538,16 +538,24 @@ export default function ProjectsHubPage() {
     const itemsToAdd = bp.components.filter((c) => checks[c.id] !== false)
 
     let addedCount = 0
+    let customQuoteCount = 0
     itemsToAdd.forEach((c) => {
       const match = resolveBomCatalogProduct(c)
-      if (!match) return
+      if (!match) {
+        customQuoteCount += 1
+        return
+      }
       addItem(match, c.qty)
       addedCount += c.qty
     })
 
     if (addedCount === 0) {
-      setAddedToast("No matching catalog items selected.")
-      setTimeout(() => setAddedToast(null), 3000)
+      setAddedToast(
+        customQuoteCount > 0
+          ? "Selected parts require custom quoting via WhatsApp (not in online cart stock)."
+          : "No matching catalog items selected."
+      )
+      setTimeout(() => setAddedToast(null), 3500)
       return
     }
 
@@ -556,8 +564,10 @@ export default function ProjectsHubPage() {
       return
     }
 
-    setAddedToast(`Added ${addedCount} verified catalog parts for "${bp.title}" to cart!`)
-    setTimeout(() => setAddedToast(null), 3500)
+    const customNote =
+      customQuoteCount > 0 ? ` (${customQuoteCount} custom-source part skipped — quote via WhatsApp)` : ""
+    setAddedToast(`Added ${addedCount} verified catalog parts for "${bp.title}" to cart!${customNote}`)
+    setTimeout(() => setAddedToast(null), 4000)
   }
 
   // Filter main store catalog
@@ -1097,20 +1107,26 @@ export default function ProjectsHubPage() {
                               <tr
                                 key={c.id}
                                 className={`transition-colors hover:bg-white/5 ${
-                                  !isChecked ? "opacity-45 bg-zinc-950/40" : ""
+                                  !isChecked || !catalogMatch ? "opacity-55 bg-zinc-950/40" : ""
                                 }`}
                               >
                                 <td className="py-2.5 px-4 text-center">
                                   <input
                                     type="checkbox"
-                                    checked={isChecked}
+                                    checked={isChecked && Boolean(catalogMatch)}
+                                    disabled={!catalogMatch}
                                     onChange={() => toggleBOMItem(bp.id, c.id)}
-                                    className="size-4 rounded accent-emerald-500 cursor-pointer"
+                                    className="size-4 rounded accent-emerald-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                                   />
                                 </td>
                                 <td className="py-2.5 px-4">
-                                  <div className="font-bold text-white">
-                                    {catalogMatch ? catalogMatch.name : c.name}
+                                  <div className="flex flex-wrap items-center gap-2 font-bold text-white">
+                                    <span>{catalogMatch ? catalogMatch.name : c.name}</span>
+                                    {!catalogMatch && (
+                                      <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                                        Custom Quote / Unavailable
+                                      </span>
+                                    )}
                                   </div>
                                   <div className="text-[11px] text-zinc-400">
                                     {c.role}{" "}
@@ -1126,10 +1142,10 @@ export default function ProjectsHubPage() {
                                   {c.qty}
                                 </td>
                                 <td className="py-2.5 px-4 text-right font-mono text-zinc-300">
-                                  {formatINR(effectivePrice)}
+                                  {catalogMatch ? formatINR(effectivePrice) : `Est. ${formatINR(effectivePrice)}`}
                                 </td>
                                 <td className="py-2.5 px-4 text-right font-mono font-bold text-emerald-400">
-                                  {formatINR(effectivePrice * c.qty)}
+                                  {catalogMatch ? formatINR(effectivePrice * c.qty) : "Quote Only"}
                                 </td>
                               </tr>
                             )

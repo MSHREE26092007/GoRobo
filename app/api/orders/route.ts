@@ -10,8 +10,8 @@ import {
   type OrderStatus,
   type Order,
 } from "@/lib/orders-db"
-import { verifyAdminRequest, maskCustomerName, maskPhone, isSafeOutboundUrl } from "@/lib/security"
-import { getAuthenticatedSession, isOrderOwnedBySession } from "@/lib/auth-server"
+import { maskCustomerName, maskPhone, isSafeOutboundUrl } from "@/lib/security"
+import { getAuthenticatedSession, isAuthorizedAdminRequest, isOrderOwnedBySession } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import {
@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
   if (blocked) return blocked
 
   try {
-    const isAdmin = verifyAdminRequest(req)
+    const isAdmin = await isAuthorizedAdminRequest(req)
     const session = isAdmin ? null : await getAuthenticatedSession(req)
     const { searchParams } = new URL(req.url)
     const query = (searchParams.get("q") || searchParams.get("tracking") || "").trim().slice(0, 120)
@@ -77,7 +77,10 @@ export async function GET(req: NextRequest) {
     }
 
     if (query) {
-      const match = await findOrderByTracking(query)
+      const match = await findOrderByTracking(
+        query,
+        isAdmin ? {} : { allowPhone: false, allowPrefix: false }
+      )
       if (!match) {
         return jsonWithCors(
           req,
@@ -150,7 +153,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const rawBody = await req.json().catch(() => null)
-    const isAdmin = verifyAdminRequest(req)
+    const isAdmin = await isAuthorizedAdminRequest(req)
 
     if (rawBody && typeof rawBody === "object" && "action" in rawBody && (rawBody as { action?: string }).action === "sync-cloud") {
       if (!isAdmin) {
@@ -294,7 +297,7 @@ export async function PATCH(req: NextRequest) {
   if (blocked) return blocked
 
   try {
-    if (!verifyAdminRequest(req)) {
+    if (!(await isAuthorizedAdminRequest(req))) {
       return jsonWithCors(
         req,
         { success: false, error: "Unauthorized: Administrator authorization required to modify orders" },
@@ -312,8 +315,23 @@ export async function PATCH(req: NextRequest) {
       )
     }
 
-    const { id, status, payment_status, tracking_number, tracking_id, courier_name, courier_url, notes } = parsed.data
-    if (courier_url && !isSafeOutboundUrl(courier_url)) {
+    const {
+      id,
+      status,
+      payment_status,
+      tracking_number,
+      tracking_id,
+      carrier,
+      courier_name,
+      carrier_tracking_url,
+      courier_url,
+      notes,
+    } = parsed.data
+    const nextTrackingNumber = tracking_number !== undefined ? tracking_number : tracking_id
+    const nextCarrier = carrier !== undefined ? carrier : courier_name
+    const nextTrackingUrl = carrier_tracking_url !== undefined ? carrier_tracking_url : courier_url
+
+    if (nextTrackingUrl && !isSafeOutboundUrl(nextTrackingUrl)) {
       return jsonWithCors(
         req,
         { success: false, error: "Invalid courier tracking URL" },
@@ -324,10 +342,10 @@ export async function PATCH(req: NextRequest) {
     const updated = await updateOrder(id, {
       status: status as OrderStatus | undefined,
       payment_status,
-      tracking_number: tracking_number ?? tracking_id ?? undefined,
-      carrier: courier_name ?? undefined,
-      carrier_tracking_url: courier_url ?? undefined,
-      notes: notes ?? undefined,
+      ...(nextTrackingNumber !== undefined ? { tracking_number: nextTrackingNumber } : {}),
+      ...(nextCarrier !== undefined ? { carrier: nextCarrier } : {}),
+      ...(nextTrackingUrl !== undefined ? { carrier_tracking_url: nextTrackingUrl } : {}),
+      ...(notes !== undefined ? { notes } : {}),
     })
 
     if (!updated) {

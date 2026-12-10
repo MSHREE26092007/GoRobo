@@ -116,16 +116,25 @@ function getFullCatalogProducts() {
   if (!fs.existsSync(indexFile)) return []
 
   const items = JSON.parse(fs.readFileSync(indexFile, "utf-8"))
-  return items.map((it) => ({
-    id: String(it.id),
-    name: it.name,
-    category: it.category || "General",
-    description: it.description || "",
-    base_price: Number(it.price) || 0,
-    price: Number(it.price) || 0,
-    image: it.image || "/images/products/_placeholder.svg",
-    in_stock: it.inStock !== false,
-  }))
+  return items.map((it) => {
+    const sellingPrice = Number(it.price) || 0
+    const knownBasePrice =
+      it.basePrice !== undefined && it.basePrice !== null && Number(it.basePrice) > 0
+        ? Number(it.basePrice)
+        : it.base_price !== undefined && it.base_price !== null && Number(it.base_price) > 0
+          ? Number(it.base_price)
+          : 0
+    return {
+      id: String(it.id),
+      name: it.name,
+      category: it.category || "General",
+      description: it.description || "",
+      base_price: knownBasePrice,
+      price: sellingPrice,
+      image: it.image || "/images/products/_placeholder.svg",
+      in_stock: it.inStock !== false,
+    }
+  })
 }
 
 async function main() {

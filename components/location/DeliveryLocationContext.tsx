@@ -1,6 +1,6 @@
 "use client"
 
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react"
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback, useMemo } from "react"
 import {
   type GeoCoordinates,
   type GeocodedAddress,
@@ -69,6 +69,7 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [ticker, setTicker] = useState(0) // updates clock arrival time every 30s
   const [isHydrated, setIsHydrated] = useState(false)
+  const selectionGenRef = useRef(0)
 
   // Compute hub match and dynamic minutes
   const hubMatch = useMemo(() => resolveNearestHub(coords), [coords])
@@ -96,16 +97,17 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
 
   // Restore saved session location/address or public Chennai delivery zone preset on client mount
   useEffect(() => {
+    const mountGen = selectionGenRef.current
     try {
       const savedAddr = getSavedAddress()
-      if (savedAddr && savedAddr.coordinates) {
+      if (savedAddr && savedAddr.coordinates && mountGen === selectionGenRef.current) {
         setAddress(savedAddr)
         setCoords(savedAddr.coordinates)
         return
       }
 
       const savedCoords = getSavedLocation()
-      if (savedCoords) {
+      if (savedCoords && mountGen === selectionGenRef.current) {
         setCoords(savedCoords)
         const match = resolveNearestHub(savedCoords)
         setAddress({
@@ -121,7 +123,7 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
       }
 
       const savedPresetId = getSavedAreaPresetId()
-      if (savedPresetId) {
+      if (savedPresetId && mountGen === selectionGenRef.current) {
         const preset = POPULAR_CHENNAI_AREAS.find((p) => p.id === savedPresetId)
         if (preset) {
           setCoords(preset.coords)
@@ -143,15 +145,18 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
 
   // GPS Detection Handler (Blinkit / Zepto "Use Current Location")
   const detectCurrentLocation = useCallback(async (options?: DetectLocationOptions) => {
+    const gen = ++selectionGenRef.current
     setIsDetecting(true)
     setError(null)
 
     try {
       const liveCoords = await requestBrowserLocation()
+      if (gen !== selectionGenRef.current) return
       setCoords(liveCoords)
 
       // Reverse geocode to human-friendly street / area name
       const resolved = await reverseGeocodeCoords(liveCoords)
+      if (gen !== selectionGenRef.current) return
       setAddress(resolved)
       saveAddress(resolved)
       if (options?.openModalOnSuccess) {
@@ -160,30 +165,38 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
         setIsModalOpen(false)
       }
     } catch (err: any) {
+      if (gen !== selectionGenRef.current) return
       console.warn("[DeliveryLocation] GPS error:", err)
       setError(err?.message || "Location permission denied. Please pick your area below.")
     } finally {
-      setIsDetecting(false)
+      if (gen === selectionGenRef.current) {
+        setIsDetecting(false)
+      }
     }
   }, [])
 
   // Manual map pin adjustment handler (preserves modal open so user sees updated pin & ETA)
   const updateCoordinates = useCallback(async (nextCoords: GeoCoordinates) => {
+    const gen = ++selectionGenRef.current
     const pinCoords: GeoCoordinates = {
       latitude: nextCoords.latitude,
       longitude: nextCoords.longitude,
       accuracy: nextCoords.accuracy ?? 10,
     }
+    setIsDetecting(false)
     setCoords(pinCoords)
     setError(null)
     saveLocationInMemory(pinCoords)
     const resolved = await reverseGeocodeCoords(pinCoords)
+    if (gen !== selectionGenRef.current) return
     setAddress(resolved)
     saveAddress(resolved)
   }, [])
 
   // Preset Area Selector (e.g. Guindy, T. Nagar, Anna Nagar, OMR, etc.)
   const selectAreaPreset = useCallback((presetId: string) => {
+    selectionGenRef.current += 1
+    setIsDetecting(false)
     const preset = POPULAR_CHENNAI_AREAS.find((p) => p.id === presetId) || POPULAR_CHENNAI_AREAS[0]
     const newAddress: GeocodedAddress = {
       addressLine: preset.area,
@@ -204,6 +217,8 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
 
   // Custom address / manual entry
   const setManualAddress = useCallback((customText: string, pincode?: string) => {
+    selectionGenRef.current += 1
+    setIsDetecting(false)
     // If pincode matches any Chennai hub or default
     const matchedHub = CHENNAI_HUBS.find((h) => h.pincode === pincode) || CHENNAI_HUBS[0]
     const newCoords = { latitude: matchedHub.latitude, longitude: matchedHub.longitude }

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useMemo, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
 import { Check, Cpu, Plus, Search, Sparkles, X } from "lucide-react"
 import { formatINR, type Product } from "@/lib/products"
 import { rankProductsSemantically } from "@/lib/semantic-search"
@@ -37,6 +37,9 @@ export function CatalogPartPickerModal({
   const [query, setQuery] = useState(initialSearch)
   const [selectedCategory, setSelectedCategory] = useState<string | null>(initialCategory)
   const [inStockOnly, setInStockOnly] = useState(true)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (!isOpen) return
@@ -46,11 +49,41 @@ export function CatalogPartPickerModal({
 
   useEffect(() => {
     if (!isOpen) return
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const focusTimer = setTimeout(() => {
+      searchInputRef.current?.focus()
+    }, 0)
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
+      if (e.key === "Escape") {
+        e.preventDefault()
+        onClose()
+        return
+      }
+      if (e.key === "Tab" && dialogRef.current) {
+        const focusable = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        )
+        if (focusable.length === 0) return
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
     }
     window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
+    return () => {
+      clearTimeout(focusTimer)
+      window.removeEventListener("keydown", onKeyDown)
+      previousFocusRef.current?.focus?.()
+    }
   }, [isOpen, onClose])
 
   const categories = useMemo(
@@ -114,6 +147,7 @@ export function CatalogPartPickerModal({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-3xl border border-border bg-card shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
@@ -144,8 +178,8 @@ export function CatalogPartPickerModal({
             <div className="relative flex-1">
               <Search className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                ref={searchInputRef}
                 type="search"
-                autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search components (e.g. ESP32, HC-SR04, LiPo, L298N, OLED, Servo)..."

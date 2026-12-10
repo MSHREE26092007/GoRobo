@@ -66,31 +66,37 @@ export type PlacedOrder = {
   customer_email?: string
 }
 
-let clientCatalogCache: { items: Product[]; cachedAt: number } | null = null
+export type CatalogFetchSource = "supabase" | "postgres" | "bundled" | "api"
+export type FetchItemsResult = { items: Product[]; source: CatalogFetchSource }
+
+let clientCatalogCache: { items: Product[]; source: CatalogFetchSource; cachedAt: number } | null = null
 const CLIENT_CACHE_TTL = 30 * 1000 // 30 seconds browser cache so Admin price edits show up quickly
+const CLIENT_ITEMS_STORAGE_KEY = "gorobo_items_cache_v3"
 
 /**
- * Fetches the live GoRoBo catalog from the GoRoBo API with instant browser-level caching.
- * Returns null (caller falls back to the bundled catalog) when the API is
- * unreachable or returns an unexpected payload.
+ * Fetches the live GoRoBo catalog together with its reported source tier.
  */
-export async function fetchItems(): Promise<Product[] | null> {
+export async function fetchItemsWithSource(): Promise<FetchItemsResult | null> {
   const now = Date.now()
 
   // 1. Instant in-memory cache check
   if (clientCatalogCache && now - clientCatalogCache.cachedAt < CLIENT_CACHE_TTL) {
-    return clientCatalogCache.items
+    return { items: clientCatalogCache.items, source: clientCatalogCache.source }
   }
 
   // 2. Instant sessionStorage check (persists across page reloads in same tab)
   if (typeof window !== "undefined") {
     try {
-      const stored = sessionStorage.getItem("gorobo_items_cache_v2")
+      const stored = sessionStorage.getItem(CLIENT_ITEMS_STORAGE_KEY)
       if (stored) {
         const parsed = JSON.parse(stored)
         if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0 && now - parsed.time < CLIENT_CACHE_TTL) {
-          clientCatalogCache = { items: parsed.items, cachedAt: parsed.time }
-          return parsed.items
+          const cachedSource: CatalogFetchSource =
+            parsed.source === "supabase" || parsed.source === "postgres" || parsed.source === "bundled"
+              ? parsed.source
+              : "api"
+          clientCatalogCache = { items: parsed.items, source: cachedSource, cachedAt: parsed.time }
+          return { items: parsed.items, source: cachedSource }
         }
       }
     } catch {}
@@ -105,6 +111,11 @@ export async function fetchItems(): Promise<Product[] | null> {
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const data = await res.json()
     if (!data?.success || !Array.isArray(data.items)) throw new Error("unexpected payload")
+
+    const responseSource: CatalogFetchSource =
+      data.source === "supabase" || data.source === "postgres" || data.source === "bundled"
+        ? data.source
+        : "api"
 
     const localById = new Map(localProducts.map((p) => [p.id, p]))
     const mappedItems: Product[] = (data.items as ApiItem[]).map((item) => {
@@ -124,20 +135,32 @@ export async function fetchItems(): Promise<Product[] | null> {
     })
 
     // Store in client cache
-    clientCatalogCache = { items: mappedItems, cachedAt: now }
+    clientCatalogCache = { items: mappedItems, source: responseSource, cachedAt: now }
     if (typeof window !== "undefined") {
       try {
         sessionStorage.setItem(
-          "gorobo_items_cache_v2",
-          JSON.stringify({ items: mappedItems, time: now })
+          CLIENT_ITEMS_STORAGE_KEY,
+          JSON.stringify({ items: mappedItems, source: responseSource, time: now })
         )
       } catch {}
     }
 
-    return mappedItems
+    return { items: mappedItems, source: responseSource }
   } catch {
-    return clientCatalogCache ? clientCatalogCache.items : null
+    return clientCatalogCache
+      ? { items: clientCatalogCache.items, source: clientCatalogCache.source }
+      : null
   }
+}
+
+/**
+ * Fetches the live GoRoBo catalog from the GoRoBo API with instant browser-level caching.
+ * Returns null (caller falls back to the bundled catalog) when the API is
+ * unreachable or returns an unexpected payload.
+ */
+export async function fetchItems(): Promise<Product[] | null> {
+  const res = await fetchItemsWithSource()
+  return res ? res.items : null
 }
 
 /**

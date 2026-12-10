@@ -95,12 +95,51 @@ export async function POST(req: NextRequest) {
   }
 
   const nextStatus = (body.status as OrderStatus | undefined) || mapZohoStageToOrderStatus(body.stage)
-  const updated = await updateOrder(existing.id, {
-    status: nextStatus,
-    carrier: body.carrier,
-    carrier_tracking_url: body.carrierTrackingUrl,
-    notes: body.notes,
-  })
+
+  const statusRank: Record<OrderStatus, number> = {
+    pending: 1,
+    confirmed: 2,
+    processing: 3,
+    shipped: 4,
+    out_for_delivery: 5,
+    delivered: 6,
+    cancelled: 6,
+  }
+
+  let effectiveStatus: OrderStatus | undefined = nextStatus
+  if (nextStatus && existing.status) {
+    if (existing.status === "delivered" && nextStatus !== "delivered") {
+      // Never allow an older or out-of-order Zoho webhook to downgrade a delivered order
+      effectiveStatus = undefined
+    } else if (nextStatus === existing.status) {
+      effectiveStatus = undefined
+    } else if (
+      nextStatus !== "cancelled" &&
+      existing.status !== "cancelled" &&
+      statusRank[nextStatus] < statusRank[existing.status]
+    ) {
+      // Stale status earlier than current progress -> do not regress
+      effectiveStatus = undefined
+    }
+  }
+
+  const updatePatch: Parameters<typeof updateOrder>[1] = {}
+  if (effectiveStatus !== undefined) updatePatch.status = effectiveStatus
+  if (body.carrier !== undefined) updatePatch.carrier = body.carrier
+  if (body.carrierTrackingUrl !== undefined) updatePatch.carrier_tracking_url = body.carrierTrackingUrl
+  if (body.notes !== undefined) updatePatch.notes = body.notes
+
+  if (Object.keys(updatePatch).length === 0) {
+    return jsonWithCors(req, {
+      success: true,
+      ignored: Boolean(nextStatus && existing.status !== nextStatus),
+      orderId: existing.id,
+      trackingNumber: existing.tracking_number,
+      status: existing.status,
+    })
+  }
+
+  const updated = await updateOrder(existing.id, updatePatch)
 
   if (!updated) {
     return jsonWithCors(req, { success: false, error: "Order update failed" }, { status: 500 })

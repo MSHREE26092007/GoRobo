@@ -54,7 +54,7 @@ export async function proxy(req: NextRequest) {
 
       await Promise.race([
         supabase.auth.getUser(),
-        new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+        new Promise<void>((resolve) => setTimeout(resolve, 4000)),
       ])
     } catch {
       // Allow public pages to render even if Supabase is transiently unreachable

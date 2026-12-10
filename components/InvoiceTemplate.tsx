@@ -46,13 +46,18 @@ export interface InvoiceData {
   delivery_mode: "normal" | "buzz" | "bolt"
   items: InvoiceItem[]
   subtotal: number
-  status: string
+  discount_amount?: number
+  delivery_fee?: number
+  total?: number
+  payment_status?: string | null
   tracking_number?: string | null
   carrier?: string | null
+  status: string
   address?: string
   invoice_number?: string | null
   invoice_generated_at?: string | null
   delivered_at?: string | null
+  isCustomDraft?: boolean
 }
 
 interface InvoiceTemplateProps {
@@ -63,8 +68,10 @@ interface InvoiceTemplateProps {
 
 export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceTemplateProps) {
   const invoiceRef = useRef<HTMLDivElement>(null)
+  const [downloadingCustom, setDownloadingCustom] = React.useState(false)
 
   const isDelivered = order.status === "delivered"
+  const isCustomInvoice = Boolean(order.isCustomDraft || order.id.startsWith("INV-"))
   const trackingCode = order.tracking_number || order.id.replace(/[^A-Za-z0-9]/g, "").slice(0, 8).toUpperCase()
   const invoiceNo = order.invoice_number || `INV-${trackingCode}-${new Date().getFullYear()}`
 
@@ -72,9 +79,13 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
     { name: "Robotics Electronics Component Kit", quantity: 1, price: order.subtotal || 1200, hsn: "8542.31" },
   ]
 
-  const subtotal = order.subtotal || items.reduce((sum, it) => sum + (it.price || 0) * it.quantity, 0)
-  const promoDiscount = Math.round(subtotal * 0.02) // Flat 2% discount
-  const grandTotal = Math.max(0, subtotal - promoDiscount)
+  const computedItemsSubtotal = items.reduce((sum, it) => sum + (it.price || 0) * it.quantity, 0)
+  const subtotal = typeof order.subtotal === "number" && order.subtotal >= 0 ? order.subtotal : computedItemsSubtotal
+  const promoDiscount = Math.max(0, Number(order.discount_amount || 0))
+  const deliveryFee = Math.max(0, Number(order.delivery_fee || 0))
+  const grandTotal = typeof order.total === "number" && order.total >= 0
+    ? order.total
+    : Math.max(0, subtotal - promoDiscount + deliveryFee)
   const gstPortion = Math.round((grandTotal * 0.18) / 1.18) // 18% GST portion
 
   const orderDate = new Date(order.created_at).toLocaleDateString("en-IN", {
@@ -95,13 +106,48 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
     id: order.id,
     customerName: order.customer_name,
     deliveryMode: order.delivery_mode,
-    amount: subtotal,
+    amount: grandTotal,
     status: order.status,
   })
-  const invoicePdfFilename = sanitizeInvoicePdfFilename(order.tracking_number || order.id.slice(0, 8))
+  const invoicePdfFilename = sanitizeInvoicePdfFilename(order.tracking_number || order.id.slice(0, 16))
 
   const handlePrint = () => {
     window.print()
+  }
+
+  const handleCustomPdfDownload = async () => {
+    setDownloadingCustom(true)
+    try {
+      const res = await fetch("/api/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          ...order,
+          subtotal,
+          discount_amount: promoDiscount,
+          delivery_fee: deliveryFee,
+          total: grandTotal,
+        }),
+      })
+      if (!res.ok) {
+        window.print()
+        return
+      }
+      const blob = await res.blob()
+      const objectUrl = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = objectUrl
+      a.download = invoicePdfFilename
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(objectUrl)
+    } catch {
+      window.print()
+    } finally {
+      setDownloadingCustom(false)
+    }
   }
 
   return (
@@ -125,14 +171,26 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
               <span>Print Bill</span>
             </button>
 
-            <a
-              href={invoicePdfUrl}
-              download={invoicePdfFilename}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-500 transition-colors"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Download PDF Invoice</span>
-            </a>
+            {isCustomInvoice ? (
+              <button
+                type="button"
+                onClick={handleCustomPdfDownload}
+                disabled={downloadingCustom}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-500 disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{downloadingCustom ? "Generating PDF..." : "Download PDF Invoice"}</span>
+              </button>
+            ) : (
+              <a
+                href={invoicePdfUrl}
+                download={invoicePdfFilename}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-500 transition-colors"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Download PDF Invoice</span>
+              </a>
+            )}
 
             {onClose && (
               <button
@@ -302,10 +360,19 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
               <span>Order Subtotal:</span>
               <span className="font-semibold text-slate-900">{formatINR(subtotal)}</span>
             </div>
-            <div className="flex justify-between text-emerald-700">
-              <span>Go RoBo 2% Promo Discount:</span>
-              <span className="font-semibold">- {formatINR(promoDiscount)}</span>
-            </div>
+            {promoDiscount > 0 ? (
+              <div className="flex justify-between text-emerald-700">
+                <span>Discount Applied:</span>
+                <span className="font-semibold">- {formatINR(promoDiscount)}</span>
+              </div>
+            ) : (
+              <div className="flex justify-between text-slate-600">
+                <span>Shipping &amp; Handling:</span>
+                <span className="font-semibold text-slate-900">
+                  {deliveryFee > 0 ? formatINR(deliveryFee) : "FREE"}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between text-slate-500 text-[11px]">
               <span>Applicable GST @ 18% (Included):</span>
               <span className="font-mono">{formatINR(gstPortion)}</span>

@@ -164,8 +164,15 @@ async function fetchSupabaseCatalogParallel(): Promise<Product[] | null> {
     })
 
     const results = await Promise.all(pagePromises)
-    const allRows: any[] = []
+    if (results.some((res) => Boolean(res.error))) {
+      const firstErr = results.find((res) => Boolean(res.error))?.error
+      supabaseCatalogUnavailableUntil = Date.now() + SUPABASE_UNAVAILABLE_COOLDOWN_MS
+      markSupabaseUnavailable(firstErr?.message || "Partial catalog pagination failure")
+      console.warn("[products-db] Rejecting incomplete paginated Supabase catalog fetch:", firstErr?.message)
+      return null
+    }
 
+    const allRows: any[] = []
     for (const res of results) {
       if (res.data && res.data.length > 0) {
         allRows.push(...res.data)
@@ -212,6 +219,13 @@ export async function getLiveProducts(): Promise<{
   if (isPostgresConfigured()) {
     try {
       const meta = await pgGetProductsCatalogMeta()
+      if (meta && meta.count === 0) {
+        cachedLiveProducts = null
+        return {
+          items: [],
+          source: "postgres",
+        }
+      }
       if (meta && meta.count > 0) {
         if (
           cachedLiveProducts &&

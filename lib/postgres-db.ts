@@ -224,6 +224,42 @@ export async function pgFetchAllOrders(): Promise<Order[]> {
   return allRows.map(mapPostgresOrderRow)
 }
 
+export async function pgFetchOrdersForUser(filters: {
+  userId?: string | null
+  phone?: string | null
+  email?: string | null
+}): Promise<Order[]> {
+  const conditions: string[] = []
+  const params: unknown[] = []
+  let idx = 1
+
+  const userId = filters.userId?.trim()
+  if (userId) {
+    conditions.push(`user_id = $${idx++}`)
+    params.push(userId)
+  }
+
+  const email = filters.email?.trim().toLowerCase()
+  if (email) {
+    conditions.push(`LOWER(customer_email) = $${idx++}`)
+    params.push(email)
+  }
+
+  const normalizedPhone = normalizePhoneForQuery(filters.phone || "")
+  const tail10 = normalizedPhone.length >= 10 ? normalizedPhone.slice(-10) : normalizedPhone
+  if (tail10.length >= 6) {
+    conditions.push(`regexp_replace(COALESCE(phone, ''), '\\D', '', 'g') LIKE $${idx++}`)
+    params.push(`%${tail10}`)
+  }
+
+  if (conditions.length === 0) return []
+  const rows = await queryNeon(
+    `SELECT * FROM public.orders WHERE ${conditions.join(" OR ")} ORDER BY created_at DESC LIMIT 2000`,
+    params
+  )
+  return rows.map(mapPostgresOrderRow)
+}
+
 export async function pgUpdateOrder(
   id: string,
   patch: Record<string, unknown>
@@ -259,7 +295,7 @@ export async function pgDeleteOrder(id: string): Promise<boolean> {
 
 export async function pgFindOrderByTracking(
   searchQuery: string,
-  options: { allowPhone?: boolean } = {}
+  options: { allowPhone?: boolean; allowPrefix?: boolean } = {}
 ): Promise<Order | null> {
   const clean = searchQuery.trim()
   if (!clean) return null
@@ -466,7 +502,7 @@ export async function pgFetchAllProducts(): Promise<Product[]> {
       queryNeon(
         `SELECT id, name, category, description, price, image, in_stock
          FROM public.products
-         ORDER BY sort_order ASC, id ASC
+         ORDER BY id ASC
          LIMIT $1 OFFSET $2`,
         [PAGE, i * PAGE]
       )

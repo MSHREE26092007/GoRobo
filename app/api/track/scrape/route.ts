@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server"
 import { scrapeHyperlocalTracking } from "@/lib/hyperlocal-tracking"
 import { findOrderByTracking, updateOrder } from "@/lib/orders-db"
-import { isSafeOutboundUrl, verifyAdminRequest } from "@/lib/security"
+import { resolveAndVerifySafeOutboundUrl } from "@/lib/security"
+import { isAuthorizedAdminRequest } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import { formatZodError, trackScrapePostSchema } from "@/lib/validation"
@@ -33,8 +34,8 @@ export async function GET(req: NextRequest) {
       )
     }
 
-    // Strict SSRF defense even before auth check
-    if (!isSafeOutboundUrl(urlParam)) {
+    // Strict SSRF defense (including DNS resolution check) even before auth check
+    if (!(await resolveAndVerifySafeOutboundUrl(urlParam))) {
       return jsonWithCors(
         req,
         {
@@ -46,7 +47,7 @@ export async function GET(req: NextRequest) {
       )
     }
 
-    if (!verifyAdminRequest(req)) {
+    if (!(await isAuthorizedAdminRequest(req))) {
       return jsonWithCors(
         req,
         { success: false, error: "Unauthorized: Operator authorization required for courier telemetry" },
@@ -75,7 +76,7 @@ export async function POST(req: NextRequest) {
   if (blocked) return blocked
 
   try {
-    if (!verifyAdminRequest(req)) {
+    if (!(await isAuthorizedAdminRequest(req))) {
       return jsonWithCors(
         req,
         { success: false, error: "Unauthorized: Administrator authorization required" },
@@ -94,7 +95,7 @@ export async function POST(req: NextRequest) {
     }
 
     const { url: rawUrl, orderId } = parsed.data
-    if (!isSafeOutboundUrl(rawUrl)) {
+    if (!(await resolveAndVerifySafeOutboundUrl(rawUrl))) {
       return jsonWithCors(
         req,
         { success: false, error: "Blocked unsafe courier URL" },

@@ -50,9 +50,9 @@ export function SavedAddressesManager({
   const [recipientName, setRecipientName] = useState(user?.name || "")
   const [phone, setPhone] = useState(user?.phone || "")
   const [addressLine, setAddressLine] = useState("")
-  const [city, setCity] = useState("Chennai")
-  const [state, setState] = useState("Tamil Nadu")
-  const [pincode, setPincode] = useState("600001")
+  const [city, setCity] = useState("")
+  const [state, setState] = useState("")
+  const [pincode, setPincode] = useState("")
   const [landmark, setLandmark] = useState("")
   const [mapsUrl, setMapsUrl] = useState("")
   const [isDefault, setIsDefault] = useState(false)
@@ -66,17 +66,23 @@ export function SavedAddressesManager({
     setGpsCoords(coords)
     const geo = await reverseGeocodeCoords(coords)
     if (geo.addressLine) setAddressLine(geo.addressLine)
-    if (geo.city) setCity(geo.city)
-    if (geo.state) setState(geo.state)
-    if (geo.pincode) setPincode(geo.pincode)
+    setCity(geo.city || "")
+    setState(geo.state || "")
+    setPincode(geo.pincode || "")
     if (geo.mapsUrl) setMapsUrl(geo.mapsUrl)
     const accuracyTag =
       typeof coords.accuracy === "number" && coords.accuracy > 0
         ? ` (±${Math.round(coords.accuracy)}m accuracy)`
         : ""
-    setLocationSuccessMsg(
-      `GPS Coordinates Locked: ${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}${accuracyTag}`
-    )
+    if (!geo.city && !geo.pincode) {
+      setLocationSuccessMsg(
+        `GPS Coordinates Locked: ${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}${accuracyTag}. Please enter your street, city, state, and pincode.`
+      )
+    } else {
+      setLocationSuccessMsg(
+        `GPS Coordinates Locked: ${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}${accuracyTag}`
+      )
+    }
   }
 
   const handleUseCurrentLocation = async () => {

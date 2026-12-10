@@ -191,12 +191,14 @@ export function AdminComponentsTab() {
   }
 
   const toggleStockInline = async (item: ComponentItem) => {
-    const nextStatus = !item.inStock
+    const previousStock = item.inStock
+    const nextStatus = !previousStock
+    setErrorNotice(null)
     setComponents((prev) =>
       prev.map((c) => (c.id === item.id ? { ...c, inStock: nextStatus } : c))
     )
     try {
-      await fetch("/api/admin/components", {
+      const res = await fetch("/api/admin/components", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -205,7 +207,19 @@ export function AdminComponentsTab() {
           inStock: nextStatus,
         }),
       })
-    } catch {}
+      const data = await res.json().catch(() => null)
+      if (!res.ok || !data?.success) {
+        setComponents((prev) =>
+          prev.map((c) => (c.id === item.id ? { ...c, inStock: previousStock } : c))
+        )
+        setErrorNotice(data?.error || "Failed to update stock status")
+      }
+    } catch (err: any) {
+      setComponents((prev) =>
+        prev.map((c) => (c.id === item.id ? { ...c, inStock: previousStock } : c))
+      )
+      setErrorNotice(err?.message || "Network error while updating stock status")
+    }
   }
 
   return (

@@ -1,0 +1,445 @@
+import crypto from "crypto"
+import fs from "fs"
+import os from "os"
+import path from "path"
+import { NextRequest } from "next/server"
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest"
+
+const TEST_TEMP_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "gorobo-audit-reg-"))
+process.env.GOROBO_TEST_DATA_DIR = TEST_TEMP_DIR
+
+afterAll(() => {
+  try {
+    fs.rmSync(TEST_TEMP_DIR, { recursive: true, force: true })
+  } catch {
+    // ignore cleanup issues in temp dir
+  }
+})
+
+function computeTwilioSig(authToken: string, url: string, params: Record<string, string>): string {
+  const sortedKeys = Object.keys(params).sort()
+  let data = url
+  for (const k of sortedKeys) {
+    data += k + params[k]
+  }
+  return crypto.createHmac("sha1", authToken).update(Buffer.from(data, "utf-8")).digest("base64")
+}
+
+describe("CodeRabbit audit regression coverage", () => {
+  const envBackup = { ...process.env }
+  const hadWindow = "window" in globalThis
+  const origWindow = (globalThis as { window?: unknown }).window
+
+  afterEach(() => {
+    for (const key of Object.keys(process.env)) {
+      if (!(key in envBackup)) delete process.env[key]
+    }
+    Object.assign(process.env, envBackup)
+    if (hadWindow) {
+      ;(globalThis as { window?: unknown }).window = origWindow
+    } else {
+      delete (globalThis as { window?: unknown }).window
+    }
+    vi.restoreAllMocks()
+    vi.resetModules()
+  })
+
+  it("fails closed on empty admin token secrets (Arch #1 / #87)", async () => {
+    ;(process.env as Record<string, string>).NODE_ENV = "production"
+    delete process.env.ADMIN_SECRET_KEY
+    delete process.env.ADMIN_PASSWORD
+    delete process.env.ADMIN_TOKEN_SECRET
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY
+
+    const sec = await import("./security")
+    expect(sec.getAdminTokenSigningSecret()).toBe("")
+    expect(() => sec.createAdminSessionToken()).toThrow()
+    expect(sec.verifyAdminToken("")).toBe(false)
+    expect(sec.verifyAdminToken("0000000000000.abcdef123456")).toBe(false)
+
+    process.env.ADMIN_TOKEN_SECRET = "unit-test-admin-secret-xyz"
+    vi.resetModules()
+    const secAuthed = await import("./security")
+    const valid = secAuthed.createAdminSessionToken()
+    expect(secAuthed.verifyAdminToken(valid)).toBe(true)
+
+    delete process.env.ADMIN_TOKEN_SECRET
+    expect(secAuthed.verifyAdminToken(valid)).toBe(false)
+  })
+
+  it("enforces country-code-safe phone matching, CSV escaping, public tracking masking, and SSRF IP blocks", async () => {
+    const ordersLocal = await import("./orders-local")
+    const custLocal = await import("./customers-local")
+    const sec = await import("./security")
+
+    expect(ordersLocal.phonesMatchCanonically("+91 98401 23456", "9840123456")).toBe(true)
+    expect(ordersLocal.phonesMatchCanonically("09840123456", "919840123456")).toBe(true)
+    expect(ordersLocal.phonesMatchCanonically("+14155550199", "+914155550199")).toBe(false)
+    expect(ordersLocal.canonicalizePhoneIdentity("+14155550199")).not.toBe(
+      ordersLocal.canonicalizePhoneIdentity("+914155550199")
+    )
+
+    expect(custLocal.normalizePhoneDigits("+91 98401 23456")).toBe("9840123456")
+    expect(custLocal.normalizePhoneDigits("+1 415 555 0199")).toBe("14155550199")
+    expect(custLocal.normalizePhoneDigits("+44 7700 900077")).toBe("447700900077")
+
+    expect(ordersLocal.sanitizeCsvCell('=cmd|" /C calc"!A0')).toBe('"\'=cmd|"" /C calc""!A0"')
+    expect(ordersLocal.sanitizeCsvCell("+1234")).toBe('"\'+1234"')
+    expect(ordersLocal.sanitizeCsvCell("-1+1")).toBe('"\'-1+1"')
+    expect(ordersLocal.sanitizeCsvCell("@SUM(A1:A2)")).toBe('"\'@SUM(A1:A2)"')
+    expect(ordersLocal.sanitizeCsvCell("\tfoo")).toBe('"\'\tfoo"')
+    expect(ordersLocal.sanitizeCsvCell("Normal Name")).toBe('"Normal Name"')
+
+    expect(ordersLocal.sanitizePublicTrackingNumber("https://prtr.in/secret-token")).toBe("GRB-DISPATCH")
+    expect(ordersLocal.sanitizePublicTrackingNumber("https://prtr.in/secret-token", "ord99")).toBe("GRB-ORD99")
+    expect(ordersLocal.sanitizePublicTrackingNumber("GRB-91XZ2")).toBe("GRB-91XZ2")
+
+    expect(sec.isPublicIpAddress("127.0.0.1")).toBe(false)
+    expect(sec.isPublicIpAddress("169.254.169.254")).toBe(false)
+    expect(sec.isPublicIpAddress("100.64.0.1")).toBe(false)
+    expect(sec.isPublicIpAddress("::1")).toBe(false)
+    expect(sec.isPublicIpAddress("::ffff:127.0.0.1")).toBe(false)
+    expect(sec.isPublicIpAddress("1.1.1.1")).toBe(true)
+    expect(sec.isPublicIpAddress("2606:4700:4700::1111")).toBe(true)
+  })
+
+  it("isolates order session caches per account scope and clears on logout", async () => {
+    ;(globalThis as { window?: unknown }).window = {}
+    const ordersLocal = await import("./orders-local")
+    const makeOrder = (id: string) => ({
+      id,
+      created_at: new Date().toISOString(),
+      customer_name: "Scoped User",
+      phone: "9840123456",
+      delivery_mode: "normal" as const,
+      items: [{ itemId: "1", name: "Item", quantity: 1, price: 100 }],
+      subtotal: 100,
+      status: "pending" as const,
+      tracking_number: null,
+      carrier: null,
+      notes: null,
+      maps_url: null,
+    })
+
+    ordersLocal.setActiveOrderCacheScope("user-alpha")
+    ordersLocal.clearLocalOrders()
+    ordersLocal.saveLocalOrders([makeOrder("ord-alpha-1")])
+    expect(ordersLocal.getLocalOrders().map((o) => o.id)).toEqual(["ord-alpha-1"])
+
+    ordersLocal.setActiveOrderCacheScope("user-beta")
+    expect(ordersLocal.getLocalOrders()).toEqual([])
+
+    ordersLocal.setActiveOrderCacheScope("user-alpha")
+    ordersLocal.clearLocalOrders()
+    expect(ordersLocal.getLocalOrders()).toEqual([])
+  })
+
+  it("checks Twilio webhook HMAC fail-closed, escapes TwiML XML, and preserves voice session on mail failure", async () => {
+    process.env.TELEPHONY_AUTH_TOKEN = "twilio-test-auth-token-999"
+    process.env.TWILIO_AUTH_TOKEN = "twilio-test-auth-token-999"
+    process.env.ADMIN_PHONE_NUMBER = '+91<98401>"12345'
+    process.env.TELEPHONY_VIRTUAL_NUMBER = "+1555&'999"
+    delete process.env.RESEND_API_KEY
+
+    const twilioLib = await import("./twilio")
+    const voiceBot = await import("./voice-bot")
+
+    const twiml = twilioLib.generateSupportTwiML()
+    expect(twiml).not.toContain("<98401>")
+    expect(twiml).toContain("&lt;98401&gt;")
+    expect(twiml).toContain("&amp;&apos;999")
+
+    const url = "https://go-robo.vercel.app/api/voice/status-callback"
+    const formParams = { CallSid: "CA_TEST_HMAC_01", CallStatus: "completed" }
+    const sig = computeTwilioSig(process.env.TWILIO_AUTH_TOKEN, url, formParams)
+
+    const validReq = new NextRequest(url, {
+      method: "POST",
+      headers: { "x-twilio-signature": sig },
+    })
+    expect(twilioLib.verifyTwilioWebhookRequest(validReq, formParams)).toBe(true)
+
+    const forgedReq = new NextRequest(url, {
+      method: "POST",
+      headers: { "x-twilio-signature": "invalid-signature-xyz" },
+    })
+    expect(twilioLib.verifyTwilioWebhookRequest(forgedReq, formParams)).toBe(false)
+
+    // Fail-closed transcript send when RESEND_API_KEY missing
+    const session = voiceBot.getOrCreateSession("CA_TEST_HMAC_01", "+919840123456")
+    voiceBot.appendTurn("CA_TEST_HMAC_01", "caller", "Do you stock ESP32?")
+    await voiceBot.persistVoiceSession(session)
+    const sent = await voiceBot.sendCallTranscriptEmail(session)
+    expect(sent).toBe(false)
+
+    // Status callback should return 500 & retain session so Twilio can retry
+    const { POST: statusCallbackPost } = await import("../app/api/voice/status-callback/route")
+    const body = new URLSearchParams(formParams).toString()
+    const callbackReq = new NextRequest(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-twilio-signature": sig,
+      },
+      body,
+    })
+    const cbRes = await statusCallbackPost(callbackReq)
+    expect(cbRes.status).toBe(500)
+    expect(await voiceBot.loadVoiceSession("CA_TEST_HMAC_01")).toBeDefined()
+  })
+
+  it("supports qty alias in schema and exact paise arithmetic in pricing", async () => {
+    const { checkoutItemSchema } = await import("./validation")
+    const parsed = checkoutItemSchema.safeParse({ itemId: "1", qty: 3 })
+    expect(parsed.success).toBe(true)
+    if (parsed.success) {
+      expect(parsed.data.quantity).toBe(3)
+    }
+
+    vi.doMock("./products-db", () => ({
+      getLiveProducts: async () => ({
+        source: "postgres",
+        items: [
+          {
+            id: "frac-1",
+            name: "Fractional Resistor Pack",
+            category: "Components",
+            description: "Precision resistor pack",
+            price: 2.5,
+            image: "/img.png",
+            inStock: true,
+          },
+        ],
+      }),
+    }))
+
+    const { computeAuthoritativeOrderPricing } = await import("./order-pricing")
+    const res = await computeAuthoritativeOrderPricing([{ itemId: "frac-1", qty: 3 }])
+    expect(res.ok).toBe(true)
+    if (res.ok) {
+      expect(res.subtotal).toBe(7.5)
+      expect(res.total).toBe(7.5)
+    }
+  })
+
+  it("paginates multi-page invoices, removes phantom 2% discount, and reflects payment_status", async () => {
+    process.env.ADMIN_SECRET_KEY = "pdf-test-admin-secret"
+    const { POST: pdfPost } = await import("../app/api/pdf/route")
+
+    const items = Array.from({ length: 22 }, (_, i) => ({
+      itemId: `sku-${i + 1}`,
+      name: `Robotics Module Item ${i + 1}`,
+      quantity: 1,
+      price: 100,
+    }))
+
+    const req = new NextRequest("https://go-robo.vercel.app/api/pdf", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-admin-key": process.env.ADMIN_SECRET_KEY,
+      },
+      body: JSON.stringify({
+        id: "ord-pdf-multi",
+        tracking_number: "GRB-PDF22",
+        customer_name: "PDF Regression Tester",
+        phone: "9840123456",
+        status: "delivered",
+        payment_status: "pending",
+        subtotal: 2200,
+        items,
+      }),
+    })
+
+    const res = await pdfPost(req)
+    expect(res.status).toBe(200)
+    const pdfText = Buffer.from(await res.arrayBuffer()).toString("latin1")
+    const pageMatches = pdfText.match(/\/Type \/Page\b/g) || []
+    expect(pageMatches.length).toBeGreaterThan(1)
+    expect(pdfText).toContain("Robotics Module Item 1")
+    expect(pdfText).toContain("Robotics Module Item 22")
+    expect(pdfText).toContain("Payment: Pending / COD")
+    expect(pdfText).toContain("(Total Amount Payable:)")
+    expect(pdfText).toContain("(INR 2200)")
+    expect(pdfText).not.toContain("2% Online")
+  })
+
+  it("uses create-only endpoint for Zoho test leads and enforces monotonic webhook status transitions", async () => {
+    process.env.ZOHO_CLIENT_ID = "zoho-id"
+    process.env.ZOHO_CLIENT_SECRET = "zoho-sec"
+    process.env.ZOHO_REFRESH_TOKEN = "zoho-ref"
+    process.env.ZOHO_WEBHOOK_SECRET = "zoho-hook-secret"
+
+    const calls: string[] = []
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
+      calls.push(url)
+      if (url.includes("/oauth/v2/token")) {
+        return new Response(JSON.stringify({ access_token: "tok-123", expires_in: 3600 }), { status: 200 })
+      }
+      return new Response(
+        JSON.stringify({ data: [{ code: "SUCCESS", status: "success", action: "insert", details: { id: "z1" } }] }),
+        { status: 200 }
+      )
+    })
+
+    const zoho = await import("./zoho-crm")
+    zoho.resetZohoTokenCacheForTests()
+    const createRes = await zoho.syncLeadToZohoCrm(
+      { name: "Smoke Test", email: "real-customer@example.com", source: "Admin Smoke Test" },
+      { createOnly: true }
+    )
+    expect(createRes.synced).toBe(true)
+    expect(calls.some((u) => u.endsWith("/crm/v8/Leads"))).toBe(true)
+    expect(calls.some((u) => u.endsWith("/crm/v8/Leads/upsert"))).toBe(false)
+
+    // Webhook regression test: delivered order should ignore regressive pending update
+    const ordersDb = await import("./orders-db")
+    const seeded = await ordersDb.insertOrder({
+      customer_name: "Webhook Tester",
+      phone: "9840123456",
+      delivery_mode: "normal",
+      items: [{ itemId: "1", name: "Soldering Iron", quantity: 1, price: 280 }],
+      subtotal: 280,
+    })
+    await ordersDb.updateOrder(seeded.id, { status: "delivered" })
+
+    const { POST: webhookPost } = await import("../app/api/webhooks/zoho-crm/route")
+    const hookReq = new NextRequest("https://go-robo.vercel.app/api/webhooks/zoho-crm", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-zoho-webhook-secret": "zoho-hook-secret",
+      },
+      body: JSON.stringify({ orderId: seeded.id, status: "pending" }),
+    })
+    const hookRes = await webhookPost(hookReq)
+    expect(hookRes.status).toBe(200)
+    const hookJson = await hookRes.json()
+    expect(hookJson.status).toBe("delivered")
+    expect(hookJson.ignored).toBe(true)
+  })
+
+  it("keeps DHT11 intact in quotation parser and avoids false Arduino board classification", async () => {
+    const { parseQuotationList } = await import("./quotation")
+    const {
+      classifyControllerIdentity,
+      generateArduinoFirmware,
+      generatePinoutConnections,
+      inferComponentSpec,
+      inferRoleFromProduct,
+    } = await import("./project-simulator")
+
+    const parsed = parseQuotationList("DHT11\n2x HC-SR04 Ultrasonic")
+    expect(parsed[0]).toEqual({ rawItem: "DHT11", quantity: 1 })
+    expect(parsed[1]).toEqual({ rawItem: "HC-SR04 Ultrasonic", quantity: 2 })
+
+    const adapterProd = {
+      id: "adp-1",
+      name: "12V 1A Power Adapter Reliable DC Adaptor for Arduino & DIY Electronics",
+      category: "Power Supply & Converters",
+      description: "DC adapter for Arduino",
+      price: 149,
+      image: "/img.png",
+      inStock: true,
+    }
+    const relayProd = {
+      id: "rel-1",
+      name: "1 Channel 5V Relay Module for Arduino, Raspberry Pi & Microcontrollers",
+      category: "Relays",
+      description: "Relay module",
+      price: 59,
+      image: "/img.png",
+      inStock: true,
+    }
+    const esp32Prod = {
+      id: "esp-1",
+      name: "ESP32 WROOM DEVIKIT V1 30 Pins",
+      category: "ESP Boards & Shields",
+      description: "Dual core MCU",
+      price: 365,
+      image: "/img.png",
+      inStock: true,
+    }
+    const sonarProd = {
+      id: "son-1",
+      name: "HC-SR04 Ultrasonic sensor for Arduino/Raspberry Pi",
+      category: "Sensors & Modules",
+      description: "Ultrasonic sensor",
+      price: 74,
+      image: "/img.png",
+      inStock: true,
+    }
+
+    expect(classifyControllerIdentity(adapterProd)).toBeNull()
+    expect(inferRoleFromProduct(adapterProd)).toBe("power")
+    expect(inferComponentSpec(adapterProd).isMcuOrFc).not.toBe(true)
+
+    expect(classifyControllerIdentity(relayProd)).toBeNull()
+    expect(inferRoleFromProduct(relayProd)).toBe("driver")
+    expect(inferComponentSpec(relayProd).isMcuOrFc).not.toBe(true)
+
+    expect(classifyControllerIdentity(esp32Prod)).toBe("esp32")
+
+    const espBuild = [
+      {
+        instanceId: "b1",
+        slotId: "s1",
+        role: "brain" as const,
+        roleLabel: "MCU",
+        product: esp32Prod,
+        qty: 1,
+        spec: inferComponentSpec(esp32Prod, "brain"),
+        pinHint: "GPIO",
+      },
+      {
+        instanceId: "s1",
+        slotId: "s2",
+        role: "sensor" as const,
+        roleLabel: "Sensor",
+        product: sonarProd,
+        qty: 1,
+        spec: inferComponentSpec(sonarProd, "sensor"),
+        pinHint: "TRIG/ECHO",
+      },
+    ]
+    const pinouts = generatePinoutConnections("rover", espBuild)
+    const firmware = generateArduinoFirmware("ESP Rover", "rover", espBuild)
+    const sonarRow = pinouts.find((r) => r.toModule.includes("HC-SR04"))
+    expect(sonarRow?.fromPin).toBe("GPIO 5 / GPIO 18")
+    expect(firmware).toContain("const int TRIG_PIN = 5;")
+    expect(firmware).toContain("const int ECHO_PIN = 18;")
+  })
+
+  it("deduplicates retried received-component photo batches by photo UUID", async () => {
+    vi.doMock("./postgres-db", () => ({
+      isPostgresConfigured: () => false,
+      queryNeon: vi.fn(),
+    }))
+    const { saveReceivedPhotosWithStats } = await import("./received-photos-db")
+    const retryUuid = crypto.randomUUID()
+    const payload = {
+      orderId: "ord-retry-test",
+      trackingNumber: "GRB-RETRY",
+      customerName: "Retry Tester",
+      photos: [
+        {
+          id: retryUuid,
+          itemId: "sku-1",
+          itemName: "ESP32",
+          imageDataUrl:
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+        },
+      ],
+    }
+
+    const first = await saveReceivedPhotosWithStats(payload)
+    expect(first.insertedCount).toBe(1)
+    expect(first.records).toHaveLength(1)
+
+    const second = await saveReceivedPhotosWithStats(payload)
+    expect(second.insertedCount).toBe(0)
+    expect(second.records).toHaveLength(1)
+    expect(second.records[0]?.id).toBe(retryUuid)
+  })
+})

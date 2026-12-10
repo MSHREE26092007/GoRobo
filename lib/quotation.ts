@@ -2,6 +2,7 @@ import fs from "fs"
 import path from "path"
 import { products, type Product } from "./products"
 import { sendInquiryEmail } from "./email"
+import { escapeHtml } from "./validation"
 
 export interface QuotationItem {
   rawQuery: string
@@ -160,6 +161,14 @@ export function matchComponent(
   const activeCatalog = customCatalog && customCatalog.length > 0 ? customCatalog : products
   const cleanQ = query.toLowerCase().trim()
   if (!cleanQ) return { product: null, confidence: 0 }
+
+  // 0. Exact product ID or normalized exact product name match ALWAYS wins before broad aliases
+  const exactMatch = activeCatalog.find(
+    (p) => p.name.toLowerCase().trim() === cleanQ || p.id.toLowerCase().trim() === cleanQ
+  )
+  if (exactMatch) {
+    return { product: exactMatch, confidence: 100, note: "Exact catalog match" }
+  }
 
   const qTokens = cleanTokens(cleanQ)
 
@@ -379,12 +388,18 @@ export function parseQuotationList(rawText: string): Array<{ rawItem: string; qu
       }
     }
 
-    // Pattern B: Number at end -> "ardunio uno 2", "esp 32 - 3", "ultrasonic sensor x 5"
-    const endNumMatch = line.match(/^(.+?)\s*(?:x|qty|quantity|-|:)?\s*(\d+)\s*(?:pcs|pieces|nos|units)?$/i)
-    if (endNumMatch) {
-      const itemName = endNumMatch[1].trim()
-      const qty = parseInt(endNumMatch[2], 10)
-      if (itemName && !/^(total|sum|price|rs|inr)$/i.test(itemName)) {
+    // Pattern B: Number at end -> require separator, unit, or whitespace (never split "DHT11" into "DHT" + 11)
+    const endSepMatch = line.match(
+      /^(.+?)(?:\s*(?:x|\*|×|qty|quantity|:|-)\s*(\d+)\s*(?:pcs|pieces|nos|units)?|\s+(\d+)\s*(?:pcs|pieces|nos|units))$/i
+    )
+    const endSpaceMatch = !endSepMatch ? line.match(/^(.+?)\s+(\d+)$/) : null
+    const matchedEnd = endSepMatch || endSpaceMatch
+    if (matchedEnd) {
+      const itemName = matchedEnd[1].trim()
+      const qtyRaw = matchedEnd[2] || endSepMatch?.[3] || "1"
+      const qty = parseInt(qtyRaw, 10)
+      const isModelSuffix = !endSepMatch && /^(?:esp|dht|lm|ne|ic|mpu|mq|l|hc|bmp|bme|ina|tcs|vl|max|ws|nrf|at|atmega)$/i.test(itemName)
+      if (itemName && !isModelSuffix && !/^(total|sum|price|rs|inr)$/i.test(itemName)) {
         parsedItems.push({ rawItem: itemName, quantity: isNaN(qty) || qty <= 0 ? 1 : qty })
         continue
       }
@@ -535,17 +550,28 @@ export async function sendQuotationEmailToGoRobo(quotation: Quotation): Promise<
   const targetEmail = "goroboservices@gmail.com"
   const ccEmail = "goroboservices@gmail.com"
 
-  const timeFormatted = new Date(quotation.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
+  const timeFormatted = escapeHtml(
+    new Date(quotation.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
+  )
+  const safeQuoteId = escapeHtml(quotation.id)
+  const safeCustomerName = escapeHtml(quotation.customerName || "Anonymous Online Visitor")
+  const safeCustomerEmail = quotation.customerEmail ? escapeHtml(quotation.customerEmail) : ""
+  const safeCustomerPhone = escapeHtml(quotation.customerPhone || "Not provided")
+  const safeValidUntil = escapeHtml(quotation.validUntil)
+  const safeRawInput = escapeHtml(quotation.rawInput).replace(/\r?\n/g, "<br/>")
+  const safeMailto = quotation.customerEmail
+    ? encodeURIComponent(quotation.customerEmail.replace(/[\r\n<>"]/g, "").trim())
+    : ""
 
-  // Construct item rows
+  // Construct item rows with strict HTML escaping
   const itemRows = quotation.items
     .map(
       (item, idx) => `
       <tr style="border-bottom: 1px solid #e2e8f0; font-size: 13px;">
         <td style="padding: 10px; color: #64748b; text-align: center;">${idx + 1}</td>
         <td style="padding: 10px;">
-          <strong style="color: #0f172a;">${item.productName}</strong><br/>
-          <span style="font-size: 11px; color: #64748b;">Requested: <em>"${item.rawQuery}"</em> · ${item.category} (Match: ${item.confidence}%)</span>
+          <strong style="color: #0f172a;">${escapeHtml(item.productName)}</strong><br/>
+          <span style="font-size: 11px; color: #64748b;">Requested: <em>"${escapeHtml(item.rawQuery)}"</em> · ${escapeHtml(item.category)} (Match: ${item.confidence}%)</span>
         </td>
         <td style="padding: 10px; text-align: center; font-weight: 600;">${item.quantity}</td>
         <td style="padding: 10px; text-align: right; color: #334155;">₹${item.unitPrice.toLocaleString("en-IN")}</td>
@@ -587,31 +613,31 @@ export async function sendQuotationEmailToGoRobo(quotation: Quotation): Promise<
           <div class="header">
             <span class="badge">Go RoBo Automated Quotation System</span>
             <div class="title">New Customer Component Quotation</div>
-            <p class="subtitle">Quotation ID: <strong>${quotation.id}</strong> · Generated: ${timeFormatted}</p>
+            <p class="subtitle">Quotation ID: <strong>${safeQuoteId}</strong> · Generated: ${timeFormatted}</p>
           </div>
 
           <div class="content">
             <div class="meta-grid">
               <div class="meta-item">
                 <span class="meta-label">Customer Name</span>
-                <span class="meta-value">${quotation.customerName || "Anonymous Online Visitor"}</span>
+                <span class="meta-value">${safeCustomerName}</span>
               </div>
               <div class="meta-item">
                 <span class="meta-label">Customer Email</span>
-                <span class="meta-value">${quotation.customerEmail ? `<a href="mailto:${quotation.customerEmail}">${quotation.customerEmail}</a>` : "Not provided (guest chat)"}</span>
+                <span class="meta-value">${safeCustomerEmail ? `<a href="mailto:${safeMailto}">${safeCustomerEmail}</a>` : "Not provided (guest chat)"}</span>
               </div>
               <div class="meta-item">
                 <span class="meta-label">Customer Phone</span>
-                <span class="meta-value">${quotation.customerPhone || "Not provided"}</span>
+                <span class="meta-value">${safeCustomerPhone}</span>
               </div>
               <div class="meta-item">
                 <span class="meta-label">Quotation Validity</span>
-                <span class="meta-value">${quotation.validUntil} (7 Days)</span>
+                <span class="meta-value">${safeValidUntil} (7 Days)</span>
               </div>
             </div>
 
             <p style="font-weight: 700; margin: 0 0 8px; font-size: 14px; color: #0f172a;">Customer's Original Requested List:</p>
-            <div class="raw-box">${quotation.rawInput.replace(/\n/g, "<br/>")}</div>
+            <div class="raw-box">${safeRawInput}</div>
 
             <p style="font-weight: 700; margin: 20px 0 8px; font-size: 14px; color: #0f172a;">Matched Components &amp; Price Breakdown:</p>
             <table>
@@ -639,7 +665,7 @@ export async function sendQuotationEmailToGoRobo(quotation: Quotation): Promise<
                 <td style="color: #16a34a; font-weight: 600;">-₹${quotation.discountAmount.toLocaleString("en-IN")}</td>
               </tr>
               <tr>
-                <td style="color: #64748b;">${quotation.shippingType}:</td>
+                <td style="color: #64748b;">${escapeHtml(quotation.shippingType)}:</td>
                 <td style="font-weight: 600;">${quotation.shipping === 0 ? "FREE" : `₹${quotation.shipping}`}</td>
               </tr>
               <tr>
@@ -654,7 +680,7 @@ export async function sendQuotationEmailToGoRobo(quotation: Quotation): Promise<
           </div>
 
           <div class="footer">
-            <p style="margin: 0;">Sent automatically by Go RoBo AI Assistant to <strong>${targetEmail}</strong></p>
+            <p style="margin: 0;">Sent automatically by Go RoBo AI Assistant to <strong>${escapeHtml(targetEmail)}</strong></p>
             <p style="margin: 4px 0 0; font-size: 11px;">Go RoBo Services · Chennai, Tamil Nadu, India · <a href="https://gorobo.in">gorobo.in</a></p>
           </div>
         </div>
@@ -681,11 +707,15 @@ export async function sendQuotationEmailToGoRobo(quotation: Quotation): Promise<
   }
 
   try {
-    // Also send directly via Resend / email helper with the rich quotation HTML template
     const res = await sendInquiryEmail(emailPayload)
+    const sentLive = Boolean(res.success && res.provider !== "simulated")
     return {
-      success: true,
-      message: `Quotation dispatched to ${targetEmail} (via ${res.provider})`,
+      success: sentLive,
+      message: sentLive
+        ? `Quotation dispatched to ${targetEmail} (via ${res.provider})`
+        : res.success
+          ? `Quotation calculated (sales email not sent — ${res.message})`
+          : res.message,
     }
   } catch (err: any) {
     console.warn("[lib/quotation] Error sending quotation email:", err)
@@ -706,6 +736,10 @@ export function formatQuotationMarkdown(quotation: Quotation): string {
     )
     .join("\n")
 
+  const dispatchBanner = quotation.emailSent
+    ? `> ✉️ **Live Update:** This exact quotation and component list have been dispatched to **${quotation.emailRecipient || "goroboservices@gmail.com"}**. Our engineering sales desk is notified and will follow up.`
+    : `> 📋 **Quotation Calculated:** Share reference \`${quotation.id}\` with our support desk or use Checkout to place this order directly.`
+
   return `
 ### 🧾 Official Go RoBo Component Quotation
 **Quote Reference:** \`${quotation.id}\`  
@@ -721,7 +755,7 @@ ${itemLines}
 • **Delivery:** ${quotation.shipping === 0 ? "FREE Standard Courier" : "₹50 (Flat All-India)"}  
 • **⚡ Estimated Grand Total:** **₹${quotation.grandTotal.toLocaleString("en-IN")}**
 
-> ✉️ **Live Update:** This exact quotation and component list have been dispatched to **goroboservices@gmail.com**. Our engineering sales desk is notified and will follow up.
+${dispatchBanner}
 
 *Notes:*
 - ⚡ **Buzz Delivery:** Same-day 2–4 hr express delivery available in Chennai.

@@ -18,7 +18,7 @@ import {
 } from "lucide-react"
 import { useAuth } from "@/components/auth-context"
 import { OrderCard } from "@/components/OrderCard"
-import { getLocalOrders, Order } from "@/lib/orders-local"
+import { getLocalOrders, Order, phonesMatchCanonically } from "@/lib/orders-local"
 import { InvoiceData } from "@/components/InvoiceTemplate"
 import { CallButton } from "@/components/CallButton"
 import { GoogleLogoIcon } from "@/components/GoogleSignInButton"
@@ -59,56 +59,64 @@ export default function OrdersHistoryPage() {
   const [filterMode, setFilterMode] = useState<"all" | "buzz" | "delivered" | "processing">("all")
 
   useEffect(() => {
+    if (isLoading) return
+
+    let active = true
+    const controller = new AbortController()
+
     async function loadOrders() {
-      const cleanUserPhone = (user?.phone || "").replace(/\D/g, "")
-      const userLast5 = cleanUserPhone.length >= 5 ? cleanUserPhone.slice(-5) : ""
       const userEmail = (user?.email || "").toLowerCase()
       const userId = user?.uid
 
-      const isUserOrder = (o: any) => {
-        if (!user) return true // guest sees local device orders
+      const isUserOrder = (o: {
+        user_id?: string | null
+        customer_email?: string | null
+        phone?: string | null
+      }) => {
+        if (!user) return true // guest sees current guest-scoped device orders only
         if (userId && o.user_id === userId) return true
         if (userEmail && (o.customer_email || "").toLowerCase() === userEmail) return true
-        if (cleanUserPhone) {
-          const oDigits = (o.phone || "").replace(/\D/g, "")
-          if (oDigits === cleanUserPhone || (userLast5 && oDigits.endsWith(userLast5))) return true
-        }
+        if (user.phone && phonesMatchCanonically(user.phone, o.phone)) return true
         return false
       }
 
-      // 1. Initial load from local session
+      // 1. Always replace displayed orders for the active identity
       const rawOrders = getLocalOrders().filter(isUserOrder)
-      let currentOrders: InvoiceData[] = []
-      if (rawOrders && rawOrders.length > 0) {
-        currentOrders = rawOrders.map((o) => ({
-          id: o.id,
-          created_at: o.created_at,
-          customer_name: o.customer_name || user?.name || "Customer",
-          phone: o.phone || "+91 91504 74495",
-          delivery_mode: o.delivery_mode || "normal",
-          items: o.items || [],
-          subtotal: o.subtotal || 0,
-          status: o.status || "pending",
-          tracking_number: o.tracking_number,
-          carrier: o.carrier,
-        }))
-        setOrders(currentOrders)
-      }
+      const currentOrders: InvoiceData[] = rawOrders.map((o) => ({
+        id: o.id,
+        created_at: o.created_at,
+        customer_name: o.customer_name || user?.name || "Customer",
+        phone: o.phone || "+91 91504 74495",
+        delivery_mode: o.delivery_mode || "normal",
+        items: o.items || [],
+        subtotal: o.subtotal || 0,
+        status: o.status || "pending",
+        tracking_number: o.tracking_number,
+        carrier: o.carrier,
+      }))
+      setOrders(currentOrders)
+
+      if (!user) return
 
       // 2. Refresh from server orders API (scoped to logged-in user) to capture cloud updates
       try {
         const queryParams = new URLSearchParams()
-        if (user?.uid) queryParams.set("userId", user.uid)
-        if (user?.phone) queryParams.set("phone", user.phone)
-        if (user?.email) queryParams.set("email", user.email)
+        if (user.uid) queryParams.set("userId", user.uid)
+        if (user.phone) queryParams.set("phone", user.phone)
+        if (user.email) queryParams.set("email", user.email)
         const url = queryParams.toString() ? `/api/orders?${queryParams.toString()}` : "/api/orders"
 
-        const res = await fetch(url, { signal: AbortSignal.timeout(6000) })
+        const timer = setTimeout(() => controller.abort(), 6000)
+        const res = await fetch(url, { signal: controller.signal })
+        clearTimeout(timer)
+        if (!active) return
+
         if (res.ok) {
           const data = await res.json()
+          if (!active) return
           if (data.success && Array.isArray(data.orders)) {
             const serverFiltered = data.orders.filter(isUserOrder)
-            const serverMapped: InvoiceData[] = serverFiltered.map((o: any) => ({
+            const serverMapped: InvoiceData[] = serverFiltered.map((o: Order) => ({
               id: o.id,
               created_at: o.created_at,
               customer_name: o.customer_name || user?.name || "Customer",
@@ -120,7 +128,6 @@ export default function OrdersHistoryPage() {
               tracking_number: o.tracking_number,
               carrier: o.carrier,
             }))
-            // Merge unique by order ID
             const orderMap = new Map<string, InvoiceData>()
             serverMapped.forEach((o) => orderMap.set(o.id, o))
             currentOrders.forEach((o) => orderMap.set(o.id, o))
@@ -131,12 +138,16 @@ export default function OrdersHistoryPage() {
           }
         }
       } catch {
-        // Use local orders
+        // Ignore abort/offline fallback; local state already reflects current identity
       }
     }
 
     loadOrders()
-  }, [user])
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [user, isLoading])
 
   // Protected Route Check: Allow viewing local orders on this device even if not logged in to Google
   if (isLoading) {

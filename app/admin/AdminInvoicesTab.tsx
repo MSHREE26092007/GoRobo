@@ -142,13 +142,16 @@ export function AdminInvoicesTab({ orders, onOpenInvoiceModal, onCreateOrder }: 
     setLineItems((prev) => prev.filter((_, i) => i !== index))
   }
 
-  // Financial calculations
-  const subtotal = lineItems.reduce((acc, it) => acc + (Number(it.price) || 0) * (Number(it.quantity) || 1), 0)
-  const discount = Math.round(subtotal * 0.02)
+  // Financial calculations (matches authoritative checkout subtotal without phantom discounts)
+  const subtotal = Math.round(
+    lineItems.reduce((acc, it) => acc + Math.round((Number(it.price) || 0) * 100) * (Number(it.quantity) || 1), 0)
+  ) / 100
+  const discount = 0
   const grandTotal = Math.max(0, subtotal - discount)
   const gstPortion = Math.round((grandTotal * 0.18) / 1.18)
 
   const handleGenerateCustomInvoice = async () => {
+    setCustomSuccessNotice(null)
     if (!custName.trim() || !custPhone.trim()) {
       alert("Please enter customer name and phone number.")
       return
@@ -170,18 +173,21 @@ export function AdminInvoicesTab({ orders, onOpenInvoiceModal, onCreateOrder }: 
         quantity: it.quantity,
         price: it.price,
       })),
-      subtotal: grandTotal,
+      subtotal,
+      discount_amount: discount,
+      total: grandTotal,
       status: "confirmed",
       address: custAddress.trim() || undefined,
       invoice_number: customInvoiceNo,
       invoice_generated_at: new Date().toISOString(),
+      isCustomDraft: true,
     }
 
-    // Optionally save as new order in database
+    // Optionally save as new order in database (must pass server validation & return saved order)
     if (saveAsOrder && onCreateOrder) {
       setSavingOrder(true)
       try {
-        await onCreateOrder({
+        const createdOrder = await onCreateOrder({
           customer_name: custName.trim(),
           phone: custPhone.trim(),
           delivery_mode: deliveryMode,
@@ -191,14 +197,26 @@ export function AdminInvoicesTab({ orders, onOpenInvoiceModal, onCreateOrder }: 
             quantity: it.quantity,
             price: it.price,
           })),
-          subtotal: grandTotal,
+          subtotal,
           doorstep_address: custAddress.trim() || null,
           customer_email: custEmail.trim() || null,
           notes: `Custom Invoice: ${customInvoiceNo}`,
         })
-        setCustomSuccessNotice(`Invoice saved to database and ready for printing!`)
-      } catch (err: any) {
-        console.error("Failed to save custom order:", err)
+        if (!createdOrder || !createdOrder.id) {
+          throw new Error("Order could not be persisted on server. Check that every item exists in the catalog.")
+        }
+        setCustomSuccessNotice(`Order saved (#${createdOrder.tracking_number || createdOrder.id.slice(0, 8).toUpperCase()})!`)
+        onOpenInvoiceModal({
+          ...createdOrder,
+          invoice_number: createdOrder.invoice_number || customInvoiceNo,
+          address: createdOrder.doorstep_address || custAddress.trim() || undefined,
+          isCustomDraft: false,
+        })
+        return
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Failed to save order to database."
+        alert(`Save as Order failed: ${msg}`)
+        return
       } finally {
         setSavingOrder(false)
       }

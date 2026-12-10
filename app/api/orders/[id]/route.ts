@@ -5,8 +5,8 @@ import {
   deleteOrder,
   type OrderStatus,
 } from "@/lib/orders-db"
-import { verifyAdminRequest, maskCustomerName, maskPhone, isSafeOutboundUrl } from "@/lib/security"
-import { getAuthenticatedSession, isOrderOwnedBySession } from "@/lib/auth-server"
+import { maskCustomerName, maskPhone, isSafeOutboundUrl } from "@/lib/security"
+import { getAuthenticatedSession, isAuthorizedAdminRequest, isOrderOwnedBySession } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import { adminUpdateOrderSchema, formatZodError } from "@/lib/validation"
@@ -34,7 +34,11 @@ export async function GET(
       return jsonWithCors(req, { success: false, error: "Invalid order ID" }, { status: 400 })
     }
 
-    const order = await findOrderByTracking(cleanId)
+    const isAdmin = await isAuthorizedAdminRequest(req)
+    const order = await findOrderByTracking(
+      cleanId,
+      isAdmin ? {} : { allowPhone: false, allowPrefix: false }
+    )
     if (!order) {
       return jsonWithCors(
         req,
@@ -43,7 +47,6 @@ export async function GET(
       )
     }
 
-    const isAdmin = verifyAdminRequest(req)
     if (isAdmin) {
       return jsonWithCors(req, { success: true, order })
     }
@@ -94,7 +97,7 @@ export async function PATCH(
   if (blocked) return blocked
 
   try {
-    if (!verifyAdminRequest(req)) {
+    if (!(await isAuthorizedAdminRequest(req))) {
       return jsonWithCors(
         req,
         { success: false, error: "Unauthorized: Administrator authorization required to modify orders" },
@@ -113,18 +116,32 @@ export async function PATCH(
       )
     }
 
-    const { status, payment_status, tracking_number, tracking_id, courier_name, courier_url, notes } = parsed.data
-    if (courier_url && !isSafeOutboundUrl(courier_url)) {
+    const {
+      status,
+      payment_status,
+      tracking_number,
+      tracking_id,
+      carrier,
+      courier_name,
+      carrier_tracking_url,
+      courier_url,
+      notes,
+    } = parsed.data
+    const nextTrackingNumber = tracking_number !== undefined ? tracking_number : tracking_id
+    const nextCarrier = carrier !== undefined ? carrier : courier_name
+    const nextTrackingUrl = carrier_tracking_url !== undefined ? carrier_tracking_url : courier_url
+
+    if (nextTrackingUrl && !isSafeOutboundUrl(nextTrackingUrl)) {
       return jsonWithCors(req, { success: false, error: "Invalid courier URL" }, { status: 400 })
     }
 
     const updated = await updateOrder(id, {
       status: status as OrderStatus | undefined,
       payment_status,
-      tracking_number: tracking_number ?? tracking_id ?? undefined,
-      carrier: courier_name ?? undefined,
-      carrier_tracking_url: courier_url ?? undefined,
-      notes: notes ?? undefined,
+      ...(nextTrackingNumber !== undefined ? { tracking_number: nextTrackingNumber } : {}),
+      ...(nextCarrier !== undefined ? { carrier: nextCarrier } : {}),
+      ...(nextTrackingUrl !== undefined ? { carrier_tracking_url: nextTrackingUrl } : {}),
+      ...(notes !== undefined ? { notes } : {}),
     })
 
     if (!updated) {
@@ -162,7 +179,7 @@ export async function DELETE(
   if (blocked) return blocked
 
   try {
-    if (!verifyAdminRequest(req)) {
+    if (!(await isAuthorizedAdminRequest(req))) {
       return jsonWithCors(
         req,
         { success: false, error: "Unauthorized: Administrator authorization required to delete orders" },

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react"
 import { products as localProducts, type Product } from "@/lib/products"
-import { fetchItems } from "@/lib/gorobo-api"
+import { fetchItemsWithSource } from "@/lib/gorobo-api"
 import { loadStaticCatalog } from "@/lib/catalog-static"
 
 type CatalogContextValue = {
@@ -46,10 +46,11 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false
 
     async function load() {
-      // 1. Try live API (connected to Supabase)
-      const apiItems = await fetchItems()
-      if (!cancelled && apiItems?.length) {
-        setItems(apiItems)
+      // 1. Try live API (connected to Supabase / Postgres) — skip straight to static
+      // snapshot if the server only returned its minimal bundled emergency catalog.
+      const apiResult = await fetchItemsWithSource()
+      if (!cancelled && apiResult?.items?.length && apiResult.source !== "bundled") {
+        setItems(apiResult.items)
         setSource("api")
         return
       }
@@ -64,6 +65,9 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
 
       // 3. Fall back to bundled catalog
       if (!cancelled) {
+        if (apiResult?.items?.length) {
+          setItems(apiResult.items)
+        }
         setSource("bundled")
       }
     }

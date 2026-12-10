@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server"
 import { getMarketingSubscribers, subscribeToMarketing } from "@/lib/supabase-server"
 import { isZohoCrmConfigured, syncLeadToZohoCrm } from "@/lib/zoho-crm"
-import { verifyAdminRequest } from "@/lib/security"
+import { isAuthorizedAdminRequest } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import { formatZodError, marketingSubscribeSchema } from "@/lib/validation"
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
   })
   if (blocked) return blocked
 
-  if (!verifyAdminRequest(req)) {
+  if (!(await isAuthorizedAdminRequest(req))) {
     return jsonWithCors(
       req,
       { success: false, error: "Unauthorized: Operator authorization required" },

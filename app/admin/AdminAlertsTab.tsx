@@ -44,6 +44,7 @@ export function AdminAlertsTab({
   const [status, setStatus] = useState<MaskedNotificationStatus | null>(null)
   const [logs, setLogs] = useState<NotificationLogEntry[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
   const [testResults, setTestResults] = useState<NotificationDeliveryResult[] | null>(null)
@@ -99,15 +100,19 @@ export function AdminAlertsTab({
         credentials: "include",
         cache: "no-store",
       })
-      const data = await res.json()
-      if (res.ok && data.status) {
+      const data = await res.json().catch(() => null)
+      if (res.ok && data?.status) {
+        setLoadError(null)
         applyLoadedStatus(
           data.status as MaskedNotificationStatus,
           Array.isArray(data.logs) ? (data.logs as NotificationLogEntry[]) : []
         )
+      } else {
+        setLoadError("Could not load saved alert settings. Reload before saving so existing keys are not cleared.")
       }
     } catch (err) {
       console.error("[AdminAlertsTab] Failed to load:", err)
+      setLoadError("Failed to load saved alert settings.")
     } finally {
       setLoading(false)
     }
@@ -116,15 +121,23 @@ export function AdminAlertsTab({
   useEffect(() => {
     let active = true
     fetch("/api/admin/notifications", { credentials: "include", cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
       .then((data) => {
         if (!active || !data?.status) return
+        setLoadError(null)
         applyLoadedStatus(
           data.status as MaskedNotificationStatus,
           Array.isArray(data.logs) ? (data.logs as NotificationLogEntry[]) : []
         )
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) {
+          setLoadError("Could not load saved alert settings. Reload before saving to avoid overwriting stored keys.")
+        }
+      })
       .finally(() => {
         if (active) setLoading(false)
       })
@@ -135,6 +148,13 @@ export function AdminAlertsTab({
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
+    if (loading || loadError) {
+      setFeedback({
+        tone: "err",
+        text: loadError || "Please wait until existing alert settings finish loading before saving.",
+      })
+      return
+    }
     setSaving(true)
     setFeedback(null)
     try {
@@ -542,14 +562,30 @@ export function AdminAlertsTab({
             </label>
           </div>
 
+          {loadError && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+              <span>{loadError}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoading(true)
+                  void loadConfig()
+                }}
+                className="rounded-lg border border-amber-400/40 bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-500/30 cursor-pointer"
+              >
+                Retry Load
+              </button>
+            </div>
+          )}
+
           <div className="flex justify-end">
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || loading || Boolean(loadError)}
               className="inline-flex items-center gap-2 rounded-xl bg-[oklch(0.58_0.16_155)] px-5 py-2.5 text-xs font-bold text-white hover:bg-[oklch(0.62_0.17_155)] disabled:opacity-50 transition cursor-pointer"
             >
               <CheckCircle2 className="size-4" />
-              {saving ? "Saving Settings..." : "Save Agent Settings"}
+              {loading ? "Loading Settings..." : saving ? "Saving Settings..." : "Save Agent Settings"}
             </button>
           </div>
         </form>

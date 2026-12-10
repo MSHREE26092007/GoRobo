@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import {
   ChevronRight,
@@ -45,6 +45,9 @@ export function MobileNavigation() {
   const router = useRouter()
   const pathname = usePathname()
   const [mounted, setMounted] = useState(false)
+  const drawerRef = useRef<HTMLDivElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     setMounted(true)
@@ -55,20 +58,47 @@ export function MobileNavigation() {
     setMobileMenuOpen(false)
   }, [pathname, setMobileMenuOpen])
 
-  // Lock background scroll and allow Escape key to close the mobile menu drawer.
+  // Lock background scroll, trap keyboard focus inside the drawer, and restore focus on close.
   useEffect(() => {
     if (!isMobileMenuOpen) return
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = "hidden"
+
+    const focusTimer = setTimeout(() => {
+      closeButtonRef.current?.focus()
+    }, 0)
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.preventDefault()
         setMobileMenuOpen(false)
+        return
+      }
+      if (event.key === "Tab" && drawerRef.current) {
+        const focusable = Array.from(
+          drawerRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        )
+        if (focusable.length === 0) return
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
       }
     }
     window.addEventListener("keydown", handleKeyDown)
     return () => {
+      clearTimeout(focusTimer)
       document.body.style.overflow = prevOverflow
       window.removeEventListener("keydown", handleKeyDown)
+      previousFocusRef.current?.focus?.()
     }
   }, [isMobileMenuOpen, setMobileMenuOpen])
 
@@ -185,6 +215,7 @@ export function MobileNavigation() {
       {/* Slide-Over Full Navigation Drawer for Mobile (< md) */}
       {isMobileMenuOpen && (
         <div
+          ref={drawerRef}
           id="mobile-menu-drawer"
           role="dialog"
           aria-modal="true"
@@ -212,6 +243,7 @@ export function MobileNavigation() {
                 <GoRoboLogo className="h-6 w-auto" />
               </button>
               <button
+                ref={closeButtonRef}
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close menu"

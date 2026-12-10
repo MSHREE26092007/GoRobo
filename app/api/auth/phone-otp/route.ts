@@ -9,7 +9,7 @@ import { getClientIp } from "@/lib/rate-limit"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import { formatZodError, phoneOtpActionSchema } from "@/lib/validation"
 import { getUserProfileFromNeon, saveUserAddressesInNeon, updateUserNameInNeon } from "@/lib/google-auth"
-import { isPostgresConfigured } from "@/lib/postgres-db"
+import { isPostgresConfigured, queryNeon } from "@/lib/postgres-db"
 import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "@/lib/local-store"
 import { isZohoCrmConfigured, upsertContactToZohoCrm } from "@/lib/zoho-crm"
 
@@ -113,11 +113,11 @@ async function resolveAuthoritativeAddresses(
         // fallback to local entry only when Supabase is unreachable
       }
     }
-  } else if (pgEnabled && session.userId) {
+  } else if (session.userId) {
     const neonUser = await getUserProfileFromNeon({
       userId: session.userId,
       phone: session.verifiedPhone || session.phone,
-      throwOnPgError: true,
+      throwOnPgError: pgEnabled,
     })
     if (neonUser && Array.isArray(neonUser.saved_addresses)) {
       return { foundUser: true, addresses: [...(neonUser.saved_addresses as Address[])] }
@@ -199,8 +199,8 @@ async function persistAuthoritativeAddresses(
     return
   }
 
-  // Verified phone_otp session
-  if (pgEnabled && session.userId) {
+  // Verified phone_otp session — sync both Neon/fallback user store and phone store
+  if (session.userId) {
     await saveUserAddressesInNeon({
       userId: session.userId,
       email: null,
@@ -223,7 +223,103 @@ async function persistAuthoritativeAddresses(
     ...existing,
     addresses,
   }
-  writeLocalUsers(localUsers, !pgEnabled)
+  writeLocalUsers(localUsers, false)
+}
+
+async function ensureOtpChallengesTable(): Promise<void> {
+  await queryNeon(`
+    CREATE TABLE IF NOT EXISTS public.phone_otp_challenges (
+      phone text PRIMARY KEY,
+      otp_hash text NOT NULL,
+      expires_at timestamptz NOT NULL,
+      attempts integer NOT NULL DEFAULT 0,
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `)
+}
+
+function hashOtpChallenge(phone: string, otp: string): string {
+  return crypto.createHash("sha256").update(`${phone}:${otp}`).digest("hex")
+}
+
+async function persistOtpChallenge(phone: string, otp: string, expiresAtMs: number): Promise<void> {
+  otpCache.set(phone, { otp, expiresAt: expiresAtMs, attempts: 0 })
+  if (isPostgresConfigured()) {
+    try {
+      await ensureOtpChallengesTable()
+      await queryNeon(
+        `INSERT INTO public.phone_otp_challenges (phone, otp_hash, expires_at, attempts, updated_at)
+         VALUES ($1, $2, $3::timestamptz, 0, now())
+         ON CONFLICT (phone) DO UPDATE SET
+           otp_hash = EXCLUDED.otp_hash,
+           expires_at = EXCLUDED.expires_at,
+           attempts = 0,
+           updated_at = now()`,
+        [phone, hashOtpChallenge(phone, otp), new Date(expiresAtMs).toISOString()]
+      )
+    } catch (err) {
+      console.warn("[phone-otp] Persist OTP challenge warning:", err)
+    }
+  }
+}
+
+async function consumeAndVerifyLocalOtp(
+  phone: string,
+  enteredOtp: string
+): Promise<{ lockedOut: boolean; valid: boolean }> {
+  if (isPostgresConfigured()) {
+    try {
+      await ensureOtpChallengesTable()
+      const rows = await queryNeon<{ otp_hash: string; expires_at: string; attempts: number }>(
+        `SELECT otp_hash, expires_at, attempts FROM public.phone_otp_challenges WHERE phone = $1 LIMIT 1`,
+        [phone]
+      )
+      if (rows[0]) {
+        const attempts = Number(rows[0].attempts || 0)
+        if (attempts >= 5) {
+          await queryNeon(`DELETE FROM public.phone_otp_challenges WHERE phone = $1`, [phone])
+          otpCache.delete(phone)
+          return { lockedOut: true, valid: false }
+        }
+        const expiresAt = new Date(rows[0].expires_at).getTime()
+        if (!Number.isNaN(expiresAt) && expiresAt > Date.now() && rows[0].otp_hash === hashOtpChallenge(phone, enteredOtp)) {
+          await queryNeon(`DELETE FROM public.phone_otp_challenges WHERE phone = $1`, [phone])
+          otpCache.delete(phone)
+          return { lockedOut: false, valid: true }
+        }
+        await queryNeon(
+          `UPDATE public.phone_otp_challenges SET attempts = attempts + 1, updated_at = now() WHERE phone = $1`,
+          [phone]
+        )
+      }
+    } catch (err) {
+      console.warn("[phone-otp] Verify OTP challenge warning:", err)
+    }
+  }
+
+  const cached = otpCache.get(phone)
+  if (cached && cached.attempts >= 5) {
+    otpCache.delete(phone)
+    return { lockedOut: true, valid: false }
+  }
+  if (cached && cached.otp === enteredOtp && cached.expiresAt > Date.now()) {
+    otpCache.delete(phone)
+    return { lockedOut: false, valid: true }
+  }
+  if (cached) cached.attempts += 1
+  return { lockedOut: false, valid: false }
+}
+
+async function deleteOtpChallenge(phone: string): Promise<void> {
+  otpCache.delete(phone)
+  if (isPostgresConfigured()) {
+    try {
+      await ensureOtpChallengesTable()
+      await queryNeon(`DELETE FROM public.phone_otp_challenges WHERE phone = $1`, [phone])
+    } catch {
+      // ignore cleanup error
+    }
+  }
 }
 
 export async function OPTIONS(req: NextRequest) {
@@ -289,16 +385,28 @@ export async function POST(req: NextRequest) {
         )
       }
 
-      // Cryptographically secure 6-digit OTP
+      // Cryptographically secure 6-digit OTP persisted across workers when Postgres is configured
       const otp = crypto.randomInt(100000, 1000000).toString()
       const expiresAt = Date.now() + 5 * 60 * 1000
-      otpCache.set(phone, { otp, expiresAt, attempts: 0 })
+      await persistOtpChallenge(phone, otp, expiresAt)
 
       const verifyResult = await sendTwilioVerificationCode(phone)
       let smsResult: { success: boolean; sid?: string; simulated?: boolean } = verifyResult
-      if (!verifyResult.success) {
+      if (!verifyResult.success || verifyResult.simulated) {
         const smsMessage = `Your Go-RoBo verification code is ${otp}. Valid for 5 minutes. Do not share this code.`
         smsResult = await sendTwilioSms(phone, smsMessage)
+      }
+
+      if (!isDev && (!smsResult.success || smsResult.simulated)) {
+        await deleteOtpChallenge(phone)
+        return jsonWithCors(
+          req,
+          {
+            success: false,
+            error: "SMS OTP delivery is currently unavailable. Please sign in with Google or try again shortly.",
+          },
+          { status: 503 }
+        )
       }
 
       return jsonWithCors(req, {
@@ -343,30 +451,31 @@ export async function POST(req: NextRequest) {
         )
       }
 
-      const cached = otpCache.get(phone)
-      if (cached && cached.attempts >= 5) {
-        otpCache.delete(phone)
-        return jsonWithCors(
-          req,
-          { success: false, error: "Too many incorrect attempts. Please request a fresh OTP." },
-          { status: 429 }
-        )
-      }
-
       let isApproved = false
       const verifyCheck = await checkTwilioVerificationCode(phone, enteredOtp)
       if (verifyCheck.success && verifyCheck.approved) {
         isApproved = true
+        await deleteOtpChallenge(phone)
       }
 
       const isMasterDevCode =
         isDev && !isTelephonyConfigured() && enteredOtp === "123456"
-      const isLocalOtpValid = Boolean(
-        cached && cached.otp === enteredOtp && cached.expiresAt > Date.now()
-      )
+      let isLocalOtpValid = false
+      if (!isApproved && !isMasterDevCode) {
+        const localVerify = await consumeAndVerifyLocalOtp(phone, enteredOtp)
+        if (localVerify.lockedOut) {
+          return jsonWithCors(
+            req,
+            { success: false, error: "Too many incorrect attempts. Please request a fresh OTP." },
+            { status: 429 }
+          )
+        }
+        isLocalOtpValid = localVerify.valid
+      } else if (isMasterDevCode) {
+        await deleteOtpChallenge(phone)
+      }
 
       if (!isApproved && !isLocalOtpValid && !isMasterDevCode) {
-        if (cached) cached.attempts += 1
         return jsonWithCors(
           req,
           { success: false, error: "Invalid or expired verification code. Please check and try again." },
@@ -374,11 +483,10 @@ export async function POST(req: NextRequest) {
         )
       }
 
-      otpCache.delete(phone)
-
       const userId = `usr_phone_${phone}`
       const userEmail = `${phone}@gorobo.in`
-      const avatarUrl = `https://api.dicebear.com/7.x/bottts/svg?seed=${phone}`
+      const avatarSeed = crypto.createHash("sha256").update(userId).digest("hex").slice(0, 16)
+      const avatarUrl = `https://api.dicebear.com/7.x/bottts/svg?seed=${avatarSeed}`
 
       const localUsers = readLocalUsers()
       const existing = (localUsers[phone] as {
@@ -406,6 +514,15 @@ export async function POST(req: NextRequest) {
       }
       // Never allow privilege escalation on phone login
       existing.role = "customer"
+
+      await saveUserAddressesInNeon({
+        userId: existing.uid,
+        email: null,
+        phone,
+        name: existing.name,
+        addresses: existing.addresses || [],
+        allowCreate: true,
+      }).catch(() => {})
 
       localUsers[phone] = existing
       writeLocalUsers(localUsers)

@@ -140,6 +140,7 @@ export function ProjectSimulatorStudio() {
 
   // Saved builds list (client-only after hydration)
   const [savedBuilds, setSavedBuilds] = useState<SavedBuildRecord[]>([])
+  const [pendingSavedBuild, setPendingSavedBuild] = useState<SavedBuildRecord | null>(null)
 
   useEffect(() => {
     try {
@@ -191,6 +192,53 @@ export function ProjectSimulatorStudio() {
     setToastMsg(msg)
     setTimeout(() => setToastMsg(null), 3800)
   }, [])
+
+  const applySavedBuild = useCallback(
+    (record: SavedBuildRecord, catalog: Product[]) => {
+      const byId = new Map(catalog.map((p) => [p.id, p]))
+      const restored: ResolvedBuildComponent[] = []
+      const missingNames: string[] = []
+      for (const item of record.items) {
+        const prod =
+          byId.get(item.productId) ||
+          resolveCatalogProduct(catalog, [item.productName])
+        if (!prod) {
+          missingNames.push(item.productName)
+          continue
+        }
+        restored.push({
+          instanceId: item.instanceId,
+          slotId: item.slotId,
+          role: item.role,
+          roleLabel: item.roleLabel,
+          product: prod,
+          qty: item.qty,
+          spec: inferComponentSpec(prod, item.role),
+          pinHint: item.pinHint,
+        })
+      }
+      setSelectedPresetId(record.presetId)
+      setSimMode(record.simMode)
+      setProjectTitle(record.title)
+      setComponents(restored)
+      setHasCustomized(true)
+      if (missingNames.length > 0) {
+        showToast(
+          `Loaded "${record.title}" (${missingNames.length} unavailable part(s) skipped: ${missingNames.slice(0, 2).join(", ")})`
+        )
+      } else {
+        showToast(`Loaded "${record.title}"`)
+      }
+    },
+    [showToast]
+  )
+
+  useEffect(() => {
+    if (catalogSource !== "loading" && pendingSavedBuild) {
+      applySavedBuild(pendingSavedBuild, catalogItems)
+      setPendingSavedBuild(null)
+    }
+  }, [catalogSource, catalogItems, pendingSavedBuild, applySavedBuild])
 
   const analysis = useMemo(
     () => analyzeProjectBuild(components, simMode),
@@ -418,30 +466,13 @@ export function ProjectSimulatorStudio() {
   }
 
   const handleLoadSavedBuild = (record: SavedBuildRecord) => {
-    const byId = new Map(catalogItems.map((p) => [p.id, p]))
-    const restored: ResolvedBuildComponent[] = []
-    for (const item of record.items) {
-      const prod =
-        byId.get(item.productId) ||
-        resolveCatalogProduct(catalogItems, [item.productName])
-      if (!prod) continue
-      restored.push({
-        instanceId: item.instanceId,
-        slotId: item.slotId,
-        role: item.role,
-        roleLabel: item.roleLabel,
-        product: prod,
-        qty: item.qty,
-        spec: inferComponentSpec(prod, item.role),
-        pinHint: item.pinHint,
-      })
+    if (catalogSource === "loading") {
+      setPendingSavedBuild(record)
+      showToast(`Waiting for live catalog before loading "${record.title}"...`)
+      return
     }
-    setSelectedPresetId(record.presetId)
-    setSimMode(record.simMode)
-    setProjectTitle(record.title)
-    setComponents(restored)
-    setHasCustomized(true)
-    showToast(`Loaded "${record.title}"`)
+    setPendingSavedBuild(null)
+    applySavedBuild(record, catalogItems)
   }
 
   const handleDeleteSavedBuild = (id: string) => {

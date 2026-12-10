@@ -55,30 +55,41 @@ export function readJsonStore<T>(
   fallback: T,
   validate?: (val: unknown) => val is T
 ): { exists: boolean; data: T } {
-  for (const file of [paths.tmp, paths.primary]) {
+  const candidates: Array<{ data: T; mtimeMs: number; priority: number }> = []
+  for (const [idx, file] of [paths.tmp, paths.primary].entries()) {
     try {
       if (fs.existsSync(/*turbopackIgnore: true*/ file)) {
         const parsed: unknown = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ file, "utf-8"))
         if (!validate || validate(parsed)) {
-          return { exists: true, data: parsed as T }
+          const stat = fs.statSync(/*turbopackIgnore: true*/ file)
+          candidates.push({
+            data: parsed as T,
+            mtimeMs: Number.isFinite(stat.mtimeMs) ? stat.mtimeMs : 0,
+            priority: idx === 0 ? 1 : 0,
+          })
         }
       }
     } catch {
       // Try next fallback location
     }
   }
+  if (candidates.length > 0) {
+    // Prefer the most recently modified valid snapshot so a stale tmp copy left after unlink failure never masks primary
+    candidates.sort((a, b) => b.mtimeMs - a.mtimeMs || b.priority - a.priority)
+    return { exists: true, data: candidates[0].data }
+  }
   return { exists: false, data: fallback }
 }
 
 /**
  * Persists JSON to `primary` and retires any stale `tmp` snapshot, or falls back to `tmp`.
- * When `required` is true (authoritative local storage without Postgres), throws if both writes fail.
+ * Returns true if durable disk persistence succeeded (primary with retired tmp, or tmp fallback).
  */
 export function writeJsonStore(
   paths: LocalStorePaths,
   value: unknown,
   options: { required?: boolean } = {}
-): void {
+): boolean {
   const payload = JSON.stringify(value, null, 2)
   let primaryErr: unknown = null
 
@@ -89,14 +100,22 @@ export function writeJsonStore(
     }
     fs.writeFileSync(/*turbopackIgnore: true*/ paths.primary, payload, "utf-8")
     // Retire stale /tmp fallback once primary directory accepts the latest write
-    try {
-      if (fs.existsSync(/*turbopackIgnore: true*/ paths.tmp)) {
+    if (fs.existsSync(/*turbopackIgnore: true*/ paths.tmp)) {
+      try {
         fs.unlinkSync(/*turbopackIgnore: true*/ paths.tmp)
+      } catch (unlinkErr) {
+        // If unlinking stale tmp fails, overwrite it with the latest snapshot so reads stay consistent
+        try {
+          fs.writeFileSync(/*turbopackIgnore: true*/ paths.tmp, payload, "utf-8")
+        } catch (syncTmpErr) {
+          if (options.required) {
+            throw syncTmpErr instanceof Error ? syncTmpErr : unlinkErr
+          }
+          return false
+        }
       }
-    } catch {
-      // Non-fatal cleanup failure
     }
-    return
+    return true
   } catch (err) {
     primaryErr = err
   }
@@ -107,10 +126,11 @@ export function writeJsonStore(
       fs.mkdirSync(/*turbopackIgnore: true*/ tmpDir, { recursive: true })
     }
     fs.writeFileSync(/*turbopackIgnore: true*/ paths.tmp, payload, "utf-8")
-    return
+    return true
   } catch (tmpErr) {
     if (options.required) {
       throw tmpErr instanceof Error ? tmpErr : new Error(String(primaryErr || tmpErr))
     }
+    return false
   }
 }

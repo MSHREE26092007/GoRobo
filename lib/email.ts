@@ -1,9 +1,11 @@
+import { escapeHtml } from "./validation"
+
 /**
  * Go RoBo Email Service
  * Priority:
  *  1. Resend SDK (RESEND_API_KEY set)
- *  2. Nodemailer SMTP (SMTP_HOST + SMTP_USER set)
- *  3. Graceful simulation fallback (development/demo)
+ *  2. Resend REST fetch fallback
+ *  3. Graceful simulation fallback ONLY when no live provider is configured (development/demo)
  */
 
 export interface InquiryEmailPayload {
@@ -39,6 +41,18 @@ export interface SendEmailResult {
 
 const SANDBOX_FALLBACK_EMAIL = (process.env.RESEND_SANDBOX_FALLBACK_EMAIL || "").trim()
 
+const ADMIN_EMAIL =
+  process.env.ADMIN_EMAIL || process.env.CONTACT_EMAIL || "goroboservices@gmail.com"
+const FROM_EMAIL =
+  process.env.RESEND_FROM_EMAIL ||
+  process.env.FROM_EMAIL ||
+  "Go RoBo Support <onboarding@resend.dev>"
+
+function sanitizeMailtoAddress(email?: string): string {
+  const clean = String(email || "").replace(/[\r\n<>"]/g, "").trim()
+  return encodeURIComponent(clean)
+}
+
 async function sendResendViaFetch(
   apiKey: string,
   toEmail: string,
@@ -59,6 +73,7 @@ async function sendResendViaFetch(
       subject,
       html,
     }),
+    signal: AbortSignal.timeout(10000),
   })
   if (!response.ok) {
     const errorText = await response.text()
@@ -67,16 +82,23 @@ async function sendResendViaFetch(
   return response.json()
 }
 
-const ADMIN_EMAIL =
-  process.env.ADMIN_EMAIL || process.env.CONTACT_EMAIL || "goroboservices@gmail.com"
-const FROM_EMAIL =
-  process.env.FROM_EMAIL || "Go RoBo Support <onboarding@resend.dev>"
-
 /**
  * Cleanly format HTML email template for customer inquiry or chatbot lead
  */
 export function generateInquiryHtml(data: InquiryEmailPayload): string {
-  const time = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
+  const time = escapeHtml(
+    new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
+  )
+  const safeName = escapeHtml(data.customerName || "Anonymous Visitor")
+  const safeEmail = escapeHtml(data.customerEmail || "")
+  const safePhone = data.customerPhone ? escapeHtml(data.customerPhone) : ""
+  const safeSubject = data.subject ? escapeHtml(data.subject) : ""
+  const safeSource = escapeHtml(data.source || "AI Customer Chatbot")
+  const safeMessage = escapeHtml(data.message || "")
+  const mailtoAddr = sanitizeMailtoAddress(data.customerEmail)
+  const mailtoSubject = encodeURIComponent(
+    `Re: Go RoBo Support - ${String(data.subject || "Your Inquiry").slice(0, 120)}`
+  )
 
   return `
     <!DOCTYPE html>
@@ -113,38 +135,38 @@ export function generateInquiryHtml(data: InquiryEmailPayload): string {
             <div class="meta-box">
               <div class="meta-row">
                 <span class="meta-label">Customer Name:</span>
-                <span class="meta-val">${data.customerName || "Anonymous Visitor"}</span>
+                <span class="meta-val">${safeName}</span>
               </div>
               <div class="meta-row">
                 <span class="meta-label">Email:</span>
-                <span class="meta-val"><a href="mailto:${data.customerEmail}">${data.customerEmail}</a></span>
+                <span class="meta-val"><a href="mailto:${mailtoAddr}">${safeEmail}</a></span>
               </div>
               ${
-                data.customerPhone
+                safePhone
                   ? `<div class="meta-row">
                       <span class="meta-label">Phone:</span>
-                      <span class="meta-val">${data.customerPhone}</span>
+                      <span class="meta-val">${safePhone}</span>
                     </div>`
                   : ""
               }
               ${
-                data.subject
+                safeSubject
                   ? `<div class="meta-row">
                       <span class="meta-label">Subject / Topic:</span>
-                      <span class="meta-val">${data.subject}</span>
+                      <span class="meta-val">${safeSubject}</span>
                     </div>`
                   : ""
               }
               <div class="meta-row">
                 <span class="meta-label">Source / Channel:</span>
-                <span class="meta-val">${data.source || "AI Customer Chatbot"}</span>
+                <span class="meta-val">${safeSource}</span>
               </div>
             </div>
 
             <h3 style="font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; margin-bottom: 8px;">Customer Inquiry Message:</h3>
-            <div class="message-box">${data.message}</div>
+            <div class="message-box">${safeMessage}</div>
 
-            <a href="mailto:${data.customerEmail}?subject=Re: Go RoBo Support - ${encodeURIComponent(data.subject || "Your Inquiry")}" class="button">Reply to Customer Directly</a>
+            <a href="mailto:${mailtoAddr}?subject=${mailtoSubject}" class="button">Reply to Customer Directly</a>
           </div>
           <div class="footer">
             Go RoBo Automated Dispatcher &bull; This message was triggered automatically by customer inquiry workflow.
@@ -156,19 +178,24 @@ export function generateInquiryHtml(data: InquiryEmailPayload): string {
 }
 
 /**
- * Dispatch email via Resend SDK, Resend fetch, Nodemailer, or simulation fallback
+ * Dispatch email via Resend SDK / Resend fetch, or simulation fallback only when unconfigured.
  */
 export async function sendInquiryEmail(
   data: InquiryEmailPayload
 ): Promise<SendEmailResult> {
   const htmlContent = data.htmlContent || generateInquiryHtml(data)
   const targetEmail = data.toEmail || ADMIN_EMAIL
-  const subject = data.subject
-    ? `[Go RoBo] ${data.subject.replace(/^\[Go RoBo.*?\]\s*/i, "")}`
-    : `[Go RoBo Lead] Inquiry from ${data.customerName || data.customerEmail}`
+  const cleanSubjectHeader = String(data.subject || "")
+    .replace(/[\r\n]/g, " ")
+    .trim()
+  const subject = cleanSubjectHeader
+    ? `[Go RoBo] ${cleanSubjectHeader.replace(/^\[Go RoBo.*?\]\s*/i, "")}`
+    : `[Go RoBo Lead] Inquiry from ${String(data.customerName || data.customerEmail).replace(/[\r\n]/g, " ")}`
 
-  // 1. Try Resend SDK (preferred — auto-handles retries, better DX)
-  const resendApiKey = process.env.RESEND_API_KEY
+  const resendApiKey = (process.env.RESEND_API_KEY || "").trim()
+  const smtpConfigured = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER)
+  let providerFailureMessage = ""
+
   if (resendApiKey) {
     try {
       let resendResult: any = null
@@ -215,50 +242,12 @@ export async function sendInquiryEmail(
         message: "Email successfully delivered to admin via Resend.",
       }
     } catch (err: any) {
-      console.warn("[lib/email] Resend failed:", err?.message)
+      providerFailureMessage = err?.message || "Resend delivery failed"
+      console.warn("[lib/email] Resend failed:", providerFailureMessage)
     }
   }
 
-  // 2. Try Nodemailer / SMTP
-  const smtpHost = process.env.SMTP_HOST
-  if (smtpHost && process.env.SMTP_USER) {
-    try {
-      const nodemailerMod: any = await Function(
-        'return import("nodemailer")'
-      )().catch(() => null)
-      if (!nodemailerMod) throw new Error("Nodemailer not available")
-      const nodemailer = nodemailerMod.default || nodemailerMod
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT) || 587,
-        secure: process.env.SMTP_SECURE === "true",
-        auth: {
-          user: process.env.SMTP_USER,
-          pass: process.env.SMTP_PASSWORD,
-        },
-      })
-
-      const info = await transporter.sendMail({
-        from: FROM_EMAIL,
-        to: targetEmail,
-        replyTo: data.customerEmail,
-        subject,
-        html: htmlContent,
-      })
-
-      console.log("[lib/email] Email sent via SMTP to", targetEmail, info.messageId)
-      return {
-        success: true,
-        id: info.messageId,
-        provider: "smtp",
-        message: `Email dispatched to ${targetEmail} via SMTP server.`,
-      }
-    } catch (err: any) {
-      console.warn("[lib/email] Nodemailer SMTP attempt failed:", err?.message)
-    }
-  }
-
-  // 2b. Optional operator-explicit sandbox fallback ONLY after primary & SMTP fail
+  // Optional operator-explicit sandbox fallback ONLY after primary Resend fails
   if (
     resendApiKey &&
     SANDBOX_FALLBACK_EMAIL &&
@@ -279,26 +268,35 @@ export async function sendInquiryEmail(
         message: "Email delivered via operator-configured sandbox fallback address.",
       }
     } catch (err: any) {
-      console.warn("[lib/email] Explicit sandbox fallback failed:", err?.message)
+      providerFailureMessage = err?.message || providerFailureMessage || "Sandbox fallback failed"
+      console.warn("[lib/email] Explicit sandbox fallback failed:", providerFailureMessage)
     }
   }
 
-  // 3. Graceful Simulation Fallback (development/demo without live keys)
+  if (resendApiKey || smtpConfigured) {
+    return {
+      success: false,
+      provider: resendApiKey ? "resend" : "smtp",
+      message: smtpConfigured && !resendApiKey
+        ? "SMTP transport is not configured cleanly in this runtime; please set RESEND_API_KEY."
+        : `Configured email delivery failed: ${providerFailureMessage || "provider rejected request"}`,
+    }
+  }
+
+  // Graceful Simulation Fallback ONLY when no live provider is configured (development/demo)
   const simulatedId = `sim_msg_${Date.now().toString(36)}_${Math.random()
     .toString(36)
     .substring(2, 6)}`
-  console.log(`[lib/email:SIMULATED] Inquiry notification simulated:`, {
+  console.log(`[lib/email:SIMULATED] No live email provider configured:`, {
     id: simulatedId,
     to: targetEmail,
-    from: data.customerEmail,
-    subject,
   })
 
   return {
     success: true,
     id: simulatedId,
     provider: "simulated",
-    message: `Inquiry captured! Notification dispatched to ${targetEmail}. (Dev mode — add RESEND_API_KEY to .env.local to send real emails)`,
+    message: "Inquiry simulated (no live email provider configured).",
   }
 }
 
@@ -308,21 +306,28 @@ export async function sendInquiryEmail(
 export async function sendOrderNotificationEmail(
   payload: OrderEmailPayload
 ): Promise<SendEmailResult> {
-  const time = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
+  const time = escapeHtml(
+    new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
+  )
   const deliveryLabel =
     payload.deliveryMode === "buzz"
       ? "⚡ Buzz Delivery (Same-Day 2–4h)"
       : payload.deliveryMode === "bolt"
-      ? "⚡ Bolt Delivery (Ultra-Fast 1–2h)"
+      ? "🚀 Bolt Delivery (Ultra-Fast 1–2h)"
       : "Normal Standard Delivery (1–3 Days)"
+
+  const safeOrderId = escapeHtml(payload.orderId)
+  const safeCustomerName = escapeHtml(payload.customerName)
+  const safePhone = escapeHtml(payload.customerPhone || "N/A")
+  const safeCustomerEmail = payload.customerEmail ? escapeHtml(payload.customerEmail) : ""
 
   const itemsHtml = payload.items
     .map(
       (it) => `
     <tr style="border-bottom: 1px solid #e2e8f0;">
-      <td style="padding: 10px 12px; font-size: 13px; color: #1e293b;">${it.name}</td>
-      <td style="padding: 10px 12px; font-size: 13px; text-align: center; color: #475569;">${it.quantity}</td>
-      <td style="padding: 10px 12px; font-size: 13px; text-align: right; color: #1e293b; font-weight: 600;">₹${(it.price || 0) * it.quantity}</td>
+      <td style="padding: 10px 12px; font-size: 13px; color: #1e293b;">${escapeHtml(it.name)}</td>
+      <td style="padding: 10px 12px; font-size: 13px; text-align: center; color: #475569;">${Number(it.quantity) || 1}</td>
+      <td style="padding: 10px 12px; font-size: 13px; text-align: right; color: #1e293b; font-weight: 600;">₹${((Number(it.price) || 0) * (Number(it.quantity) || 1)).toLocaleString("en-IN")}</td>
     </tr>
   `
     )
@@ -347,18 +352,18 @@ export async function sendOrderNotificationEmail(
       <body>
         <div class="container">
           <div class="header">
-            <h1 style="margin: 0; font-size: 20px;">📦 Go RoBo Order Placed: ${payload.orderId}</h1>
+            <h1 style="margin: 0; font-size: 20px;">📦 Go RoBo Order Placed: ${safeOrderId}</h1>
             <p style="margin: 4px 0 0; font-size: 13px; opacity: 0.9;">Placed on ${time} IST</p>
           </div>
           <div class="content">
-            <p>New order received for <strong>${payload.customerName}</strong>.</p>
+            <p>New order received for <strong>${safeCustomerName}</strong>.</p>
             <div class="meta-box">
-              <div><strong>Order ID:</strong> ${payload.orderId}</div>
-              <div><strong>Customer:</strong> ${payload.customerName}</div>
-              <div><strong>Phone:</strong> ${payload.customerPhone || "N/A"}</div>
-              ${payload.customerEmail ? `<div><strong>Email:</strong> ${payload.customerEmail}</div>` : ""}
-              <div><strong>Delivery Mode:</strong> ${deliveryLabel}</div>
-              <div><strong>Grand Total:</strong> ₹${payload.total.toLocaleString("en-IN")}</div>
+              <div><strong>Order ID:</strong> ${safeOrderId}</div>
+              <div><strong>Customer:</strong> ${safeCustomerName}</div>
+              <div><strong>Phone:</strong> ${safePhone}</div>
+              ${safeCustomerEmail ? `<div><strong>Email:</strong> ${safeCustomerEmail}</div>` : ""}
+              <div><strong>Delivery Mode:</strong> ${escapeHtml(deliveryLabel)}</div>
+              <div><strong>Grand Total:</strong> ₹${Number(payload.total || 0).toLocaleString("en-IN")}</div>
             </div>
             <table>
               <thead>

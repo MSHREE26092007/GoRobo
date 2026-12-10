@@ -96,14 +96,29 @@ describe("Admin Email Notifications Service", () => {
   })
 
   it("dispatches notification and returns provider confirmation", async () => {
-    const result = await sendInquiryEmail({
-      customerName: "Alex Maker",
-      customerEmail: "alex@maker.io",
-      message: "Testing inquiry pipeline",
-    })
+    const prevResend = process.env.RESEND_API_KEY
+    const prevSmtpHost = process.env.SMTP_HOST
+    const prevSmtpUser = process.env.SMTP_USER
+    delete process.env.RESEND_API_KEY
+    delete process.env.SMTP_HOST
+    delete process.env.SMTP_USER
+    try {
+      const result = await sendInquiryEmail({
+        customerName: "Alex Maker",
+        customerEmail: "alex@maker.io",
+        message: "Testing inquiry pipeline",
+      })
 
-    expect(result.success).toBe(true)
-    expect(result.id).toBeDefined()
-    expect(["resend", "smtp", "simulated"]).toContain(result.provider)
+      expect(result.success).toBe(true)
+      expect(result.id).toBeDefined()
+      expect(["resend", "smtp", "simulated"]).toContain(result.provider)
+    } finally {
+      if (prevResend === undefined) delete process.env.RESEND_API_KEY
+      else process.env.RESEND_API_KEY = prevResend
+      if (prevSmtpHost === undefined) delete process.env.SMTP_HOST
+      else process.env.SMTP_HOST = prevSmtpHost
+      if (prevSmtpUser === undefined) delete process.env.SMTP_USER
+      else process.env.SMTP_USER = prevSmtpUser
+    }
   })
 })

@@ -16,7 +16,7 @@ import {
   isTelephonyConfigured,
   sendTwilioSms,
 } from "@/lib/twilio"
-import { isSafeOutboundUrl } from "@/lib/security"
+import { resolveAndVerifySafeOutboundUrl } from "@/lib/security"
 import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "@/lib/local-store"
 
 export interface NotificationSettingsRecord {
@@ -635,7 +635,7 @@ async function sendViaAgentWebhook(
   webhookUrl: string,
   payload: Record<string, unknown>
 ): Promise<NotificationDeliveryResult> {
-  if (!isSafeOutboundUrl(webhookUrl, { requireHttps: true })) {
+  if (!(await resolveAndVerifySafeOutboundUrl(webhookUrl, { requireHttps: true }))) {
     return {
       channel: "agent_webhook",
       status: "failed",

@@ -6,6 +6,7 @@ import {
   signInWithGoogle as supabaseSignInWithGoogle,
   signOut as supabaseSignOut,
 } from "@/lib/supabase"
+import { clearLocalOrders, setActiveOrderCacheScope } from "@/lib/orders-local"
 
 export interface Address {
   id: string
@@ -71,12 +72,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         cache: "no-store",
       })
       if (!res.ok) {
+        clearLocalOrders()
         setUser(null)
         return
       }
       const data = await res.json()
       if (data?.authenticated && data?.user) {
         const u = data.user
+        setActiveOrderCacheScope(u.uid)
         setUser({
           uid: u.uid,
           name: u.name || "Go-RoBo Maker",
@@ -84,15 +87,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           phone: u.phone || undefined,
           avatar_url:
             u.avatarUrl ||
-            `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(u.email || u.phone || u.uid)}`,
+            `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(u.uid || "gorobo-maker")}`,
           created_at: new Date().toISOString(),
           role: u.role || "customer",
           addresses: Array.isArray(u.savedAddresses) ? u.savedAddresses : [],
         })
       } else {
+        setActiveOrderCacheScope(null)
         setUser(null)
       }
     } catch {
+      setActiveOrderCacheScope(null)
       setUser(null)
     }
   }, [])
@@ -242,6 +247,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore
     }
+    clearLocalOrders()
     setUser(null)
   }
 

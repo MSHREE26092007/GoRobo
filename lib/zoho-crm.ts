@@ -232,10 +232,11 @@ export async function getZohoAccessToken(): Promise<{ token: string; apiDomain: 
   return pendingRefreshPromise
 }
 
-async function zohoUpsertRecord(
+async function zohoInsertOrUpsertRecord(
   module: "Leads" | "Contacts" | "Deals",
   record: Record<string, unknown>,
-  duplicateCheckFields: string[]
+  duplicateCheckFields: string[],
+  options?: { createOnly?: boolean }
 ): Promise<ZohoCrmSyncResult> {
   assertServerOnly()
   if (!isZohoCrmConfigured()) {
@@ -248,17 +249,20 @@ async function zohoUpsertRecord(
   }
 
   try {
-    const res = await fetch(`${auth.apiDomain}/crm/v8/${module}/upsert`, {
+    const endpoint = options?.createOnly
+      ? `${auth.apiDomain}/crm/v8/${module}`
+      : `${auth.apiDomain}/crm/v8/${module}/upsert`
+    const payload = options?.createOnly
+      ? { data: [record] }
+      : { data: [record], duplicate_check_fields: duplicateCheckFields, trigger: ["workflow"] }
+
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: {
         Authorization: `Zoho-oauthtoken ${auth.token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        data: [record],
-        duplicate_check_fields: duplicateCheckFields,
-        trigger: ["workflow"],
-      }),
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       cache: "no-store",
     })
@@ -287,7 +291,7 @@ async function zohoUpsertRecord(
       return {
         synced: false,
         module,
-        error: first.message || first.code || "Zoho upsert rejected",
+        error: first.message || first.code || (options?.createOnly ? "Zoho insert rejected" : "Zoho upsert rejected"),
       }
     }
 
@@ -295,7 +299,7 @@ async function zohoUpsertRecord(
       synced: true,
       module,
       recordId: first?.details?.id,
-      action: first?.action || "upserted",
+      action: first?.action || (options?.createOnly ? "created" : "upserted"),
     }
   } catch (err: unknown) {
     return {
@@ -306,10 +310,22 @@ async function zohoUpsertRecord(
   }
 }
 
+async function zohoUpsertRecord(
+  module: "Leads" | "Contacts" | "Deals",
+  record: Record<string, unknown>,
+  duplicateCheckFields: string[]
+): Promise<ZohoCrmSyncResult> {
+  return zohoInsertOrUpsertRecord(module, record, duplicateCheckFields)
+}
+
 /**
  * Creates or updates a Lead in Zoho CRM from storefront inquiries, quotes, estimates, calls, or newsletter signups.
+ * Pass `{ createOnly: true }` for smoke tests so existing customer leads are never overwritten.
  */
-export async function syncLeadToZohoCrm(input: ZohoLeadInput): Promise<ZohoCrmSyncResult> {
+export async function syncLeadToZohoCrm(
+  input: ZohoLeadInput,
+  options?: { createOnly?: boolean }
+): Promise<ZohoCrmSyncResult> {
   assertServerOnly()
   const email = input.email?.trim()
   const phone = normalizeZohoPhone(input.phone)
@@ -343,7 +359,9 @@ export async function syncLeadToZohoCrm(input: ZohoLeadInput): Promise<ZohoCrmSy
     ...(email ? ["Email"] : []),
     ...(phone ? ["Phone"] : []),
   ]
-
+  if (options?.createOnly) {
+    return zohoInsertOrUpsertRecord("Leads", record, duplicateFields, { createOnly: true })
+  }
   return zohoUpsertRecord("Leads", record, duplicateFields)
 }
 
@@ -375,6 +393,39 @@ export async function upsertContactToZohoCrm(input: ZohoContactInput): Promise<Z
   ]
 
   return zohoUpsertRecord("Contacts", record, duplicateFields)
+}
+
+async function findExistingDealIdByOrderId(
+  orderId: string
+): Promise<string | undefined> {
+  const cleanOrderId = String(orderId || "").trim()
+  if (!cleanOrderId) return undefined
+  const auth = await getZohoAccessToken()
+  if (!auth) return undefined
+
+  try {
+    const res = await fetch(
+      `${auth.apiDomain}/crm/v8/Deals/search?word=${encodeURIComponent(cleanOrderId)}`,
+      {
+        headers: { Authorization: `Zoho-oauthtoken ${auth.token}` },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        cache: "no-store",
+      }
+    )
+    if (!res.ok) return undefined
+    const json = (await res.json().catch(() => ({}))) as {
+      data?: Array<{ id?: string; Description?: string }>
+    }
+    const matched = (json.data || []).find(
+      (d) =>
+        typeof d?.id === "string" &&
+        typeof d?.Description === "string" &&
+        d.Description.includes(`Order ID: ${cleanOrderId}`)
+    )
+    return matched?.id
+  } catch {
+    return undefined
+  }
 }
 
 /**
@@ -431,7 +482,25 @@ export async function syncOrderToZohoCrm(order: Order): Promise<ZohoCrmSyncResul
     dealRecord.Contact_Name = { id: contactRes.recordId }
   }
 
-  const result = await zohoUpsertRecord("Deals", dealRecord, ["Deal_Name"])
+  const existingDealId = await findExistingDealIdByOrderId(order.id)
+  if (existingDealId) {
+    dealRecord.id = existingDealId
+  }
+
+  const result = await zohoUpsertRecord(
+    "Deals",
+    dealRecord,
+    existingDealId ? ["id"] : ["Deal_Name"]
+  )
+  const contactOk = contactRes.synced || Boolean(contactRes.skipped)
+  if (!contactOk) {
+    return {
+      ...result,
+      synced: false,
+      contactId: contactRes.recordId,
+      error: [contactRes.error, result.error].filter(Boolean).join("; ") || "Contact sync failed",
+    }
+  }
   return {
     ...result,
     contactId: contactRes.recordId,

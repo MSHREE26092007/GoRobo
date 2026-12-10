@@ -407,12 +407,14 @@ export async function POST(req: NextRequest) {
       })
     }
 
-    // ── Priority 3: Visual Feature Heuristics & Local Intelligence Fallback ─────
+    // ── Priority 3: Filename heuristic ONLY when explicit catalog clue exists; never fabricate inference ─────
     const hint = (fileName || "").toLowerCase()
-    let matchedKey = "arduino-uno"
+    let matchedKey: string | null = null
 
     if (hint.includes("esp") || hint.includes("wroom") || hint.includes("wifi")) {
       matchedKey = "esp32"
+    } else if (hint.includes("arduino") || hint.includes("uno")) {
+      matchedKey = "arduino-uno"
     } else if (hint.includes("sonic") || hint.includes("sr04") || hint.includes("distance")) {
       matchedKey = "hc-sr04"
     } else if (hint.includes("l298") || hint.includes("driver") || hint.includes("motor")) {
@@ -421,6 +423,19 @@ export async function POST(req: NextRequest) {
       matchedKey = "sg90"
     } else if (hint.includes("oled") || hint.includes("display") || hint.includes("screen")) {
       matchedKey = "oled-096"
+    }
+
+    if (!matchedKey) {
+      return jsonWithCors(
+        req,
+        {
+          success: false,
+          unverified: true,
+          error:
+            "AI hardware identification is currently unavailable or could not identify this image. Please try a clearer angle or search the catalog.",
+        },
+        { status: 503 }
+      )
     }
 
     const fallback = VERIFIED_HARDWARE_REGISTRY[matchedKey]

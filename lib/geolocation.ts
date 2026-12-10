@@ -434,9 +434,9 @@ export async function reverseGeocodeCoords(
 
       const road = addr.road || addr.suburb || addr.neighbourhood || ""
       const area = addr.residential || addr.suburb || addr.city_district || ""
-      const city = addr.city || addr.town || addr.state_district || "Chennai"
-      const state = addr.state || "Tamil Nadu"
-      const pincode = addr.postcode || (city.toLowerCase().includes("chennai") ? "600032" : "")
+      const city = addr.city || addr.town || addr.village || addr.state_district || ""
+      const state = addr.state || ""
+      const pincode = addr.postcode || ""
 
       const parts = [road, area].filter(Boolean)
       const addressLine = parts.length > 0 ? parts.join(", ") : data.display_name?.split(",").slice(0, 2).join(",") || `Location (${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)})`
@@ -455,14 +455,13 @@ export async function reverseGeocodeCoords(
     // Fallback if network blocked or reverse geocode fails
   }
 
-  // Fallback using closest hub heuristic
-  const match = resolveNearestHub(coords)
+  // Fallback: never fabricate a distant hub's city/state/pincode as the customer's address
   return {
-    addressLine: `Near ${match.nearestHub.name}`,
-    city: match.isChennaiMetro ? "Chennai" : "India",
-    state: "Tamil Nadu",
-    pincode: match.nearestHub.pincode,
-    displayName: `${match.nearestHub.name}, Chennai`,
+    addressLine: "",
+    city: "",
+    state: "",
+    pincode: "",
+    displayName: `GPS Coordinates (${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)})`,
     mapsUrl,
     coordinates: coords,
   }

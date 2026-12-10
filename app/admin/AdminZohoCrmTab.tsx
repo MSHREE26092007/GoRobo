@@ -66,25 +66,70 @@ export function AdminZohoCrmTab() {
     setTimeout(() => setCopiedKey(null), 1800)
   }
 
+  const [syncOffset, setSyncOffset] = useState(0)
+
   const handleSyncOrders = async () => {
     setSyncingOrders(true)
     setActionMessage(null)
+    let cursor: number | null = syncOffset
+    let totalAttempted = 0
+    let syncedCount = 0
+    let failedCount = 0
+    let totalEligible = 0
+    const allErrors: string[] = []
+
     try {
-      const res = await fetch("/api/admin/zoho-crm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ action: "sync-orders", limit: 25 }),
-      })
-      const data = await res.json()
-      if (res.ok) {
-        setActionMessage(
-          `Synced ${data.syncedCount || 0} of ${data.totalAttempted || 0} orders to Zoho CRM Contacts & Deals${
-            data.failedCount ? ` (${data.failedCount} failed: ${(data.errors || []).join("; ")})` : "."
-          }`
-        )
+      let pages = 0
+      while (cursor !== null && pages < 10) {
+        const res: Response = await fetch("/api/admin/zoho-crm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            action: "sync-orders",
+            limit: 25,
+            offset: cursor,
+            onlyOngoing: true,
+          }),
+        })
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string
+          totalEligible?: number
+          totalAttempted?: number
+          syncedCount?: number
+          failedCount?: number
+          errors?: string[]
+          nextOffset?: number | null
+        }
+        if (!res.ok) {
+          setActionMessage(data.error || "Order sync failed.")
+          return
+        }
+        totalEligible = Number(data.totalEligible ?? data.totalAttempted ?? 0)
+        totalAttempted += Number(data.totalAttempted || 0)
+        syncedCount += Number(data.syncedCount || 0)
+        failedCount += Number(data.failedCount || 0)
+        if (Array.isArray(data.errors)) {
+          for (const err of data.errors as string[]) {
+            if (allErrors.length < 5) allErrors.push(err)
+          }
+        }
+        cursor = typeof data.nextOffset === "number" ? data.nextOffset : null
+        pages += 1
+      }
+
+      setSyncOffset(cursor ?? 0)
+      if (totalEligible === 0) {
+        setActionMessage("No active ongoing orders found to sync.")
       } else {
-        setActionMessage(data.error || "Order sync failed.")
+        const remainingNote =
+          cursor !== null ? ` · Click again to continue from order #${cursor + 1} of ${totalEligible}.` : "."
+        const failedNote = failedCount
+          ? ` (${failedCount} failed: ${allErrors.join("; ")})`
+          : remainingNote
+        setActionMessage(
+          `Synced ${syncedCount} of ${totalAttempted} ongoing orders (out of ${totalEligible} active) to Zoho CRM Contacts & Deals${failedNote}`
+        )
       }
     } catch {
       setActionMessage("Network error while syncing orders to Zoho CRM.")
@@ -180,7 +225,13 @@ export function AdminZohoCrmTab() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold text-white cursor-pointer disabled:opacity-40"
             >
               <UploadCloud className="size-3.5" />
-              <span>{syncingOrders ? "Syncing..." : "Sync Ongoing Orders"}</span>
+              <span>
+                {syncingOrders
+                  ? "Syncing..."
+                  : syncOffset > 0
+                    ? `Sync Next Ongoing Orders (#${syncOffset + 1}+)`
+                    : "Sync Ongoing Orders"}
+              </span>
             </button>
           </div>
         </div>
@@ -231,7 +282,7 @@ export function AdminZohoCrmTab() {
             <span>Push Test Lead to Zoho CRM</span>
           </div>
           <p className="text-xs text-white/60">
-            Verifies write permissions by upserting a Lead record into `/crm/v8/Leads/upsert`.
+            Verifies write permissions with a create-only call to `/crm/v8/Leads` (never overwrites existing customer Leads).
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <input

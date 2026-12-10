@@ -42,6 +42,7 @@ export async function checkDistributedRateLimit(
           ["EXPIRE", redisKey, windowSeconds, "NX"],
         ]),
         cache: "no-store",
+        signal: AbortSignal.timeout(1500),
       })
       if (res.ok) {
         const data = (await res.json()) as Array<{ result?: number }>

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server"
 import { z } from "zod"
-import { verifyAdminRequest } from "@/lib/security"
+import { isAuthorizedAdminRequest } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import { formatZodError } from "@/lib/validation"
@@ -24,6 +24,8 @@ const zohoAdminActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("sync-orders"),
     limit: z.coerce.number().int().min(1).max(50).optional(),
+    offset: z.coerce.number().int().min(0).max(5000).optional(),
+    onlyOngoing: z.boolean().optional(),
   }),
 ])
 
@@ -39,7 +41,7 @@ export async function GET(req: NextRequest) {
   })
   if (blocked) return blocked
 
-  if (!verifyAdminRequest(req)) {
+  if (!(await isAuthorizedAdminRequest(req))) {
     return jsonWithCors(
       req,
       { success: false, error: "Unauthorized: Administrator session required" },
@@ -65,7 +67,7 @@ export async function POST(req: NextRequest) {
   })
   if (blocked) return blocked
 
-  if (!verifyAdminRequest(req)) {
+  if (!(await isAuthorizedAdminRequest(req))) {
     return jsonWithCors(
       req,
       { success: false, error: "Unauthorized: Administrator session required" },
@@ -90,20 +92,29 @@ export async function POST(req: NextRequest) {
   }
 
   if (body.action === "sync-lead") {
-    const res = await syncLeadToZohoCrm({
-      name: body.name || "Go RoBo Test Lead",
-      email: body.email,
-      phone: body.phone,
-      source: "Admin Smoke Test",
-      subject: "Zoho CRM Integration Verification",
-      message: body.message || "Automated verification lead triggered from Go RoBo Admin Dashboard.",
-    })
+    const res = await syncLeadToZohoCrm(
+      {
+        name: body.name || "Go RoBo Test Lead",
+        email: body.email,
+        phone: body.phone,
+        source: "Admin Smoke Test",
+        subject: "Zoho CRM Integration Verification",
+        message: body.message || "Automated verification lead triggered from Go RoBo Admin Dashboard.",
+      },
+      { createOnly: true }
+    )
     return jsonWithCors(req, { success: res.synced, result: res }, { status: res.synced ? 200 : 400 })
   }
 
-  const maxOrders = body.limit ?? 20
+  const maxOrders = body.limit ?? 25
+  const offset = body.offset ?? 0
+  const onlyOngoing = body.onlyOngoing !== false
   const allOrders = await fetchAllOrders()
-  const targets = allOrders.slice(0, maxOrders)
+  const eligibleOrders = onlyOngoing
+    ? allOrders.filter((o) => o.status !== "delivered" && o.status !== "cancelled")
+    : allOrders
+  const targets = eligibleOrders.slice(offset, offset + maxOrders)
+  const nextOffset = offset + targets.length < eligibleOrders.length ? offset + targets.length : null
 
   let syncedCount = 0
   let failedCount = 0
@@ -123,6 +134,9 @@ export async function POST(req: NextRequest) {
 
   return jsonWithCors(req, {
     success: failedCount === 0 || syncedCount > 0,
+    totalEligible: eligibleOrders.length,
+    offset,
+    nextOffset,
     totalAttempted: targets.length,
     syncedCount,
     failedCount,

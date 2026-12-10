@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import {
+  canCallerDialPhone,
   initiateMaskedCall,
+  isAuthorizedTelephonyWebhook,
   generateTwilioVoiceToken,
   generateSupportTwiML,
 } from "@/lib/twilio"
@@ -43,6 +45,17 @@ export async function POST(req: NextRequest) {
 
     const { clientIdentity, topic, customerName, customerPhone, callbackNumber } = parsed.data
     const phone = (customerPhone || callbackNumber || "").trim()
+
+    if (phone && !(await canCallerDialPhone(req, phone))) {
+      return jsonWithCors(
+        req,
+        {
+          success: false,
+          error: "Verify your phone number via OTP to request an automated callback.",
+        },
+        { status: 401 }
+      )
+    }
 
     const session = await initiateMaskedCall({
       clientIdentity: clientIdentity || `web_user_${Date.now()}`,
@@ -107,6 +120,10 @@ export async function GET(req: NextRequest) {
     windowMs: 60_000,
   })
   if (blocked) return blocked
+
+  if (!(await isAuthorizedTelephonyWebhook(req))) {
+    return new NextResponse("Unauthorized", { status: 401 })
+  }
 
   const twiml = generateSupportTwiML()
   return new NextResponse(twiml, {

@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
+import { isAuthorizedTelephonyWebhook, parseFormWebhookParams } from "@/lib/twilio"
+import { escapeHtml } from "@/lib/validation"
 
 /**
  * Go RoBo TwiML Bridge Webhook
@@ -31,6 +33,12 @@ function getVirtualNumber(): string {
 }
 
 export async function POST(req: NextRequest) {
+  const formParams =
+    req.method === "POST" ? await parseFormWebhookParams(req) : {}
+  if (!(await isAuthorizedTelephonyWebhook(req, formParams))) {
+    return new NextResponse("Unauthorized", { status: 401 })
+  }
+
   const adminPhone = getAdminPhone()
   const virtualNumber = getVirtualNumber()
 
@@ -59,8 +67,8 @@ export async function POST(req: NextRequest) {
     Welcome to Go RoBo technical support. Please hold while we connect you to an available engineer.
   </Say>
   <Pause length="1"/>
-  <Dial callerId="${virtualNumber}" timeout="30">
-    <Number>${adminPhone}</Number>
+  <Dial callerId="${escapeHtml(virtualNumber)}" timeout="30">
+    <Number>${escapeHtml(adminPhone)}</Number>
   </Dial>
   <Say voice="alice" language="en-IN">
     Our engineer is currently unavailable. Please leave your details via the Go RoBo website. Thank you.

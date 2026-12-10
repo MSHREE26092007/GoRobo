@@ -63,9 +63,17 @@ export function HyperlocalRadarView({
     return clean.replace(/^(?:arriving in|eta\s*[:\s-]*)/i, "~").trim()
   }, [rawEta, deliveryMode])
 
-  // Dynamic progress based on status
+  const isCancelled = status === "cancelled"
+  const isDelivered = status === "delivered"
+  const isInTransit = status === "shipped" || status === "out_for_delivery"
+  const isPacked = status === "processing" || isInTransit || isDelivered
+  const isConfirmed = status === "confirmed" || isPacked
+
+  // Dynamic progress based on verified status
   useEffect(() => {
-    if (status === "delivered") {
+    if (status === "cancelled") {
+      setProgressPercent(0)
+    } else if (status === "delivered") {
       setProgressPercent(100)
     } else if (status === "out_for_delivery" || status === "shipped") {
       setProgressPercent(75)
@@ -97,8 +105,10 @@ export function HyperlocalRadarView({
           <div className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-black shadow-lg shadow-emerald-500/30">
             <Zap className="size-6 fill-current" />
             <span className="absolute -top-1 -right-1 flex size-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full size-3 bg-emerald-500 border border-black" />
+              {!isCancelled && !isDelivered && (
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              )}
+              <span className={`relative inline-flex rounded-full size-3 border border-black ${isCancelled ? "bg-rose-500" : "bg-emerald-500"}`} />
             </span>
           </div>
 
@@ -110,11 +120,11 @@ export function HyperlocalRadarView({
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-mono text-cyan-300">
                 <Lock className="size-2.5" />
-                End-to-End Encrypted Transit
+                Direct Fulfillment Telemetry
               </span>
             </div>
             <h3 className="mt-1 text-base sm:text-lg font-bold text-white tracking-tight">
-              Live Hyperlocal Direct Delivery
+              Hyperlocal Fulfillment Status
             </h3>
           </div>
         </div>
@@ -140,22 +150,30 @@ export function HyperlocalRadarView({
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold uppercase tracking-wider text-emerald-400">
               <Clock className="size-3.5" />
-              Estimated Delivery Time
+              {isCancelled ? "Order Status" : "Estimated Delivery Time"}
             </span>
             <div className="flex items-baseline gap-2">
               <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight font-mono">
-                {status === "delivered" ? "Delivered" : displayEta}
+                {isCancelled ? "Cancelled" : isDelivered ? "Delivered" : displayEta}
               </h2>
-              {status !== "delivered" && (
+              {!isDelivered && !isCancelled && (
                 <span className="rounded-md bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
-                  Live Estimate
+                  {isInTransit ? "Live Transit Estimate" : "Estimated Window"}
                 </span>
               )}
             </div>
             <p className="text-xs text-slate-400">
-              {status === "delivered"
-                ? "Your order has been safely handed over at your doorstep."
-                : `Express courier partner is en route. Priority delivery direct to your location.`}
+              {isCancelled
+                ? "This order was cancelled and will not be dispatched."
+                : isDelivered
+                  ? "Your order has been safely handed over at your doorstep."
+                  : isInTransit
+                    ? "Express courier partner is en route to your delivery location."
+                    : isPacked
+                      ? "Your components are packed and awaiting courier handover."
+                      : isConfirmed
+                        ? "Order confirmed. Components are queued for ESD inspection and packing."
+                        : "Order received. Waiting for store confirmation before packing begins."}
             </p>
           </div>
 
@@ -164,7 +182,7 @@ export function HyperlocalRadarView({
               Current Transit Mode
             </span>
             <span className="mt-0.5 text-sm font-bold text-white capitalize flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className={`size-2 rounded-full ${isCancelled ? "bg-rose-400" : isInTransit ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`} />
               {deliveryMode === "buzz" ? "Buzz Express (Same-Day)" : deliveryMode === "bolt" ? "Bolt Hyperlocal Priority" : "Express Courier"}
             </span>
             <span className="text-[10px] font-mono text-emerald-400/80 mt-0.5">
@@ -181,7 +199,7 @@ export function HyperlocalRadarView({
             Point-to-Point Express Corridor
           </span>
           <span className="text-[11px] font-mono text-emerald-400">
-            Direct Route · No Intermediate Stops
+            {isInTransit || isDelivered ? "Direct Route · No Intermediate Stops" : "Scheduled Direct Route"}
           </span>
         </div>
 
@@ -205,18 +223,38 @@ export function HyperlocalRadarView({
                 </p>
               </div>
             </div>
-            <div className="mt-3 flex items-center gap-1 text-[11px] font-medium text-emerald-400">
-              <CheckCircle2 className="size-3" />
-              <span>Components Sealed & Dispatched</span>
+            <div className={`mt-3 flex items-center gap-1 text-[11px] font-medium ${isCancelled ? "text-rose-400" : isPacked ? "text-emerald-400" : "text-slate-400"}`}>
+              {isPacked ? <CheckCircle2 className="size-3" /> : <Clock className="size-3" />}
+              <span>
+                {isCancelled
+                  ? "Dispatch Cancelled"
+                  : isInTransit || isDelivered
+                    ? "Components Sealed & Dispatched"
+                    : isPacked
+                      ? "ESD Packing in Progress"
+                      : isConfirmed
+                        ? "Queued for Packing"
+                        : "Awaiting Confirmation"}
+              </span>
             </div>
           </div>
 
           {/* Center: Live Transit Track with Moving Indicator */}
           <div className="relative flex flex-col items-center justify-center py-2 px-3">
             <div className="mb-2 flex items-center gap-2 text-xs font-mono text-slate-300">
-              <span>{displayEta}</span>
+              <span>{isCancelled ? "Cancelled" : isDelivered ? "Delivered" : displayEta}</span>
               <span className="text-slate-500">•</span>
-              <span className="text-emerald-400 font-semibold">In Direct Transit</span>
+              <span className={`font-semibold ${isCancelled ? "text-rose-400" : isInTransit || isDelivered ? "text-emerald-400" : "text-amber-300"}`}>
+                {isCancelled
+                  ? "Order Cancelled"
+                  : isDelivered
+                    ? "Handover Complete"
+                    : isInTransit
+                      ? "In Direct Transit"
+                      : isPacked
+                        ? "Packing at Hub"
+                        : "Pre-Dispatch"}
+              </span>
             </div>
 
             {/* Track Line */}
@@ -231,8 +269,18 @@ export function HyperlocalRadarView({
             <div
               className="mt-2 flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300 shadow-lg shadow-emerald-500/20 transition-all"
             >
-              <span className="text-sm">🛵</span>
-              <span>Courier Partner Active</span>
+              <span className="text-sm">{isCancelled ? "✕" : isInTransit || isDelivered ? "🛵" : "📦"}</span>
+              <span>
+                {isCancelled
+                  ? "Shipment Cancelled"
+                  : isDelivered
+                    ? "Delivered at Doorstep"
+                    : isInTransit
+                      ? "Courier Partner Active"
+                      : isPacked
+                        ? "Ready for Courier Pickup"
+                        : "Awaiting Hub Dispatch"}
+              </span>
             </div>
           </div>
 
@@ -255,8 +303,16 @@ export function HyperlocalRadarView({
               </div>
             </div>
             <div className="mt-3 flex items-center gap-1 text-[11px] font-medium text-slate-300">
-              <span className="size-1.5 rounded-full bg-emerald-400 animate-ping" />
-              <span>Contactless Handover Ready</span>
+              <span className={`size-1.5 rounded-full ${isCancelled ? "bg-rose-400" : isInTransit ? "bg-emerald-400 animate-ping" : "bg-slate-400"}`} />
+              <span>
+                {isCancelled
+                  ? "Delivery Stopped"
+                  : isDelivered
+                    ? "Order Delivered"
+                    : isInTransit
+                      ? "Contactless Handover Ready"
+                      : "Scheduled Doorstep Destination"}
+              </span>
             </div>
           </div>
         </div>
@@ -271,65 +327,103 @@ export function HyperlocalRadarView({
               Packing & Delivery Transition Stages
             </h4>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowPackingDetails(!showPackingDetails)}
-            className="flex items-center gap-1 text-xs font-medium text-cyan-400 hover:text-cyan-300 transition cursor-pointer"
-          >
-            <span>{showPackingDetails ? "Hide QA Seal" : "View QA Inspection Seal"}</span>
-            {showPackingDetails ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
-          </button>
+          {isPacked && !isCancelled && (
+            <button
+              type="button"
+              onClick={() => setShowPackingDetails(!showPackingDetails)}
+              className="flex items-center gap-1 text-xs font-medium text-cyan-400 hover:text-cyan-300 transition cursor-pointer"
+            >
+              <span>{showPackingDetails ? "Hide QA Seal" : "View QA Inspection Seal"}</span>
+              {showPackingDetails ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+            </button>
+          )}
         </div>
 
         {/* Visual 4-Step Transition Stepper */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {/* Step 1: Packing */}
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+          <div className={`rounded-xl border p-3 ${
+            isCancelled
+              ? "border-white/10 bg-white/5 opacity-60"
+              : isPacked
+                ? "border-emerald-500/30 bg-emerald-500/10"
+                : isConfirmed
+                  ? "border-cyan-500/40 bg-cyan-500/10"
+                  : "border-white/10 bg-white/5 opacity-75"
+          }`}>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-mono font-bold text-emerald-400">STAGE 1</span>
-              <CheckCircle2 className="size-4 text-emerald-400" />
+              <span className={`text-[10px] font-mono font-bold ${isPacked ? "text-emerald-400" : "text-slate-400"}`}>STAGE 1</span>
+              {isPacked && !isCancelled ? (
+                <CheckCircle2 className="size-4 text-emerald-400" />
+              ) : (
+                <Clock className="size-4 text-slate-400" />
+              )}
             </div>
             <p className="mt-1 text-xs font-bold text-white">Anti-Static Packing</p>
-            <p className="mt-0.5 text-[11px] text-slate-400">ESD Sealed & Checked</p>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              {isCancelled ? "Cancelled" : isPacked ? "ESD Sealed & Checked" : isConfirmed ? "Queued for ESD Pack" : "Pending Confirmation"}
+            </p>
           </div>
 
           {/* Step 2: Hub Handover */}
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+          <div className={`rounded-xl border p-3 ${
+            isCancelled
+              ? "border-white/10 bg-white/5 opacity-60"
+              : isInTransit || isDelivered
+                ? "border-emerald-500/30 bg-emerald-500/10"
+                : isPacked
+                  ? "border-cyan-500/40 bg-cyan-500/10"
+                  : "border-white/10 bg-white/5 opacity-70"
+          }`}>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-mono font-bold text-emerald-400">STAGE 2</span>
-              <CheckCircle2 className="size-4 text-emerald-400" />
+              <span className={`text-[10px] font-mono font-bold ${isInTransit || isDelivered ? "text-emerald-400" : "text-slate-400"}`}>STAGE 2</span>
+              {isInTransit || isDelivered ? (
+                <CheckCircle2 className="size-4 text-emerald-400" />
+              ) : (
+                <Clock className="size-4 text-slate-400" />
+              )}
             </div>
             <p className="mt-1 text-xs font-bold text-white">Dispatch Clearance</p>
-            <p className="mt-0.5 text-[11px] text-slate-400">Barcode Assigned</p>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              {isCancelled ? "Cancelled" : isInTransit || isDelivered ? "Barcode Assigned" : "Awaiting Dispatch"}
+            </p>
           </div>
 
           {/* Step 3: Courier Transit */}
           <div className={`rounded-xl border p-3 ${
-            status === "delivered"
-              ? "border-emerald-500/30 bg-emerald-500/10"
-              : "border-cyan-500/40 bg-cyan-500/15 ring-1 ring-cyan-500/30"
+            isCancelled
+              ? "border-white/10 bg-white/5 opacity-60"
+              : isDelivered
+                ? "border-emerald-500/30 bg-emerald-500/10"
+                : isInTransit
+                  ? "border-cyan-500/40 bg-cyan-500/15 ring-1 ring-cyan-500/30"
+                  : "border-white/10 bg-white/5 opacity-70"
           }`}>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-mono font-bold text-cyan-400">STAGE 3</span>
-              {status === "delivered" ? (
+              <span className={`text-[10px] font-mono font-bold ${isInTransit ? "text-cyan-400" : isDelivered ? "text-emerald-400" : "text-slate-400"}`}>STAGE 3</span>
+              {isDelivered ? (
                 <CheckCircle2 className="size-4 text-emerald-400" />
-              ) : (
+              ) : isInTransit ? (
                 <Radio className="size-4 text-cyan-400 animate-pulse" />
+              ) : (
+                <Clock className="size-4 text-slate-400" />
               )}
             </div>
             <p className="mt-1 text-xs font-bold text-white">Hyperlocal Transit</p>
-            <p className="mt-0.5 text-[11px] text-slate-400">Rider on Direct Route</p>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              {isCancelled ? "Cancelled" : isDelivered ? "Completed" : isInTransit ? "Rider on Direct Route" : "Not Yet Dispatched"}
+            </p>
           </div>
 
           {/* Step 4: Destination Delivery */}
           <div className={`rounded-xl border p-3 ${
-            status === "delivered"
+            isDelivered
               ? "border-emerald-500/40 bg-emerald-500/15 ring-1 ring-emerald-500/40"
               : "border-white/10 bg-white/5 opacity-70"
           }`}>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-mono font-bold text-slate-400">STAGE 4</span>
-              {status === "delivered" ? (
+              <span className={`text-[10px] font-mono font-bold ${isDelivered ? "text-emerald-400" : "text-slate-400"}`}>STAGE 4</span>
+              {isDelivered ? (
                 <CheckCircle2 className="size-4 text-emerald-400" />
               ) : (
                 <Clock className="size-4 text-slate-500" />
@@ -337,13 +431,13 @@ export function HyperlocalRadarView({
             </div>
             <p className="mt-1 text-xs font-bold text-white">Doorstep Handover</p>
             <p className="mt-0.5 text-[11px] text-slate-400">
-              {status === "delivered" ? "Delivered & Verified" : "Approaching Soon"}
+              {isCancelled ? "Cancelled" : isDelivered ? "Delivered & Verified" : isInTransit ? "Approaching Soon" : "Pending Transit"}
             </p>
           </div>
         </div>
 
         {/* Collapsible Inspection & Packing Seal */}
-        {showPackingDetails && (
+        {showPackingDetails && isPacked && !isCancelled && (
           <div className="mt-4 rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-4 transition-all">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">

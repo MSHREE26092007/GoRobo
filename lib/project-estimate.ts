@@ -523,6 +523,14 @@ async function callGeminiEstimate(
           }
 
           const parsed = JSON.parse(cleaned) as ProjectEstimate
+          if (
+            !parsed ||
+            typeof parsed.projectTitle !== "string" ||
+            !Array.isArray(parsed.components) ||
+            parsed.components.length === 0
+          ) {
+            throw new Error("Invalid or incomplete estimate payload")
+          }
           parsed.generatedAt = new Date().toISOString()
           parsed.source = "ai"
           parsed.aiEngine = `@google/genai (${model})`
@@ -536,8 +544,11 @@ async function callGeminiEstimate(
     console.warn("[project-estimate] @google/genai SDK init error:", sdkInitErr?.message?.slice(0, 100))
   }
 
-  // Fallback: Direct REST call if SDK models had temporary rate/availability issue
+  // Fallback: Direct REST call bounded by one shared budget
+  const restDeadlineAt = Date.now() + 20_000
   for (const model of models) {
+    const remainingMs = restDeadlineAt - Date.now()
+    if (remainingMs <= 1500) break
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
@@ -561,7 +572,7 @@ async function callGeminiEstimate(
               temperature: 0.3,
             },
           }),
-          signal: AbortSignal.timeout(25000),
+          signal: AbortSignal.timeout(Math.min(10_000, remainingMs)),
         }
       )
 
@@ -598,6 +609,14 @@ async function callGeminiEstimate(
         }
 
         const parsed = JSON.parse(cleaned) as ProjectEstimate
+        if (
+          !parsed ||
+          typeof parsed.projectTitle !== "string" ||
+          !Array.isArray(parsed.components) ||
+          parsed.components.length === 0
+        ) {
+          throw new Error("Incomplete Gemini estimate payload")
+        }
         parsed.generatedAt = new Date().toISOString()
         parsed.source = "ai"
         parsed.aiEngine = model.startsWith("gemini-") ? model : `gemini-${model}`
@@ -651,10 +670,7 @@ async function callGeminiImageProcessing(
     // Continue to multimodal models
   }
 
-  // Direct Image Generation across requested Gemini models:
-  // - Nano Banana (gemini-nano-banana-2.1, nano-banana-pro-preview, gemini-3-pro-image)
-  // - Gemini Flash Image (gemini-2.5-flash-image, gemini-3.1-flash-image, gemini-3.1-flash-lite-image)
-  // - Argon (gemini-4-argon)
+  // Direct Image Generation across requested Gemini models within a single shared deadline:
   const imageModels = [
     { id: "gemini-2.5-flash-image", source: "gemini-flash-image" as const },
     { id: "gemini-3.1-flash-image", source: "gemini-flash-image" as const },
@@ -667,7 +683,10 @@ async function callGeminiImageProcessing(
     { id: "gemini-4-argon", source: "gemini-argon" as const },
   ]
 
+  const imageDeadlineAt = Date.now() + 18_000
   for (const { id: model, source } of imageModels) {
+    const remainingMs = imageDeadlineAt - Date.now()
+    if (remainingMs <= 1500) break
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
@@ -680,7 +699,7 @@ async function callGeminiImageProcessing(
               responseModalities: ["IMAGE"],
             },
           }),
-          signal: AbortSignal.timeout(12000),
+          signal: AbortSignal.timeout(Math.min(8000, remainingMs)),
         }
       )
 
@@ -767,7 +786,7 @@ export async function generateProjectEstimate(
           response_format: { type: "json_object" },
         })
 
-        rawJson = completion.choices[0]?.message?.content || "{}"
+        rawJson = completion.choices[0]?.message?.content || ""
       } catch (sdkErr: any) {
         const msg: string = sdkErr?.message || ""
         if (msg.includes("429") || msg.includes("insufficient") || msg.includes("credits")) {
@@ -802,10 +821,22 @@ export async function generateProjectEstimate(
         }
 
         const data = await res.json()
-        rawJson = data.choices?.[0]?.message?.content || "{}"
+        rawJson = data.choices?.[0]?.message?.content || ""
       }
 
-      estimate = JSON.parse(rawJson) as ProjectEstimate
+      if (!rawJson.trim()) {
+        throw new Error("Empty OpenAI estimate response")
+      }
+      const parsedOpenAi = JSON.parse(rawJson) as ProjectEstimate
+      if (
+        !parsedOpenAi ||
+        typeof parsedOpenAi.projectTitle !== "string" ||
+        !Array.isArray(parsedOpenAi.components) ||
+        parsedOpenAi.components.length === 0
+      ) {
+        throw new Error("Incomplete OpenAI estimate payload")
+      }
+      estimate = parsedOpenAi
       estimate.generatedAt = new Date().toISOString()
       estimate.source = "ai"
       aiEngine = "openai-gpt-4o"

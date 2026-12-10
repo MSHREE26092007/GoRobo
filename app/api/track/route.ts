@@ -6,7 +6,9 @@ import {
   extractUrlFromText,
   type HyperlocalTrackingResult,
 } from "@/lib/hyperlocal-tracking"
-import { verifyAdminRequest, maskPhone, maskCustomerName } from "@/lib/security"
+import { maskPhone, maskCustomerName } from "@/lib/security"
+import { isAuthorizedAdminRequest } from "@/lib/auth-server"
+import { sanitizePublicTrackingNumber } from "@/lib/orders-local"
 
 /**
  * Go RoBo Backend Order Tracking API
@@ -165,7 +167,7 @@ async function handleTrack(searchQuery: string, req?: NextRequest) {
     }
   }
 
-  const isAdmin = req ? verifyAdminRequest(req) : false
+  const isAdmin = req ? await isAuthorizedAdminRequest(req) : false
 
   // Sanitize telemetry for customer view:
   // Strictly hide raw Porter links, driver phone/vehicle plate/driver GPS coords, and supplier pickup location.
@@ -201,7 +203,9 @@ async function handleTrack(searchQuery: string, req?: NextRequest) {
 
   const trackingResponse = {
     id: order.id,
-    tracking_number: order.tracking_number,
+    tracking_number: isAdmin
+      ? order.tracking_number
+      : sanitizePublicTrackingNumber(order.tracking_number, order.id),
     customer_name: isAdmin ? order.customer_name : maskCustomerName(order.customer_name),
     phone: isAdmin ? order.phone : maskPhone(order.phone),
     status: order.status,
@@ -242,7 +246,7 @@ async function handleTrack(searchQuery: string, req?: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
-    const { isSafeOutboundUrl } = await import("@/lib/security")
+    const { resolveAndVerifySafeOutboundUrl } = await import("@/lib/security")
     const { guardApiRequest } = await import("@/lib/api-guard")
     const blocked = await guardApiRequest(req, {
       prefix: "track-get",
@@ -254,10 +258,10 @@ export async function GET(req: NextRequest) {
     const url = new URL(req.url)
     const targetUrl = url.searchParams.get("url") || url.searchParams.get("link")
     if (targetUrl) {
-      if (!isSafeOutboundUrl(targetUrl)) {
+      if (!(await resolveAndVerifySafeOutboundUrl(targetUrl))) {
         return NextResponse.json({ success: false, error: "Blocked unsafe URL target" }, { status: 400 })
       }
-      if (!verifyAdminRequest(req)) {
+      if (!(await isAuthorizedAdminRequest(req))) {
         return NextResponse.json(
           { success: false, error: "Unauthorized: Operator authorization required" },
           { status: 401 }
@@ -302,7 +306,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}))
 
     if (body.url || body.link || body.action === "scrape") {
-      if (!verifyAdminRequest(req)) {
+      if (!(await isAuthorizedAdminRequest(req))) {
         return NextResponse.json(
           { success: false, error: "Unauthorized: Operator authorization required" },
           { status: 401 }

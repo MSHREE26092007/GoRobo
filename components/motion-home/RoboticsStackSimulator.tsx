@@ -119,6 +119,12 @@ export function RoboticsStackSimulator() {
     [resolvedKit]
   );
 
+  const missingKitParts = useMemo(
+    () => resolvedKit.filter((c) => !c.product.inStock && c.qty > 0),
+    [resolvedKit]
+  );
+  const isIncompleteKit = missingKitParts.length > 0 || inStockKit.length === 0;
+
   // Interactive simulated response pill right inside homepage simulator
   const liveResponseLabel = useMemo(() => {
     if (currentPreset.simMode === "drone") {
@@ -152,7 +158,15 @@ export function RoboticsStackSimulator() {
   };
 
   const handleAddKitToCart = (e: React.MouseEvent<HTMLElement>) => {
-    if (inStockKit.length === 0) return;
+    if (isIncompleteKit) {
+      setCartNotice(
+        missingKitParts.length > 0
+          ? `${missingKitParts.length} kit component(s) are out of stock — swap those parts before adding the kit.`
+          : "No kit components are available."
+      );
+      setTimeout(() => setCartNotice(null), 4000);
+      return;
+    }
     let totalUnits = 0;
     for (const c of inStockKit) {
       addItem(c.product, c.qty);
@@ -164,7 +178,15 @@ export function RoboticsStackSimulator() {
   };
 
   const handleBuyKitNow = (e: React.MouseEvent<HTMLElement>) => {
-    if (inStockKit.length === 0) return;
+    if (isIncompleteKit) {
+      setCartNotice(
+        missingKitParts.length > 0
+          ? `${missingKitParts.length} kit component(s) are out of stock — swap those parts first.`
+          : "No kit components are available."
+      );
+      setTimeout(() => setCartNotice(null), 4000);
+      return;
+    }
     for (const c of inStockKit) {
       addItem(c.product, c.qty);
     }
@@ -259,21 +281,27 @@ export function RoboticsStackSimulator() {
           <button
             type="button"
             onClick={handleAddKitToCart}
-            disabled={inStockKit.length === 0}
+            disabled={isIncompleteKit}
             className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-3.5 py-2 text-xs font-bold text-emerald-400 transition-all cursor-pointer disabled:opacity-40"
+            title={missingKitParts.length > 0 ? `${missingKitParts.length} kit part(s) out of stock — swap them first` : undefined}
           >
             <ShoppingCart className="size-3.5" />
-            <span>Add Kit ({formatINR(analysis.totalCost)})</span>
+            <span>
+              {missingKitParts.length > 0
+                ? `Incomplete Kit (${missingKitParts.length} Out of Stock)`
+                : `Add Kit (${formatINR(analysis.totalCost)})`}
+            </span>
           </button>
 
           <button
             type="button"
             onClick={handleBuyKitNow}
-            disabled={inStockKit.length === 0}
+            disabled={isIncompleteKit}
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 px-4 py-2 text-xs font-black text-black shadow-md shadow-emerald-500/20 transition-all cursor-pointer disabled:opacity-40"
+            title={missingKitParts.length > 0 ? `${missingKitParts.length} kit part(s) out of stock — swap them first` : undefined}
           >
             <ShoppingBag className="size-3.5" />
-            <span>Buy Now</span>
+            <span>{missingKitParts.length > 0 ? "Unavailable" : "Buy Now"}</span>
           </button>
         </div>
       </div>

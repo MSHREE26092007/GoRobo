@@ -1,4 +1,5 @@
 import crypto from "crypto"
+import { canonicalizePhoneIdentity, phonesMatchCanonically } from "./orders-local"
 import { NextRequest } from "next/server"
 
 /**
@@ -23,16 +24,33 @@ const ADMIN_SECRET =
   process.env.ADMIN_PASSWORD ||
   ""
 
-const TOKEN_SECRET =
-  process.env.ADMIN_TOKEN_SECRET ||
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  (process.env.NODE_ENV === "production" ? "" : EPHEMERAL_RUNTIME_SECRET)
+export function getAdminTokenSigningSecret(): string {
+  return (
+    process.env.ADMIN_TOKEN_SECRET ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    (process.env.NODE_ENV === "production" ? "" : EPHEMERAL_RUNTIME_SECRET)
+  )
+}
 
 const USER_SESSION_SECRET =
   process.env.USER_SESSION_SECRET ||
   process.env.NEXTAUTH_SECRET ||
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
   (process.env.NODE_ENV === "production" ? "" : EPHEMERAL_RUNTIME_SECRET)
+
+/**
+ * Issues a signed HMAC-SHA256 administrator session token using the shared signing key.
+ */
+export function createAdminSessionToken(): string {
+  const tokenSecret = getAdminTokenSigningSecret()
+  if (!tokenSecret) {
+    throw new Error("ADMIN_TOKEN_SECRET or SUPABASE_SERVICE_ROLE_KEY is required")
+  }
+  const timestamp = Date.now().toString()
+  const payload = `gorobo-admin-${timestamp}`
+  const hmac = crypto.createHmac("sha256", tokenSecret).update(payload).digest("hex")
+  return `${timestamp}.${hmac}`
+}
 
 /**
  * Timing-safe string comparison that NEVER throws exceptions
@@ -55,14 +73,17 @@ export function safeTimingCompare(a: string, b: string): boolean {
  * Token format: <timestamp>.<hmac-sha256>
  */
 export function verifyAdminToken(token?: string | null): boolean {
-  if (!token || typeof token !== "string" || !token.includes(".")) return false
-  const [timestamp, signature] = token.split(".")
+  const tokenSecret = getAdminTokenSigningSecret()
+  if (!tokenSecret || !token || typeof token !== "string") return false
+  const parts = token.split(".")
+  if (parts.length !== 2) return false
+  const [timestamp, signature] = parts
   const age = Date.now() - parseInt(timestamp, 10)
   // Token valid for 7 days
   if (isNaN(age) || age < 0 || age > 7 * 24 * 60 * 60 * 1000) return false
 
   const expectedPayload = `gorobo-admin-${timestamp}`
-  const expectedHmac = crypto.createHmac("sha256", TOKEN_SECRET).update(expectedPayload).digest("hex")
+  const expectedHmac = crypto.createHmac("sha256", tokenSecret).update(expectedPayload).digest("hex")
 
   return safeTimingCompare(signature, expectedHmac)
 }
@@ -247,6 +268,8 @@ export function parseVerifiedUserSessionToken(token?: string | null): VerifiedUs
   return { phone, userId, issuedAt, provider: "phone_otp" }
 }
 
+export { canonicalizePhoneIdentity, phonesMatchCanonically } from "./orders-local"
+
 /**
  * Verifies signed session token for phone-verified makers.
  */
@@ -254,10 +277,8 @@ export function verifyUserSessionToken(token?: string | null, expectedPhone?: st
   const parsed = parseVerifiedUserSessionToken(token)
   if (!parsed) return false
 
-  if (expectedPhone) {
-    const cleanExpected = expectedPhone.replace(/\D/g, "").slice(-10)
-    const cleanTokenPhone = parsed.phone.replace(/\D/g, "").slice(-10)
-    if (!cleanExpected || cleanTokenPhone !== cleanExpected) return false
+  if (expectedPhone && !phonesMatchCanonically(parsed.phone, expectedPhone)) {
+    return false
   }
 
   return true
@@ -273,12 +294,57 @@ const PRIVATE_IP_PATTERNS = [
   /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/,  // 10.0.0.0/8
   /^192\.168\.\d{1,3}\.\d{1,3}$/,     // 192.168.0.0/16
   /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/, // 172.16.0.0/12
+  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}$/, // 100.64.0.0/10 (CGNAT)
   /^169\.254\.\d{1,3}\.\d{1,3}$/,    // Link-local / Cloud metadata (AWS/GCP/Azure)
   /^0\.0\.0\.0$/,
+  /^\[::\]$/,
   /^\[::1\]$/,
-  /^\[fc[0-9a-f]{2}:/i,               // IPv6 Unique Local
-  /^\[fe80:/i,                        // IPv6 Link-local
+  /^\[::ffff:/i,
+  /^\[f[cd][0-9a-f]{2}:/i,            // IPv6 Unique Local
+  /^\[fe[89ab][0-9a-f]:/i,           // IPv6 Link-local
 ]
+
+function isPublicIpv4(ip: string): boolean {
+  const parts = ip.split(".").map((n) => Number(n))
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+    return false
+  }
+  const [a, b, c] = parts
+  if (a === 0 || a === 10 || a === 127) return false
+  if (a === 169 && b === 254) return false
+  if (a === 172 && b >= 16 && b <= 31) return false
+  if (a === 192 && b === 168) return false
+  if (a === 100 && b >= 64 && b <= 127) return false
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return false
+  if (a === 198 && (b === 18 || b === 19)) return false
+  if (a === 198 && b === 51 && c === 100) return false
+  if (a === 203 && b === 0 && c === 113) return false
+  if (a >= 224) return false
+  return true
+}
+
+export function isPublicIpAddress(ip: string): boolean {
+  const clean = ip.trim().toLowerCase().replace(/^\[|\]$/g, "").split("%")[0]
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(clean)) {
+    return isPublicIpv4(clean)
+  }
+  if (clean === "::" || clean === "::1") return false
+  const mappedV4 = clean.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/)
+  if (mappedV4) return isPublicIpv4(mappedV4[1])
+  const mappedHex = clean.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/)
+  if (mappedHex) {
+    const hi = parseInt(mappedHex[1], 16)
+    const lo = parseInt(mappedHex[2], 16)
+    const dotted = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`
+    return isPublicIpv4(dotted)
+  }
+  if (/^(?:fc|fd)[0-9a-f]{0,2}:/i.test(clean)) return false
+  if (/^fe[89ab][0-9a-f]?:/i.test(clean)) return false
+  if (/^ff[0-9a-f]{2}:/i.test(clean)) return false
+  if (/^fec0:/i.test(clean)) return false
+  if (/^2001:0?db8:/i.test(clean)) return false
+  return clean.includes(":")
+}
 
 const ALLOWED_COURIER_HOSTS = [
   /(?:^|\.)porter\.in$/i,
@@ -334,6 +400,31 @@ export function isSafeOutboundUrl(
   }
 
   return true
+}
+
+/**
+ * Resolves DNS records for an outbound URL host and rejects private/loopback/link-local targets
+ * (prevents DNS-rebinding SSRF where an external domain resolves to an internal IP).
+ */
+export async function resolveAndVerifySafeOutboundUrl(
+  rawUrl: string,
+  options?: { allowOnlyCouriers?: boolean; requireHttps?: boolean }
+): Promise<boolean> {
+  if (!isSafeOutboundUrl(rawUrl, options)) return false
+  try {
+    const parsed = new URL(rawUrl.trim())
+    const host = parsed.hostname.replace(/^\[|\]$/g, "")
+    const net = await import("net")
+    if (net.isIP(host)) {
+      return isPublicIpAddress(host)
+    }
+    const dns = await import("dns/promises")
+    const resolved = await dns.lookup(host, { all: true })
+    if (!resolved || resolved.length === 0) return false
+    return resolved.every((entry) => isPublicIpAddress(entry.address))
+  } catch {
+    return false
+  }
 }
 
 /**

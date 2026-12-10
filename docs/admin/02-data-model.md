@@ -30,9 +30,10 @@ ALTER TABLE gorobo_items ADD COLUMN IF NOT EXISTS margin     NUMERIC(10,2) NOT N
 
 ### Backfill of existing rows
 
-Existing rows only have `price`. Because the margin tiers are deterministic
-(≥3000→150, ≥999→70, ≥400→50, ≥230→35, ≥150→20, ≥70→15, ≥30→7, ≥10→3, else 1),
-we reverse-map: `margin = tier(price)`, `base_price = price − margin`. Done by regenerating
+Existing rows only have `price`. Because margin tiers are deterministic on vendor cost (`base_price`:
+≥3000→150, ≥999→70, ≥400→50, ≥230→35, ≥150→20, ≥70→15, ≥30→7, ≥10→3, else 1),
+we recover `base_price` via boundary-checked inverse tier lookup (`base_price + tier(base_price) = price`)
+and compute `margin = price − base_price` (avoiding tier errors near thresholds). Done by regenerating
 `src/data/gorobo/items.json` with `base_price`/`margin` and re-running the seed (upsert),
 which overwrites every row.
 

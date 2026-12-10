@@ -15,6 +15,7 @@ import {
   HISTORICAL_PROFIT_INR,
   isHistoricalOrder,
   resolveOrderItemName,
+  sanitizeCsvCell,
 } from "@/lib/orders-local"
 import { products as staticCatalogProducts } from "@/lib/products"
 
@@ -207,17 +208,15 @@ const ALL_STATUSES: OrderStatus[] = [
   "cancelled",
 ]
 
-// ── SQL Setup Script ──────────────────────────────────────────────────────────
-const SETUP_SQL = `-- Run supabase/migrations/20261125_security_rls_hardening.sql in Supabase SQL Editor.
--- Least-privilege RLS enforced across orders, order_items, users, products, and delivery_tracking:
-alter table public.orders enable row level security;
-create policy "Users select own orders" on public.orders
-  for select to authenticated using ((select auth.uid()) = user_id);
-create policy "Admins manage all orders" on public.orders
-  for all to authenticated
-  using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin')
-  with check (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
-`
+// ── Supabase Cloud Setup Instructions ────────────────────────────────────────
+const SETUP_SQL = `-- Run the full schema and RLS migrations in Supabase SQL Editor (in order):
+--   1. supabase/schema.sql
+--   2. supabase/migrations/20261125_security_rls_hardening.sql
+--
+-- Running the complete files ensures public.users, public.orders,
+-- public.order_items, public.products, public.delivery_tracking,
+-- helper triggers (protect_order_financials_and_status / protect_user_role_column),
+-- and all least-privilege RLS policies exist before verification.`
 
 // ── Login Screen ──────────────────────────────────────────────────────────────
 function LoginScreen({ onLogin }: { onLogin: () => void }) {
@@ -357,9 +356,9 @@ function SqlSetupModal({ onClose }: { onClose: () => void }) {
 
         <div className="text-xs text-white/60 space-y-1.5 mb-5">
           <p>1. Open your <strong>Supabase Dashboard</strong> at <a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline">supabase.com</a>.</p>
-          <p>2. Navigate to the <strong>SQL Editor</strong> tab on the left sidebar.</p>
-          <p>3. Paste the code above and click <strong>Run</strong>.</p>
-          <p className="text-white/40 italic">* Note: All orders are safely preserved in browser local storage automatically.</p>
+          <p>2. Navigate to the <strong>SQL Editor</strong> tab on the left sidebar and execute <code className="text-emerald-300">supabase/schema.sql</code> followed by <code className="text-emerald-300">supabase/migrations/20261125_security_rls_hardening.sql</code>.</p>
+          <p>3. Confirm your team&apos;s Supabase URL &amp; service role key match your Vercel environment variables.</p>
+          <p className="text-white/40 italic">* Note: While Supabase/Postgres is unavailable, orders fall back to server-side memory and disk storage (ephemeral across serverless cold starts).</p>
         </div>
 
         <div className="flex justify-end gap-2">
@@ -1014,6 +1013,7 @@ export function AdminClientDashboard({
   const [incomingOrderAlerts, setIncomingOrderAlerts] = useState<Order[]>([])
   const incomingOrderAlert = incomingOrderAlerts[0] ?? null
   const seenOrderIdsRef = useRef<Set<string> | null>(null)
+  const ordersEpochRef = useRef(0)
   const [catalogNameMap, setCatalogNameMap] = useState<Map<string, string>>(() => {
     const map = new Map<string, string>()
     for (const p of staticCatalogProducts) {
@@ -1026,7 +1026,9 @@ export function AdminClientDashboard({
     try {
       const updated = await apiUpdateOrder(order.id, { status: newStatus })
       if (updated) {
+        ordersEpochRef.current += 1
         setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)))
+        void load({ silent: true })
       }
     } catch (err) {
       console.error("Failed to update status:", err)
@@ -1053,12 +1055,14 @@ export function AdminClientDashboard({
   }, [])
 
   const load = useCallback(async (opts?: { silent?: boolean }) => {
+    const startEpoch = ordersEpochRef.current
     if (!opts?.silent) setLoading(true)
     const [fetchRes, status] = await Promise.all([
       apiFetchAllOrders(),
       apiCheckSupabaseStatus(),
     ])
-    if (fetchRes.ok) {
+    setDbStatus(status)
+    if (fetchRes.ok && startEpoch === ordersEpochRef.current) {
       const data = fetchRes.orders
       if (seenOrderIdsRef.current) {
         const newlyArrivedList = data.filter(
@@ -1082,9 +1086,8 @@ export function AdminClientDashboard({
       }
       seenOrderIdsRef.current = new Set(data.map((o) => o.id))
       setOrders(data)
+      setLastRefresh(new Date())
     }
-    setDbStatus(status)
-    setLastRefresh(new Date())
     if (!opts?.silent) setLoading(false)
   }, [])
 
@@ -1092,8 +1095,10 @@ export function AdminClientDashboard({
     setLoading(true)
     const updated = await apiUpdateOrder(order.id, { status: "delivered" })
     if (updated) {
+      ordersEpochRef.current += 1
       setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)))
       setDeliveredSuccessOrder(updated)
+      void load({ silent: true })
     }
     setLoading(false)
   }
@@ -1145,8 +1150,15 @@ export function AdminClientDashboard({
 
   async function handleDelete(orderId: string) {
     if (!window.confirm("Are you sure you want to delete this order?")) return
-    await apiDeleteOrder(orderId)
+    const ok = await apiDeleteOrder(orderId)
+    if (!ok) {
+      setSyncNotice("Failed to delete order on server. Please refresh and try again.")
+      setTimeout(() => setSyncNotice(null), 5000)
+      return
+    }
+    ordersEpochRef.current += 1
     setOrders((prev) => prev.filter((o) => o.id !== orderId))
+    void load({ silent: true })
   }
 
   const liveOrders = useMemo(() => orders.filter((o) => !isHistoricalOrder(o)), [orders])
@@ -1197,17 +1209,17 @@ export function AdminClientDashboard({
       "Record Type",
     ]
     const rows = targetOrders.map((o) => [
-      `"${o.id}"`,
-      `"${o.created_at}"`,
-      `"${o.customer_name.replace(/"/g, '""')}"`,
-      `"+91 ${o.phone}"`,
-      `"${o.delivery_mode}"`,
-      `"${o.status}"`,
+      sanitizeCsvCell(o.id),
+      sanitizeCsvCell(o.created_at),
+      sanitizeCsvCell(o.customer_name),
+      sanitizeCsvCell(`+91 ${o.phone}`),
+      sanitizeCsvCell(o.delivery_mode),
+      sanitizeCsvCell(o.status),
       o.subtotal,
-      `"${o.tracking_number ?? ""}"`,
-      `"${o.carrier ?? ""}"`,
+      sanitizeCsvCell(o.tracking_number ?? ""),
+      sanitizeCsvCell(o.carrier ?? ""),
       o.items.length,
-      `"${isHistoricalOrder(o) ? "Historical Past Record" : "Live Site Order"}"`,
+      sanitizeCsvCell(isHistoricalOrder(o) ? "Historical Past Record" : "Live Site Order"),
     ])
     const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n")
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
@@ -2397,7 +2409,11 @@ export function AdminClientDashboard({
         <EditModal
           order={editOrder}
           onClose={() => setEditOrder(null)}
-          onSaved={(u) => setOrders((prev) => prev.map((o) => (o.id === u.id ? u : o)))}
+          onSaved={(u) => {
+            ordersEpochRef.current += 1
+            setOrders((prev) => prev.map((o) => (o.id === u.id ? u : o)))
+            void load({ silent: true })
+          }}
         />
       )}
       {showSqlModal && <SqlSetupModal onClose={() => setShowSqlModal(false)} />}

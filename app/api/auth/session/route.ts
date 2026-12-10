@@ -3,6 +3,8 @@ import { getAuthenticatedSession } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import { getUserProfileFromNeon } from "@/lib/google-auth"
+import { readJsonStore, resolveLocalStorePaths } from "@/lib/local-store"
+import { canonicalizePhoneIdentity } from "@/lib/orders-local"
 import { createSupabaseServerClient, getSupabaseAdmin, isSupabaseCloudConfigured, isSupabaseReachable } from "@/lib/supabase-server"
 
 export async function OPTIONS(req: NextRequest) {
@@ -66,6 +68,28 @@ export async function GET(req: NextRequest) {
         }
       } catch {
         // ignore optional profile enrichment failures
+      }
+    }
+
+    if (savedAddresses.length === 0) {
+      const { data: localPhoneUsers } = readJsonStore<
+        Record<string, { uid?: string; phone?: string; addresses?: unknown[] }>
+      >(
+        resolveLocalStorePaths("users_auth.json", "gorobo-users-auth.json"),
+        {},
+        (v): v is Record<string, { uid?: string; phone?: string; addresses?: unknown[] }> =>
+          Boolean(v && typeof v === "object" && !Array.isArray(v))
+      )
+      const sessionPhoneKey = session.phone ? canonicalizePhoneIdentity(session.phone) : ""
+      const directMatch =
+        (sessionPhoneKey ? localPhoneUsers[sessionPhoneKey] : undefined) ||
+        Object.values(localPhoneUsers).find(
+          (rec) =>
+            (rec?.uid && rec.uid === session.userId) ||
+            (sessionPhoneKey && rec?.phone && canonicalizePhoneIdentity(rec.phone) === sessionPhoneKey)
+        )
+      if (directMatch && Array.isArray(directMatch.addresses)) {
+        savedAddresses = directMatch.addresses
       }
     }
   }

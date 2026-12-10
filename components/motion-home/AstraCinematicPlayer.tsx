@@ -29,6 +29,7 @@ import {
   Info,
 } from "lucide-react";
 import { useCart } from "@/components/cart-context";
+import { useAuth } from "@/components/auth-context";
 import { type Product } from "@/lib/products";
 import {
   DEFAULT_HARDWARE_PLAYER_MODE,
@@ -94,10 +95,13 @@ export function AstraCinematicPlayer() {
   const cameraRequestedRef = useRef(false);
 
   const cart = useCart();
+  const { openAuthModal } = useAuth();
 
-  // Audio state & controller refs
+  // Audio & scan lifecycle refs
   const scanAudioRef = useRef<ScannerSoundController | null>(null);
   const isMutedRef = useRef(isMuted);
+  const scanGenRef = useRef(0);
+  const scanAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     isMutedRef.current = isMuted;
@@ -108,6 +112,8 @@ export function AstraCinematicPlayer() {
 
   useEffect(() => {
     return () => {
+      scanGenRef.current += 1;
+      scanAbortRef.current?.abort();
       scanAudioRef.current?.stop();
     };
   }, []);
@@ -126,8 +132,11 @@ export function AstraCinematicPlayer() {
     }
   }, [isMuted]);
 
+  const cameraAttemptRef = useRef(0);
+
   // ── Camera Stream Manager ───────────────────────────────────────────────────
   const stopCamera = useCallback(() => {
+    cameraAttemptRef.current += 1;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
@@ -148,6 +157,7 @@ export function AstraCinematicPlayer() {
 
   const startCamera = useCallback(async (facing: "environment" | "user" = "environment") => {
     stopCamera();
+    const attemptId = ++cameraAttemptRef.current;
     setCameraError(null);
     setHudStatus("INITIALIZING OPTICS...");
 
@@ -179,6 +189,12 @@ export function AstraCinematicPlayer() {
           throw constraintErr;
         }
       }
+
+      if (attemptId !== cameraAttemptRef.current || !cameraRequestedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
       streamRef.current = stream;
 
       if (videoRef.current) {
@@ -189,6 +205,7 @@ export function AstraCinematicPlayer() {
       setCameraActive(true);
       setHudStatus("VISION SENSOR ONLINE");
     } catch (err: any) {
+      if (attemptId !== cameraAttemptRef.current || !cameraRequestedRef.current) return;
       console.warn("[Astra Camera Notice]:", err?.message);
       setCameraActive(false);
       setCameraError(
@@ -225,6 +242,11 @@ export function AstraCinematicPlayer() {
     sampleId?: string;
     fileName?: string;
   }) => {
+    const gen = ++scanGenRef.current;
+    scanAbortRef.current?.abort();
+    const controller = new AbortController();
+    scanAbortRef.current = controller;
+
     setIsScanning(true);
     setHudStatus("AI VISION NEURAL SCANNING...");
     scanAudioRef.current?.stop();
@@ -234,12 +256,23 @@ export function AstraCinematicPlayer() {
       const res = await fetch("/api/ai/hardware-detect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        signal: controller.signal,
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) throw new Error("Hardware detection request failed");
+      const data = await res.json().catch(() => ({}));
+      if (gen !== scanGenRef.current) return;
 
-      const data = await res.json();
+      if (res.status === 401 || data?.requireAuth) {
+        scanAudioRef.current?.stop();
+        setHudStatus("SIGN IN REQUIRED TO SCAN CUSTOM PHOTOS");
+        openAuthModal();
+        return;
+      }
+
+      if (!res.ok) throw new Error(data?.error || "Hardware detection request failed");
+
       if (data.success && data.detection) {
         scanAudioRef.current?.stop();
         setDetection(data.detection);
@@ -252,13 +285,16 @@ export function AstraCinematicPlayer() {
         playScanErrorSound({ muted: isMuted });
       }
     } catch (err: any) {
+      if (err?.name === "AbortError" || gen !== scanGenRef.current) return;
       console.error("[Hardware Detection Error]:", err);
       scanAudioRef.current?.stop();
       setHudStatus("SCAN ERROR — TAP TO RETRY");
       playScanErrorSound({ muted: isMuted });
     } finally {
-      setIsScanning(false);
-      scanAudioRef.current?.stop();
+      if (gen === scanGenRef.current) {
+        setIsScanning(false);
+        scanAudioRef.current?.stop();
+      }
     }
   };
 
@@ -337,6 +373,9 @@ export function AstraCinematicPlayer() {
   // ── Reset / Scan Next ───────────────────────────────────────────────────────
   const handleResetScan = () => {
     playSound("click");
+    scanGenRef.current += 1;
+    scanAbortRef.current?.abort();
+    setIsScanning(false);
     setDetection(null);
     setMatchedProducts([]);
     setCapturedImagePreview(null);

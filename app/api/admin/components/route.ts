@@ -9,7 +9,7 @@ import {
   pgQueryAdminComponents,
   pgUpdateProduct,
 } from "@/lib/postgres-db"
-import { verifyAdminRequest } from "@/lib/security"
+import { isAuthorizedAdminRequest } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import { adminComponentPatchSchema, formatZodError } from "@/lib/validation"
@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
   })
   if (blocked) return blocked
 
-  if (!verifyAdminRequest(req)) {
+  if (!(await isAuthorizedAdminRequest(req))) {
     return jsonWithCors(
       req,
       { success: false, error: "Unauthorized: Operator authorization required" },
@@ -106,7 +106,8 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    let items = loadCachedComponents()
+    // Skip storefront cache here because storefront cache omits admin cost & margin fields
+    let items: ComponentItem[] = []
 
     if (items.length === 0) {
       try {
@@ -219,7 +220,7 @@ export async function PATCH(req: NextRequest) {
   })
   if (blocked) return blocked
 
-  if (!verifyAdminRequest(req)) {
+  if (!(await isAuthorizedAdminRequest(req))) {
     return jsonWithCors(
       req,
       { success: false, error: "Unauthorized: Operator authorization required" },
@@ -295,52 +296,40 @@ export async function PATCH(req: NextRequest) {
       }
     }
 
+    let updatedFromSupabase = false
     if (!pgUpdatedItem) {
       try {
         const admin = getSupabaseAdmin()
-        await admin.from("gorobo_items").update(goroboPayload).eq("id", targetId)
-        await admin.from("products").update(productPayload).eq("id", targetId)
+        const { error: goroboErr } = await admin
+          .from("gorobo_items")
+          .update(goroboPayload)
+          .eq("id", targetId)
+        const { error: prodErr } = await admin
+          .from("products")
+          .update(productPayload)
+          .eq("id", targetId)
+        if (!goroboErr || !prodErr) {
+          updatedFromSupabase = true
+        } else {
+          console.warn("[admin/components] Supabase update errors:", goroboErr?.message, prodErr?.message)
+        }
       } catch (dbErr) {
         console.warn("[admin/components] Supabase update warning:", dbErr)
       }
     }
 
-    const cachedItems = loadCachedComponents()
-    const itemIndex = cachedItems.findIndex((it) => it.id === targetId)
-    let updatedItem: ComponentItem | null = pgUpdatedItem
-
-    if (itemIndex >= 0) {
-      cachedItems[itemIndex] = {
-        ...cachedItems[itemIndex],
-        price:
-          typeof goroboPayload.price === "number"
-            ? goroboPayload.price
-            : cachedItems[itemIndex].price,
-        base_price:
-          typeof goroboPayload.base_price === "number"
-            ? goroboPayload.base_price
-            : cachedItems[itemIndex].base_price,
-        margin:
-          typeof goroboPayload.margin === "number"
-            ? goroboPayload.margin
-            : cachedItems[itemIndex].margin,
-        inStock: finalInStock !== undefined ? finalInStock : cachedItems[itemIndex].inStock,
-        name:
-          typeof goroboPayload.name === "string"
-            ? goroboPayload.name
-            : cachedItems[itemIndex].name,
-        category:
-          typeof goroboPayload.category === "string"
-            ? goroboPayload.category
-            : cachedItems[itemIndex].category,
-        description:
-          typeof goroboPayload.description === "string"
-            ? goroboPayload.description
-            : cachedItems[itemIndex].description,
-      }
-      if (!updatedItem) updatedItem = cachedItems[itemIndex]
-      saveCachedComponents(cachedItems)
+    if (!pgUpdatedItem && !updatedFromSupabase) {
+      return jsonWithCors(
+        req,
+        {
+          success: false,
+          error: "Catalog database is unavailable; component update could not be persisted.",
+        },
+        { status: 503 }
+      )
     }
+
+    const updatedItem: ComponentItem | null = pgUpdatedItem
 
     invalidateLiveProductsCache()
 

@@ -8,6 +8,9 @@
  */
 
 import knowledgeBase from "@/lib/knowledgeBase.json"
+import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "@/lib/local-store"
+import { isPostgresConfigured, queryNeon } from "@/lib/postgres-db"
+import { escapeHtml } from "@/lib/validation"
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -25,11 +28,57 @@ export interface VoiceSession {
   lastActive: number
 }
 
-// ─── In-Memory Session Store ──────────────────────────────────────────────────
+// ─── Session Store (In-Memory + Postgres/Local Durable Sync) ──────────────────
 
 const sessions = new Map<string, VoiceSession>()
 
 const SESSION_TTL_MS = 30 * 60 * 1000 // 30 minutes
+let voiceTableReadyPromise: Promise<void> | null = null
+
+function getVoiceSessionStorePaths() {
+  return resolveLocalStorePaths("voice_sessions.json", "gorobo-voice-sessions.json")
+}
+
+function readLocalVoiceSessions(): Record<string, VoiceSession> {
+  const { data } = readJsonStore<Record<string, VoiceSession>>(
+    getVoiceSessionStorePaths(),
+    {},
+    (v): v is Record<string, VoiceSession> => Boolean(v && typeof v === "object" && !Array.isArray(v))
+  )
+  return data
+}
+
+function writeLocalVoiceSessions(map: Record<string, VoiceSession>): void {
+  const now = Date.now()
+  const pruned: Record<string, VoiceSession> = {}
+  for (const [sid, sess] of Object.entries(map)) {
+    if (sess && now - Number(sess.lastActive || 0) <= SESSION_TTL_MS) {
+      pruned[sid] = sess
+    }
+  }
+  writeJsonStore(getVoiceSessionStorePaths(), pruned, { required: false })
+}
+
+async function ensureVoiceSessionsTable(): Promise<void> {
+  if (!isPostgresConfigured()) return
+  if (!voiceTableReadyPromise) {
+    voiceTableReadyPromise = (async () => {
+      await queryNeon(`
+        CREATE TABLE IF NOT EXISTS public.voice_sessions (
+          call_sid TEXT PRIMARY KEY,
+          caller_number TEXT NOT NULL,
+          started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          turns JSONB NOT NULL DEFAULT '[]'::jsonb,
+          last_active BIGINT NOT NULL
+        )
+      `)
+    })().catch((err) => {
+      voiceTableReadyPromise = null
+      throw err
+    })
+  }
+  await voiceTableReadyPromise
+}
 
 function pruneExpiredSessions() {
   const now = Date.now()
@@ -73,6 +122,106 @@ export function getSession(callSid: string): VoiceSession | undefined {
 
 export function deleteSession(callSid: string) {
   sessions.delete(callSid)
+}
+
+/** Loads a voice session across memory, Neon Postgres, and local fallback store. */
+export async function loadVoiceSession(callSid: string): Promise<VoiceSession | undefined> {
+  const mem = sessions.get(callSid)
+  if (mem) return mem
+
+  if (isPostgresConfigured()) {
+    try {
+      await ensureVoiceSessionsTable()
+      const rows = await queryNeon<{
+        call_sid: string
+        caller_number: string
+        started_at: string | Date
+        turns: VoiceTurn[] | string
+        last_active: string | number
+      }>(
+        `SELECT call_sid, caller_number, started_at, turns, last_active
+         FROM public.voice_sessions
+         WHERE call_sid = $1
+         LIMIT 1`,
+        [callSid]
+      )
+      if (rows[0]) {
+        const parsedTurns = Array.isArray(rows[0].turns)
+          ? rows[0].turns
+          : JSON.parse(String(rows[0].turns || "[]"))
+        const loaded: VoiceSession = {
+          callSid: rows[0].call_sid,
+          callerNumber: rows[0].caller_number || "Unknown",
+          startedAt:
+            rows[0].started_at instanceof Date
+              ? rows[0].started_at.toISOString()
+              : String(rows[0].started_at),
+          turns: Array.isArray(parsedTurns) ? parsedTurns : [],
+          lastActive: Number(rows[0].last_active) || Date.now(),
+        }
+        sessions.set(callSid, loaded)
+        return loaded
+      }
+    } catch (err) {
+      console.warn("[voice-bot] Postgres session load failed:", err)
+    }
+  }
+
+  const localMap = readLocalVoiceSessions()
+  const fromLocal = localMap[callSid]
+  if (fromLocal) {
+    sessions.set(callSid, fromLocal)
+    return fromLocal
+  }
+  return undefined
+}
+
+/** Persists active voice session across serverless worker instances. */
+export async function persistVoiceSession(session: VoiceSession): Promise<void> {
+  sessions.set(session.callSid, session)
+  const localMap = readLocalVoiceSessions()
+  localMap[session.callSid] = session
+  writeLocalVoiceSessions(localMap)
+
+  if (isPostgresConfigured()) {
+    try {
+      await ensureVoiceSessionsTable()
+      await queryNeon(
+        `INSERT INTO public.voice_sessions (call_sid, caller_number, started_at, turns, last_active)
+         VALUES ($1, $2, $3::timestamptz, $4::jsonb, $5)
+         ON CONFLICT (call_sid) DO UPDATE SET
+           turns = EXCLUDED.turns,
+           last_active = EXCLUDED.last_active`,
+        [
+          session.callSid,
+          session.callerNumber,
+          session.startedAt,
+          JSON.stringify(session.turns),
+          session.lastActive,
+        ]
+      )
+    } catch (err) {
+      console.warn("[voice-bot] Postgres session save failed:", err)
+    }
+  }
+}
+
+/** Removes a finalized voice session after transcript delivery has succeeded. */
+export async function removeVoiceSession(callSid: string): Promise<void> {
+  sessions.delete(callSid)
+  const localMap = readLocalVoiceSessions()
+  if (Object.prototype.hasOwnProperty.call(localMap, callSid)) {
+    delete localMap[callSid]
+    writeLocalVoiceSessions(localMap)
+  }
+  if (isPostgresConfigured()) {
+    try {
+      await ensureVoiceSessionsTable()
+      await queryNeon(`DELETE FROM public.voice_sessions WHERE call_sid = $1`, [callSid])
+    } catch (err) {
+      console.warn("[voice-bot] Postgres session delete failed:", err)
+    }
+  }
 }
 
 // ─── Knowledge Base RAG ───────────────────────────────────────────────────────
@@ -289,7 +438,7 @@ function buildLocalReply(query: string, context: string): string {
 
 // ─── Email Transcript ─────────────────────────────────────────────────────────
 
-export async function sendCallTranscriptEmail(session: VoiceSession): Promise<void> {
+export async function sendCallTranscriptEmail(session: VoiceSession): Promise<boolean> {
   const duration = Math.round(
     (Date.now() - new Date(session.startedAt).getTime()) / 1000
   )
@@ -301,7 +450,7 @@ export async function sendCallTranscriptEmail(session: VoiceSession): Promise<vo
     .map((t) => {
       const label =
         t.role === "caller"
-          ? `<span style="color:#2563eb;font-weight:700">📞 Caller (${session.callerNumber})</span>`
+          ? `<span style="color:#2563eb;font-weight:700">📞 Caller (${escapeHtml(session.callerNumber)})</span>`
           : `<span style="color:#059669;font-weight:700">🤖 Priya (AI Bot)</span>`
       const timeStr = new Date(t.timestamp).toLocaleTimeString("en-IN", {
         timeZone: "Asia/Kolkata",
@@ -311,12 +460,13 @@ export async function sendCallTranscriptEmail(session: VoiceSession): Promise<vo
       })
       return `
         <div style="margin-bottom:12px;padding:12px 16px;background:${t.role === "caller" ? "#eff6ff" : "#f0fdf4"};border-radius:8px;border-left:4px solid ${t.role === "caller" ? "#2563eb" : "#059669"}">
-          <div style="font-size:11px;color:#6b7280;margin-bottom:4px">${label} &bull; ${timeStr} IST</div>
+          <div style="font-size:11px;color:#6b7280;margin-bottom:4px">${label} &bull; ${escapeHtml(timeStr)} IST</div>
           <div style="font-size:14px;color:#111827">${escapeHtml(t.text)}</div>
         </div>`
     })
     .join("")
 
+  const startedIst = new Date(session.startedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
   const html = `<!DOCTYPE html>
 <html>
 <head>
@@ -352,11 +502,11 @@ export async function sendCallTranscriptEmail(session: VoiceSession): Promise<vo
       </div>
       <div class="meta-item">
         <div class="meta-label">Call Duration</div>
-        <div class="meta-val">${durationStr}</div>
+        <div class="meta-val">${escapeHtml(durationStr)}</div>
       </div>
       <div class="meta-item">
         <div class="meta-label">Call Started</div>
-        <div class="meta-val">${new Date(session.startedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</div>
+        <div class="meta-val">${escapeHtml(startedIst)} IST</div>
       </div>
       <div class="meta-item">
         <div class="meta-label">Total Turns</div>
@@ -370,99 +520,66 @@ export async function sendCallTranscriptEmail(session: VoiceSession): Promise<vo
     </div>
 
     <div class="footer">
-      Go RoBo AI Voice Bot &bull; Automated Transcript Dispatch &bull; Call SID: ${session.callSid}
+      Go RoBo AI Voice Bot &bull; Automated Transcript Dispatch &bull; Call SID: ${escapeHtml(session.callSid)}
     </div>
   </div>
 </body>
 </html>`
 
-  const TRANSCRIPT_TO = "goroboservices@gmail.com"
-  const ADMIN_CC = process.env.ADMIN_EMAIL || "goroboservices@gmail.com"
-  const subject = `📞 Voice Bot Call Transcript — ${session.callerNumber} — ${new Date(session.startedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`
+  const adminRecipient = (process.env.ADMIN_EMAIL || "goroboservices@gmail.com").trim()
+  const customFrom = process.env.RESEND_FROM_EMAIL?.trim() || process.env.FROM_EMAIL?.trim() || "Go RoBo Voice Bot <notifications@gorobo.in>"
+  const cleanSubjectCaller = String(session.callerNumber || "Unknown").replace(/[\r\n]/g, " ").slice(0, 60)
+  const subject = `📞 Voice Bot Call Transcript — ${cleanSubjectCaller} — ${startedIst}`
 
   const resendKey = process.env.RESEND_API_KEY
-  if (resendKey) {
-    const sendWithResend = async (fromAddress: string, toAddress: string, includeCc = true) => {
-      try {
-        const { Resend } = await import("resend")
-        const resend = new Resend(resendKey)
-        const payload: any = {
-          from: fromAddress,
-          to: [toAddress],
-          subject,
-          html,
-        }
-        if (includeCc && ADMIN_CC) payload.cc = [ADMIN_CC]
-        const result = await resend.emails.send(payload)
-        if (result.error) {
-          throw new Error(result.error.message || JSON.stringify(result.error))
-        }
-        return { success: true, id: result.data?.id }
-      } catch (sdkErr: any) {
-        const payload: any = {
-          from: fromAddress,
-          to: [toAddress],
-          subject,
-          html,
-        }
-        if (includeCc && ADMIN_CC) payload.cc = [ADMIN_CC]
-        const res = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${resendKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(payload),
-        })
-        const data = await res.json().catch(() => ({}))
-        if (!res.ok) {
-          throw new Error(data.message || `HTTP ${res.status}`)
-        }
-        return { success: true, id: data.id }
-      }
-    }
+  if (!resendKey) {
+    console.warn("[voice-bot] Transcript dispatch skipped: RESEND_API_KEY not configured for CallSid", session.callSid)
+    return false
+  }
 
+  const sendWithResend = async (fromAddress: string, toAddress: string) => {
+    const payload = {
+      from: fromAddress,
+      to: [toAddress],
+      subject,
+      html,
+    }
     try {
-      // 1. Try sending to requested goroboservices@gmail.com with custom domain
-      await sendWithResend("Go RoBo Voice Bot <notifications@gorobo.in>", TRANSCRIPT_TO, true)
-      console.log("[voice-bot] Transcript email sent successfully via notifications@gorobo.in to", TRANSCRIPT_TO)
-      return
-    } catch (err1: any) {
-      console.warn("[voice-bot] Failed with notifications@gorobo.in:", err1.message)
-      try {
-        // 2. Try sending to requested goroboservices@gmail.com with onboarding@resend.dev
-        await sendWithResend("Go RoBo Voice Bot <onboarding@resend.dev>", TRANSCRIPT_TO, false)
-        console.log("[voice-bot] Transcript email sent successfully via onboarding@resend.dev to", TRANSCRIPT_TO)
-        return
-      } catch (err2: any) {
-        console.warn("[voice-bot] Resend domain restriction:", err2.message)
-        // 3. Resend trial requires verified account owner (mshree26092007@gmail.com)
-        const accountOwner = "mshree26092007@gmail.com"
-        try {
-          await sendWithResend("Go RoBo Voice Bot <onboarding@resend.dev>", accountOwner, false)
-          console.log(`[voice-bot] Transcript email delivered to verified account owner: ${accountOwner} (forward to ${TRANSCRIPT_TO})`)
-          return
-        } catch (err3: any) {
-          console.warn("[voice-bot] Account owner fallback also failed:", err3.message)
-        }
+      const { Resend } = await import("resend")
+      const resend = new Resend(resendKey)
+      const result = await resend.emails.send(payload)
+      if (result.error) {
+        throw new Error(result.error.message || JSON.stringify(result.error))
       }
+      return { success: true, id: result.data?.id }
+    } catch {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(data.message || `HTTP ${res.status}`)
+      }
+      return { success: true, id: data.id }
     }
   }
 
-  // Log fallback when no email provider
-  console.log(
-    "[voice-bot:SIMULATED] Call transcript would be emailed to:",
-    TRANSCRIPT_TO,
-    "\n--- TRANSCRIPT ---\n",
-    session.turns.map((t) => `${t.role.toUpperCase()}: ${t.text}`).join("\n")
-  )
-}
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;")
+  try {
+    await sendWithResend(customFrom, adminRecipient)
+    return true
+  } catch (err1: unknown) {
+    console.warn("[voice-bot] Primary sender failed:", err1 instanceof Error ? err1.message : err1)
+    try {
+      await sendWithResend("Go RoBo Voice Bot <onboarding@resend.dev>", adminRecipient)
+      return true
+    } catch (err2: unknown) {
+      console.warn("[voice-bot] Transcript email delivery failed:", err2 instanceof Error ? err2.message : err2)
+      return false
+    }
+  }
 }

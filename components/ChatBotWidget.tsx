@@ -142,9 +142,13 @@ export function ChatBotWidget() {
 
     try {
       const history = messages
-        .filter((m) => m.role !== "system")
+        .filter((m) => (m.role === "user" || m.role === "assistant") && m.content.trim().length > 0)
         .concat(userMsg)
-        .map((m) => ({ role: m.role, content: m.content }))
+        .slice(-20)
+        .map((m) => ({
+          role: m.role,
+          content: m.content.slice(0, m.role === "user" ? 1500 : 6000),
+        }))
 
       const res = await fetch("/api/chat", {
         method: "POST",

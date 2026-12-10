@@ -113,11 +113,40 @@ create policy "Users can view own profile"
   on public.users for select
   using (auth.uid() = id);
 
--- 2. Users can update their own profile
+-- Prevent client-side privilege escalation via `users.role` updates
+create or replace function public.protect_user_role_column()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  caller_role text;
+begin
+  caller_role := coalesce((select auth.jwt()) -> 'app_metadata' ->> 'role', '');
+  if (select auth.uid()) is not null and caller_role <> 'admin' then
+    if new.role is distinct from old.role then
+      raise exception 'Unauthorized: role cannot be altered by client';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_protect_users_role on public.users;
+create trigger trg_protect_users_role
+  before update on public.users
+  for each row execute function public.protect_user_role_column();
+
+-- 2. Users can update their own non-role profile fields only
 drop policy if exists "Users can update own profile" on public.users;
 create policy "Users can update own profile"
-  on public.users for update
-  using (auth.uid() = id);
+  on public.users for update to authenticated
+  using ((select auth.uid()) = id)
+  with check (
+    (select auth.uid()) = id
+    and role = (select u.role from public.users u where u.id = (select auth.uid()))
+  );
 
 -- 3. Service role has full unrestricted access
 drop policy if exists "Service role has full access to users" on public.users;

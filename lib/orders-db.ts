@@ -10,7 +10,7 @@
 
 import crypto from "crypto"
 import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "./local-store"
-import { normalizePhoneForQuery } from "./orders-local"
+import { normalizePhoneForQuery, phonesMatchCanonically } from "./orders-local"
 import {
   getSupabaseAdmin,
   isSupabaseReachable,
@@ -21,6 +21,7 @@ import {
   checkPostgresOrdersStatus,
   pgInsertOrder,
   pgFetchAllOrders,
+  pgFetchOrdersForUser,
   pgUpdateOrder,
   pgDeleteOrder,
   pgSyncOrders,
@@ -180,13 +181,13 @@ export function getLocalOrders(): Order[] {
   return exists ? data : serverMemoryOrders
 }
 
-export function saveLocalOrders(orders: Order[]): void {
+export function saveLocalOrders(orders: Order[]): boolean {
   // Server-side: keep in-memory copy updated and write to disk (project data/ or os.tmpdir() on read-only FS)
   serverMemoryOrders = orders
-  writeJsonStore(getOrderStorePaths(), orders, { required: false })
+  return writeJsonStore(getOrderStorePaths(), orders, { required: false })
 }
 
-export function saveSingleLocalOrder(order: Order): void {
+export function saveSingleLocalOrder(order: Order): boolean {
   const current = getLocalOrders()
   const idx = current.findIndex((o) => o.id === order.id)
   if (idx >= 0) {
@@ -194,7 +195,7 @@ export function saveSingleLocalOrder(order: Order): void {
   } else {
     current.unshift(order)
   }
-  saveLocalOrders(current)
+  return saveLocalOrders(current)
 }
 
 function generateTrackingCode(): string {
@@ -277,14 +278,16 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
     is_historical: false,
   }
 
-  // Always save locally immediately for zero-loss guarantee
-  saveSingleLocalOrder(localOrder)
+  // Save to local store and track durable persistence outcome
+  const persistedDisk = saveSingleLocalOrder(localOrder)
+  let persistedCloud = false
 
   // Save to shared Neon Postgres database when configured
   if (isPostgresConfigured()) {
     try {
       const pgOrder = await pgInsertOrder(localOrder, structuredNotes)
       if (pgOrder) {
+        persistedCloud = true
         saveSingleLocalOrder(pgOrder)
         return pgOrder
       }
@@ -315,6 +318,7 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
         .single()
 
       if (!error && data) {
+        persistedCloud = true
         const parsed = parseOrderNotes(data.notes)
         const mergedCloud: Order = {
           ...data,
@@ -334,21 +338,26 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
     console.warn("[insertOrder] Supabase network/client exception:", err)
   }
 
+  if (!persistedCloud && !persistedDisk) {
+    throw new Error("Unable to persist order to cloud database or local storage.")
+  }
+
   return localOrder
 }
 
 /** Fetch all orders — admin use only */
 export async function fetchAllOrders(): Promise<Order[]> {
-  const local = getLocalOrders()
+  const initialLocal = getLocalOrders()
 
   if (isPostgresConfigured()) {
     try {
       const pgOrders = await pgFetchAllOrders()
+      const latestLocal = getLocalOrders()
       const map = new Map<string, Order>()
       for (const row of pgOrders) {
         map.set(row.id, row)
       }
-      for (const row of local) {
+      for (const row of [...initialLocal, ...latestLocal]) {
         if (!map.has(row.id)) {
           map.set(row.id, row)
         }
@@ -365,7 +374,7 @@ export async function fetchAllOrders(): Promise<Order[]> {
 
   try {
     if (!(await canQuerySupabase())) {
-      return local
+      return initialLocal
     }
     const supabase = getSupabase()
     const pageSize = 1000
@@ -389,11 +398,13 @@ export async function fetchAllOrders(): Promise<Order[]> {
     }
 
     if (!fetchError && data.length >= 0) {
+      const latestLocal = getLocalOrders()
+      const localLookup = [...initialLocal, ...latestLocal]
       const map = new Map<string, Order>()
       // Supabase orders
       for (const row of data as any[]) {
         const parsed = parseOrderNotes(row.notes)
-        const localMatch = local.find((l) => l.id === row.id)
+        const localMatch = localLookup.find((l) => l.id === row.id)
         const isHistorical =
           row.is_historical !== undefined
             ? Boolean(row.is_historical)
@@ -412,8 +423,8 @@ export async function fetchAllOrders(): Promise<Order[]> {
         }
         map.set(parsedOrder.id, parsedOrder)
       }
-      // Merge any local-only orders that haven't synced yet
-      for (const row of local) {
+      // Re-merge latest local-only orders created while cloud query was in flight
+      for (const row of localLookup) {
         if (!map.has(row.id)) {
           map.set(row.id, row)
         }
@@ -429,37 +440,47 @@ export async function fetchAllOrders(): Promise<Order[]> {
     console.warn("[fetchAllOrders] Supabase fetch error, fallback to local:", err)
   }
 
-  return local
+  return getLocalOrders()
 }
 
-/** Fetch orders specifically for a given logged-in user */
+/** Fetch orders specifically for a given logged-in user (bypasses full-catalog truncation) */
 export async function fetchOrdersForUser(filters: {
   userId?: string | null
   phone?: string | null
   email?: string | null
 }): Promise<Order[]> {
-  const allOrders = await fetchAllOrders()
-  const cleanPhone = (filters.phone || "").replace(/\D/g, "")
-  const last5 = cleanPhone.length >= 5 ? cleanPhone.slice(-5) : ""
   const cleanEmail = (filters.email || "").trim().toLowerCase()
   const userId = filters.userId?.trim()
 
-  return allOrders.filter((order) => {
-    // 1. Direct user_id match
+  const matchesFilters = (order: Order): boolean => {
     if (userId && order.user_id === userId) return true
-
-    // 2. Direct email match
     if (cleanEmail && order.customer_email?.trim().toLowerCase() === cleanEmail) return true
-
-    // 3. Direct phone match (matching digits or last 5 digits)
-    if (cleanPhone) {
-      const orderPhoneDigits = (order.phone || "").replace(/\D/g, "")
-      if (orderPhoneDigits === cleanPhone) return true
-      if (last5 && orderPhoneDigits.endsWith(last5)) return true
-    }
-
+    if (filters.phone && phonesMatchCanonically(filters.phone, order.phone)) return true
     return false
-  })
+  }
+
+  if (isPostgresConfigured()) {
+    try {
+      const pgOrders = await pgFetchOrdersForUser(filters)
+      const map = new Map<string, Order>()
+      for (const order of pgOrders) {
+        if (matchesFilters(order)) map.set(order.id, order)
+      }
+      for (const localOrder of getLocalOrders()) {
+        if (!map.has(localOrder.id) && matchesFilters(localOrder)) {
+          map.set(localOrder.id, localOrder)
+        }
+      }
+      return Array.from(map.values()).sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      )
+    } catch (err) {
+      console.warn("[fetchOrdersForUser] Neon Postgres query warning, falling back:", err)
+    }
+  }
+
+  const allOrders = await fetchAllOrders()
+  return allOrders.filter(matchesFilters)
 }
 
 /** Update an order (admin: change status, add tracking, notes, etc.) */
@@ -469,14 +490,26 @@ export async function updateOrder(
 ): Promise<Order | null> {
   const local = getLocalOrders()
   const idx = local.findIndex((o) => o.id === id)
-  const existing = idx >= 0 ? local[idx] : null
+  let existing: Order | null = idx >= 0 ? local[idx] : null
+  if (!existing) {
+    existing = await findOrderByTracking(id, { allowPhone: false, allowPrefix: false }).catch(() => null)
+  }
   let updatedOrder: Order | null = null
 
-  let finalPatch = { ...patch }
+  let finalPatch: Partial<Order> = { ...patch }
 
-  // Format notes if tracking URL or user metadata is present
-  const trackingUrl = patch.carrier_tracking_url !== undefined ? patch.carrier_tracking_url : existing?.carrier_tracking_url
-  if (trackingUrl || existing?.user_id || existing?.customer_email) {
+  // Preserve persisted owner/address/email/notes metadata when modifying fields on a cold instance
+  const trackingUrl =
+    patch.carrier_tracking_url !== undefined
+      ? patch.carrier_tracking_url
+      : existing?.carrier_tracking_url ?? null
+  if (
+    trackingUrl ||
+    existing?.user_id ||
+    existing?.customer_email ||
+    existing?.doorstep_address ||
+    patch.notes !== undefined
+  ) {
     finalPatch.notes = formatOrderNotes({
       userId: existing?.user_id,
       customerEmail: existing?.customer_email,
@@ -488,11 +521,16 @@ export async function updateOrder(
 
   // Auto-generate certified invoice if marked as delivered
   if (patch.status === "delivered") {
-    const trackingCode = patch.tracking_number || existing?.tracking_number || id.slice(0, 8).toUpperCase()
-    const invoiceNumber = patch.invoice_number || existing?.invoice_number || `INV-${trackingCode}-${new Date().getFullYear()}`
-    const invoiceGeneratedAt = patch.invoice_generated_at || existing?.invoice_generated_at || new Date().toISOString()
+    const resolvedTracking =
+      patch.tracking_number !== undefined ? patch.tracking_number : existing?.tracking_number
+    const trackingCode = resolvedTracking || id.slice(0, 8).toUpperCase()
+    const invoiceNumber =
+      patch.invoice_number || existing?.invoice_number || `INV-${trackingCode}-${new Date().getFullYear()}`
+    const invoiceGeneratedAt =
+      patch.invoice_generated_at || existing?.invoice_generated_at || new Date().toISOString()
     const deliveredAt = patch.delivered_at || existing?.delivered_at || new Date().toISOString()
-    const invoiceUrl = patch.invoice_url || existing?.invoice_url || `/api/pdf?orderId=${encodeURIComponent(id)}`
+    const invoiceUrl =
+      patch.invoice_url || existing?.invoice_url || `/api/pdf?orderId=${encodeURIComponent(id)}`
 
     finalPatch = {
       ...finalPatch,
@@ -524,20 +562,43 @@ export async function updateOrder(
   try {
     if (await canQuerySupabase()) {
       const supabase = getSupabase()
+      const supabasePatch: Record<string, unknown> = { ...finalPatch }
+      if ("carrier_tracking_url" in supabasePatch) {
+        supabasePatch.courier_tracking_url = supabasePatch.carrier_tracking_url
+        delete supabasePatch.carrier_tracking_url
+      }
       const { data, error } = await supabase
         .from("orders")
-        .update(finalPatch)
+        .update(supabasePatch)
         .eq("id", id)
         .select()
         .single()
 
       if (!error && data) {
-        saveSingleLocalOrder({ ...data, ...finalPatch } as Order)
-        return { ...data, ...finalPatch } as Order
+        const parsed = parseOrderNotes(data.notes)
+        const merged = {
+          ...data,
+          ...finalPatch,
+          user_id: parsed.user_id || existing?.user_id || data.user_id || null,
+          customer_email: parsed.customer_email || existing?.customer_email || data.customer_email || null,
+          doorstep_address: parsed.doorstep_address || existing?.doorstep_address || data.doorstep_address || null,
+          carrier_tracking_url:
+            patch.carrier_tracking_url !== undefined
+              ? patch.carrier_tracking_url
+              : data.courier_tracking_url || parsed.carrier_tracking_url || null,
+          notes:
+            patch.notes !== undefined
+              ? patch.notes
+              : parsed.display_notes !== undefined
+                ? parsed.display_notes
+                : existing?.notes ?? null,
+        } as Order
+        saveSingleLocalOrder(merged)
+        return merged
       } else if (error) {
         // Fallback: update core schema columns if custom invoice columns are not in Supabase table
-        const corePatch: Partial<Pick<Order, "status" | "tracking_number" | "carrier" | "notes">> = {
-          ...(finalPatch.status && { status: finalPatch.status }),
+        const corePatch: Record<string, unknown> = {
+          ...(finalPatch.status !== undefined && { status: finalPatch.status }),
           ...(finalPatch.tracking_number !== undefined && { tracking_number: finalPatch.tracking_number }),
           ...(finalPatch.carrier !== undefined && { carrier: finalPatch.carrier }),
           ...(finalPatch.notes !== undefined && { notes: finalPatch.notes }),
@@ -563,34 +624,58 @@ export async function updateOrder(
   return updatedOrder
 }
 
-/** Delete an order from local storage and cloud database */
+/** Delete an order from local storage and cloud database; fails closed if a configured cloud backend rejects deletion. */
 export async function deleteOrder(id: string): Promise<boolean> {
   const local = getLocalOrders()
-  const filtered = local.filter((o) => o.id !== id)
-  saveLocalOrders(filtered)
+  const removedSnapshot = local.find((o) => o.id === id)
+  let cloudAttempted = false
+  let cloudDeleted = false
 
   if (isPostgresConfigured()) {
+    cloudAttempted = true
     try {
-      await pgDeleteOrder(id)
+      const deleted = await pgDeleteOrder(id)
+      if (!deleted) {
+        return false
+      }
+      cloudDeleted = true
     } catch (err) {
-      console.warn("[deleteOrder] Neon Postgres delete warning:", err)
+      console.warn("[deleteOrder] Neon Postgres delete failed:", err)
+      return false
     }
   }
 
   try {
     if (await canQuerySupabase()) {
+      cloudAttempted = true
       const supabase = getSupabase()
-      await supabase.from("orders").delete().eq("id", id)
+      const { error } = await supabase.from("orders").delete().eq("id", id)
+      if (error) {
+        console.warn("[deleteOrder] Supabase delete failed:", error.message)
+        if (!cloudDeleted) return false
+      } else {
+        cloudDeleted = true
+      }
     }
   } catch (err) {
     markSupabaseUnavailable(err instanceof Error ? err.message : String(err))
-    console.warn("[deleteOrder] Supabase delete warning:", err)
+    console.warn("[deleteOrder] Supabase delete failed:", err)
+    if (!cloudDeleted) return false
+  }
+
+  if (cloudAttempted && !cloudDeleted) {
+    return false
+  }
+
+  if (removedSnapshot) {
+    const filtered = getLocalOrders().filter((o) => o.id !== id)
+    saveLocalOrders(filtered)
   }
 
   return true
 }
 
-/** Sync all local orders to cloud database if table exists */
+/** Sync all local orders (new inserts AND locally mutated records) to cloud database */
 export async function syncLocalOrdersToCloud(): Promise<{ syncedCount: number; errors: number; message: string }> {
   const local = getLocalOrders()
   if (local.length === 0) return { syncedCount: 0, errors: 0, message: "No orders found to sync." }
@@ -608,14 +693,42 @@ export async function syncLocalOrdersToCloud(): Promise<{ syncedCount: number; e
 
   try {
     const supabase = getSupabase()
-    const { data: cloudOrders, error: fetchErr } = await supabase.from("orders").select("id")
+    const { data: cloudOrders, error: fetchErr } = await supabase
+      .from("orders")
+      .select("id, status, payment_status, tracking_number, carrier, delivered_at")
 
     if (fetchErr) {
       return { syncedCount: 0, errors: 1, message: fetchErr.message }
     }
 
-    const cloudIds = new Set((cloudOrders || []).map((o: { id: string }) => o.id))
-    const toUpload = local.filter((o) => !cloudIds.has(o.id))
+    const cloudMap = new Map<string, {
+      status?: string
+      payment_status?: string | null
+      tracking_number?: string | null
+      carrier?: string | null
+      delivered_at?: string | null
+    }>()
+    for (const row of (cloudOrders || []) as Array<Record<string, unknown>>) {
+      cloudMap.set(String(row.id), {
+        status: typeof row.status === "string" ? row.status : undefined,
+        payment_status: typeof row.payment_status === "string" ? row.payment_status : null,
+        tracking_number: typeof row.tracking_number === "string" ? row.tracking_number : null,
+        carrier: typeof row.carrier === "string" ? row.carrier : null,
+        delivered_at: typeof row.delivered_at === "string" ? row.delivered_at : null,
+      })
+    }
+
+    const toUpload = local.filter((o) => {
+      const existingCloud = cloudMap.get(o.id)
+      if (!existingCloud) return true
+      return (
+        existingCloud.status !== o.status ||
+        (o.payment_status && existingCloud.payment_status !== o.payment_status) ||
+        (o.tracking_number ?? null) !== (existingCloud.tracking_number ?? null) ||
+        (o.carrier ?? null) !== (existingCloud.carrier ?? null) ||
+        (o.delivered_at ?? null) !== (existingCloud.delivered_at ?? null)
+      )
+    })
 
     if (toUpload.length === 0) {
       return { syncedCount: 0, errors: 0, message: `All ${local.length} orders are already in cloud sync.` }
@@ -625,11 +738,12 @@ export async function syncLocalOrdersToCloud(): Promise<{ syncedCount: number; e
     let errs = 0
     for (const order of toUpload) {
       const notesPayload =
-        order.user_id || order.customer_email || order.doorstep_address
+        order.user_id || order.customer_email || order.doorstep_address || order.carrier_tracking_url
           ? formatOrderNotes({
               userId: order.user_id,
               customerEmail: order.customer_email,
               doorstepAddress: order.doorstep_address,
+              carrierTrackingUrl: order.carrier_tracking_url,
               notes: order.notes,
             })
           : order.notes
@@ -642,8 +756,11 @@ export async function syncLocalOrdersToCloud(): Promise<{ syncedCount: number; e
         items: order.items,
         subtotal: order.subtotal,
         status: order.status,
+        payment_status: order.payment_status ?? "pending",
         tracking_number: order.tracking_number,
         carrier: order.carrier,
+        delivered_at: order.delivered_at ?? null,
+        invoice_number: order.invoice_number ?? null,
         notes: notesPayload,
         maps_url: order.maps_url,
         created_at: order.created_at,
@@ -669,7 +786,7 @@ export async function syncLocalOrdersToCloud(): Promise<{ syncedCount: number; e
 /** Find an order by tracking number, order ID, or (optionally) 6+ digit phone number */
 export async function findOrderByTracking(
   searchQuery: string,
-  options: { allowPhone?: boolean } = {}
+  options: { allowPhone?: boolean; allowPrefix?: boolean } = {}
 ): Promise<Order | null> {
   const clean = searchQuery.trim()
   if (!clean) return null
@@ -679,6 +796,7 @@ export async function findOrderByTracking(
   const normalizedDigits = normalizePhoneForQuery(clean)
   const allowPhoneMatch =
     options.allowPhone !== false && normalizedDigits.length >= 6 && !cleanLower.startsWith("grb-")
+  const allowPrefixMatch = options.allowPrefix !== false
 
   // Demo fallback for instant preview & transition testing
   if (cleanLower === "demo" || cleanLower === "grb-demo" || cleanLower === "track-demo") {
@@ -774,7 +892,7 @@ export async function findOrderByTracking(
   if (direct) return direct
 
   const prefixMatch =
-    cleanLower.length >= 6 && !cleanLower.startsWith("grb-")
+    allowPrefixMatch && cleanLower.length >= 6 && !cleanLower.startsWith("grb-")
       ? local.find((o) => o.id.toLowerCase().startsWith(cleanLower))
       : undefined
   if (prefixMatch) return prefixMatch

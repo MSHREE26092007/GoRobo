@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import {
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   GitFork,
   Loader2,
@@ -103,6 +104,9 @@ export default function CartPage() {
   // GPS Location state
   const [isLocating, setIsLocating] = useState(false)
   const [detectedCoords, setDetectedCoords] = useState<GeoCoordinates | null>(null)
+  const [addressCity, setAddressCity] = useState("")
+  const [addressState, setAddressState] = useState("")
+  const [addressPincode, setAddressPincode] = useState("")
   const [showCheckoutMap, setShowCheckoutMap] = useState(false)
   const [locationStatus, setLocationStatus] = useState<{
     type: "success" | "info" | "error"
@@ -121,6 +125,9 @@ export default function CartPage() {
         : ""
 
     setDoorstepAddress(formatted)
+    setAddressCity(geo.city || "")
+    setAddressState(geo.state || "")
+    setAddressPincode(geo.pincode || "")
     setMapsUrl(geo.mapsUrl)
     setSelectedAddressId(null)
 
@@ -168,7 +175,10 @@ export default function CartPage() {
         setName(defaultAddr.recipientName)
         setPhone(defaultAddr.phone)
         setDoorstepAddress(`${defaultAddr.addressLine}, ${defaultAddr.city} - ${defaultAddr.pincode}`)
-        if (defaultAddr.mapsUrl) setMapsUrl(defaultAddr.mapsUrl)
+        setAddressCity(defaultAddr.city || "")
+        setAddressState(defaultAddr.state || "")
+        setAddressPincode(defaultAddr.pincode || "")
+        setMapsUrl(defaultAddr.mapsUrl || "")
       }
     }
   }, [user])
@@ -178,7 +188,10 @@ export default function CartPage() {
     setName(addr.recipientName)
     setPhone(addr.phone)
     setDoorstepAddress(`${addr.addressLine}, ${addr.city} - ${addr.pincode}`)
-    if (addr.mapsUrl) setMapsUrl(addr.mapsUrl)
+    setAddressCity(addr.city || "")
+    setAddressState(addr.state || "")
+    setAddressPincode(addr.pincode || "")
+    setMapsUrl(addr.mapsUrl || "")
   }
 
   // Scrub any legacy clear-text customer PII from browser localStorage
@@ -236,19 +249,34 @@ export default function CartPage() {
     setIsSubmitting(true)
     setSubmissionError("")
 
-    // Save address to user profile if requested
+    // Save address to user profile if requested, using real parsed/detected city, state & pincode
     if (saveThisAddress && doorstepAddress.trim() && !selectedAddressId && isAuthenticated) {
-      saveAddress({
-        tag: "Lab / College",
-        recipientName: name.trim(),
-        phone: digits,
-        addressLine: doorstepAddress.trim(),
-        city: "Chennai",
-        state: "Tamil Nadu",
-        pincode: "600001",
-        mapsUrl: mapsUrl.trim() || undefined,
-        isDefault: false,
-      }).catch(console.warn)
+      const trimmedAddress = doorstepAddress.trim()
+      const detectedPin = addressPincode.trim() || trimmedAddress.match(/\b([1-9]\d{5})\b/)?.[1] || ""
+      const segments = trimmedAddress
+        .replace(/\s*[-,]?\s*\b[1-9]\d{5}\b/g, "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+      const resolvedCity =
+        addressCity.trim() || (segments.length >= 2 ? segments[segments.length - 1] : "")
+      const resolvedState =
+        addressState.trim() ||
+        (detectedPin.startsWith("6") && resolvedCity.toLowerCase().includes("chennai") ? "Tamil Nadu" : "")
+
+      if (resolvedCity.length >= 2 && resolvedState.length >= 2 && /^\d{6}$/.test(detectedPin)) {
+        saveAddress({
+          tag: "Lab / College",
+          recipientName: name.trim(),
+          phone: digits,
+          addressLine: trimmedAddress,
+          city: resolvedCity,
+          state: resolvedState,
+          pincode: detectedPin,
+          mapsUrl: mapsUrl.trim() || undefined,
+          isDefault: false,
+        }).catch(console.warn)
+      }
     }
 
     const cleanMapsUrl = mapsUrl.trim() ? mapsUrl.trim().slice(0, 500) : undefined
@@ -763,7 +791,10 @@ export default function CartPage() {
                             onClick={() => {
                               const full = formatResolvedAddress(liveDeliveryAddress)
                               setDoorstepAddress(full)
-                              if (liveDeliveryAddress.mapsUrl) setMapsUrl(liveDeliveryAddress.mapsUrl)
+                              setAddressCity(liveDeliveryAddress.city || "")
+                              setAddressState(liveDeliveryAddress.state || "")
+                              setAddressPincode(liveDeliveryAddress.pincode || "")
+                              setMapsUrl(liveDeliveryAddress.mapsUrl || "")
                               setDetectedCoords(liveDeliveryAddress.coordinates)
                               setShowCheckoutMap(true)
                               setSelectedAddressId(null)
@@ -807,8 +838,11 @@ export default function CartPage() {
                       id="cart-doorstep-address"
                       value={doorstepAddress}
                       onChange={(e) => {
-                        setDoorstepAddress(e.target.value)
+                        const val = e.target.value
+                        setDoorstepAddress(val)
                         setSelectedAddressId(null)
+                        const pin = val.match(/\b([1-9]\d{5})\b/)?.[1]
+                        if (pin) setAddressPincode(pin)
                       }}
                       placeholder="e.g. Centre for Innovation, Mech Engg Dept, IIT Madras, Chennai - 600036"
                     />
@@ -846,15 +880,40 @@ export default function CartPage() {
                   </div>
 
                   {isAuthenticated && !selectedAddressId && doorstepAddress.trim().length > 5 && (
-                    <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer pt-0.5">
-                      <input
-                        type="checkbox"
-                        checked={saveThisAddress}
-                        onChange={(e) => setSaveThisAddress(e.target.checked)}
-                        className="rounded border-border"
-                      />
-                      <span>Save this address to my Go RoBo profile for future 1-click orders</span>
-                    </label>
+                    <div className="space-y-2 pt-0.5">
+                      <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={saveThisAddress}
+                          onChange={(e) => setSaveThisAddress(e.target.checked)}
+                          className="rounded border-border"
+                        />
+                        <span>Save this address to my Go RoBo profile for future 1-click orders</span>
+                      </label>
+                      {saveThisAddress && (
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                          <Input
+                            value={addressCity}
+                            onChange={(e) => setAddressCity(e.target.value)}
+                            placeholder="City (e.g. Chennai)"
+                            aria-label="City for saved address"
+                          />
+                          <Input
+                            value={addressState}
+                            onChange={(e) => setAddressState(e.target.value)}
+                            placeholder="State (e.g. Tamil Nadu)"
+                            aria-label="State for saved address"
+                          />
+                          <Input
+                            value={addressPincode}
+                            onChange={(e) => setAddressPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                            placeholder="6-digit Pincode"
+                            inputMode="numeric"
+                            aria-label="Pincode for saved address"
+                          />
+                        </div>
+                      )}
+                    </div>
                   )}
 
                   <div className="flex flex-col gap-1.5">
@@ -1041,8 +1100,19 @@ export default function CartPage() {
             </div>
 
             {submissionError && (
-              <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive text-center font-medium">
-                ⚠️ {submissionError}
+              <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive text-center font-medium space-y-2">
+                <p>⚠️ {submissionError}</p>
+                {targetWhatsappUrl && (
+                  <a
+                    href={targetWhatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#25D366] px-3.5 py-1.5 font-semibold text-slate-950 hover:bg-[#20ba59] transition"
+                  >
+                    <span>Confirm Order on WhatsApp</span>
+                    <ArrowRight className="size-3.5" />
+                  </a>
+                )}
               </div>
             )}
 

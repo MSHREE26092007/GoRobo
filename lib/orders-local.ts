@@ -140,8 +140,10 @@ export function formatOrderNotes(input: {
 
 const LEGACY_LOCAL_STORAGE_KEY = "gorobo_orders_store_v1"
 
-// Ephemeral in-memory browser session cache (sensitive order PII is never written to clear-text localStorage)
-let sessionOrdersCache: Order[] = []
+// Ephemeral in-memory browser session cache partitioned by account identity
+// (sensitive order PII is never written to clear-text localStorage or shared across sign-outs).
+let activeOrderCacheScope = "guest"
+const sessionOrdersByScope = new Map<string, Order[]>()
 
 function scrubLegacyOrderStorage(): void {
   if (typeof window === "undefined") return
@@ -152,16 +154,35 @@ function scrubLegacyOrderStorage(): void {
   }
 }
 
+/**
+ * Binds the browser order cache to a verified user ID (or "guest" when unauthenticated).
+ * Switching away from a previously signed-in user purges prior cached order buckets.
+ */
+export function setActiveOrderCacheScope(userId?: string | null): void {
+  const nextScope = userId?.trim() || "guest"
+  if (activeOrderCacheScope !== nextScope && activeOrderCacheScope !== "guest") {
+    sessionOrdersByScope.delete(activeOrderCacheScope)
+  }
+  activeOrderCacheScope = nextScope
+}
+
+/** Clears cached browser orders immediately (call on sign-out or session reset). */
+export function clearLocalOrders(): void {
+  sessionOrdersByScope.clear()
+  activeOrderCacheScope = "guest"
+  scrubLegacyOrderStorage()
+}
+
 export function getLocalOrders(): Order[] {
   if (typeof window === "undefined") return []
   scrubLegacyOrderStorage()
-  return sessionOrdersCache
+  return [...(sessionOrdersByScope.get(activeOrderCacheScope) || [])]
 }
 
 export function saveLocalOrders(orders: Order[]): void {
   if (typeof window === "undefined") return
   scrubLegacyOrderStorage()
-  sessionOrdersCache = orders
+  sessionOrdersByScope.set(activeOrderCacheScope, [...orders])
 }
 
 export function saveSingleLocalOrder(order: Order): void {
@@ -230,6 +251,49 @@ export function normalizePhoneForQuery(phone: string): string {
     .replace(/[\s\-()]/g, "")
     .replace(/^(?:\+?91|0)(?=\d{10}$)/, "")
   return cleaned.replace(/\D/g, "")
+}
+
+/**
+ * Normalizes a phone string into a canonical E.164-like identity (`+<country><digits>`),
+ * treating bare 10-digit or leading-0 local Indian numbers as `+91` while preserving
+ * explicit international country codes (e.g. `+44...` vs `+91...`).
+ */
+export function canonicalizePhoneIdentity(phone?: string | null): string {
+  const raw = String(phone || "").trim()
+  if (!raw) return ""
+  const compact = raw.replace(/[\s\-().]/g, "")
+  const digits = compact.replace(/\D/g, "")
+  if (digits.length < 7) return ""
+  if (compact.startsWith("+")) return `+${digits}`
+  if (digits.length === 10) return `+91${digits}`
+  if (digits.length === 11 && digits.startsWith("0")) return `+91${digits.slice(1)}`
+  if (digits.length === 12 && digits.startsWith("91")) return `+${digits}`
+  return `+${digits}`
+}
+
+/**
+ * Compares two phone strings strictly by canonical international identity.
+ */
+export function phonesMatchCanonically(a?: string | null, b?: string | null): boolean {
+  const canonA = canonicalizePhoneIdentity(a)
+  const canonB = canonicalizePhoneIdentity(b)
+  return Boolean(canonA && canonB && canonA === canonB)
+}
+
+/**
+ * Masks raw courier URLs accidentally stored inside `tracking_number` for customer views.
+ */
+export function sanitizePublicTrackingNumber(
+  trackingNumber?: string | null,
+  orderId?: string | null
+): string | null {
+  const raw = String(trackingNumber || "").trim()
+  if (!raw) return null
+  if (/^https?:\/\//i.test(raw) || /(?:prtr\.in|porter\.in|rapido\.|rpd\.link|dunzo\.)/i.test(raw)) {
+    const cleanId = String(orderId || "").replace(/[^a-zA-Z0-9]/g, "").slice(0, 6).toUpperCase()
+    return cleanId ? `GRB-${cleanId}` : "GRB-DISPATCH"
+  }
+  return raw
 }
 
 /**
@@ -347,4 +411,14 @@ export function sanitizeInvoicePdfFilename(codeOrId?: string | null): string {
     .replace(/[^a-zA-Z0-9._-]/g, "-")
     .slice(0, 64)
   return `GoRoBo-Invoice-${clean || "order"}.pdf`
+}
+
+/**
+ * Neutralizes spreadsheet formula triggers (`=`, `+`, `-`, `@`, `\t`, `\r`) and
+ * RFC-4180 quotes values for safe CSV export.
+ */
+export function sanitizeCsvCell(value: unknown): string {
+  const str = String(value ?? "")
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str
+  return `"${safe.replace(/"/g, '""')}"`
 }

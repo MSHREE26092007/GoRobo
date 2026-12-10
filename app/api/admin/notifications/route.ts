@@ -6,7 +6,7 @@ import {
   getRecentNotificationLogs,
   saveNotificationSettings,
 } from "@/lib/notifications"
-import { isSafeOutboundUrl } from "@/lib/security"
+import { resolveAndVerifySafeOutboundUrl } from "@/lib/security"
 import { isAuthorizedAdminRequest } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = parsed.data
-    if (body.webhook_url && !isSafeOutboundUrl(body.webhook_url, { requireHttps: true })) {
+    if (body.webhook_url && !(await resolveAndVerifySafeOutboundUrl(body.webhook_url, { requireHttps: true }))) {
       return jsonWithCors(
         req,
         { success: false, error: "Invalid webhook URL (must be public HTTPS endpoint)" },

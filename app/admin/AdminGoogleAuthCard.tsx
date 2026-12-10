@@ -234,7 +234,7 @@ export function AdminGoogleAuthCard() {
             <span>{saving ? "Saving..." : "Save Google OAuth Settings"}</span>
           </button>
 
-          {status?.configured && (
+          {(status?.source === "database" || status?.source === "mixed") && (
             <button
               type="button"
               onClick={handleClear}

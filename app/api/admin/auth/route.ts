@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server"
-import crypto from "crypto"
-import { safeTimingCompare, verifyAdminToken } from "@/lib/security"
+import { createAdminSessionToken, getAdminTokenSigningSecret, safeTimingCompare } from "@/lib/security"
+import { isAuthorizedAdminRequest } from "@/lib/auth-server"
 import { getClientIp } from "@/lib/rate-limit"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
@@ -16,18 +16,8 @@ import { formatZodError } from "@/lib/validation"
  */
 const COOKIE_NAME = "gorobo_admin_session"
 
-const EPHEMERAL_ADMIN_TOKEN_SECRET = crypto.randomBytes(32).toString("hex")
-
 function getAdminSecret(): string {
   return process.env.ADMIN_SECRET_KEY || process.env.ADMIN_PASSWORD || ""
-}
-
-function getTokenSecret(): string {
-  return (
-    process.env.ADMIN_TOKEN_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    (process.env.NODE_ENV === "production" ? "" : EPHEMERAL_ADMIN_TOKEN_SECRET)
-  )
 }
 
 interface RateLimitEntry {
@@ -48,17 +38,6 @@ const adminAuthBodySchema = z.discriminatedUnion("action", [
     password: z.string().trim().min(4).max(256),
   }),
 ])
-
-function generateSessionToken(): string {
-  const tokenSecret = getTokenSecret()
-  if (!tokenSecret) {
-    throw new Error("ADMIN_TOKEN_SECRET or SUPABASE_SERVICE_ROLE_KEY is required")
-  }
-  const timestamp = Date.now().toString()
-  const payload = `gorobo-admin-${timestamp}`
-  const hmac = crypto.createHmac("sha256", tokenSecret).update(payload).digest("hex")
-  return `${timestamp}.${hmac}`
-}
 
 export async function OPTIONS(req: NextRequest) {
   return handleCorsPreflight(req, "POST, OPTIONS")
@@ -88,13 +67,9 @@ export async function POST(req: NextRequest) {
 
     const body = parsed.data
 
-    // 1. VERIFY EXISTING SESSION
+    // 1. VERIFY EXISTING SESSION (supports both operator cookie/key and verified admin accounts)
     if (body.action === "verify") {
-      const cookieToken = req.cookies.get(COOKIE_NAME)?.value
-      const authHeader = req.headers.get("authorization")?.replace("Bearer ", "").trim()
-      const token = cookieToken || authHeader
-
-      if (token && verifyAdminToken(token)) {
+      if (await isAuthorizedAdminRequest(req)) {
         return jsonWithCors(
           req,
           { success: true, authenticated: true },
@@ -123,7 +98,7 @@ export async function POST(req: NextRequest) {
 
     // 3. LOGIN & PASSWORD CHECK
     const adminSecret = getAdminSecret()
-    if (!adminSecret) {
+    if (!adminSecret || !getAdminTokenSigningSecret()) {
       return jsonWithCors(
         req,
         { success: false, error: "Admin authentication is not configured on the server." },
@@ -164,7 +139,7 @@ export async function POST(req: NextRequest) {
     }
 
     rateLimits.delete(ip)
-    const token = generateSessionToken()
+    const token = createAdminSessionToken()
 
     const res = jsonWithCors(
       req,

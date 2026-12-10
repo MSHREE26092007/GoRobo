@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useMemo, useRef, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import dynamic from "next/dynamic"
 import { AnimatePresence, motion } from "framer-motion"
 import type { PlayerRef } from "@remotion/player"
@@ -64,6 +65,48 @@ export function VideoMotionModal({
   const [currentFrame, setCurrentFrame] = useState(0)
   const playerRef = useRef<PlayerRef | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    if (!isOpen) return
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const focusTimer = setTimeout(() => {
+      closeButtonRef.current?.focus()
+    }, 0)
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault()
+        onClose()
+        return
+      }
+      if (e.key === "Tab" && dialogRef.current) {
+        const focusable = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        )
+        if (focusable.length === 0) return
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => {
+      clearTimeout(focusTimer)
+      window.removeEventListener("keydown", onKeyDown)
+      previousFocusRef.current?.focus?.()
+    }
+  }, [isOpen, onClose])
 
   const scene = useMemo(
     () => resolveMotionScene(motionScene, videoSrc, Boolean(productMedia)),
@@ -124,16 +167,22 @@ export function VideoMotionModal({
     }
   }
 
-  if (!isOpen) return null
+  if (!isOpen || typeof document === "undefined") return null
 
   const progress = (currentFrame / (TOTAL_FRAMES - 1)) * 100
   const elapsedSec = (currentFrame / COMPOSITION_FPS).toFixed(1)
   const totalSec = (TOTAL_FRAMES / COMPOSITION_FPS).toFixed(1)
 
-  return (
+  return createPortal(
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+      >
         <motion.div
+          ref={dialogRef}
           initial={{ opacity: 0, scale: 0.95, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -157,6 +206,7 @@ export function VideoMotionModal({
               <h3 className="text-base sm:text-xl font-bold text-white mt-1 truncate">{title}</h3>
             </div>
             <button
+              ref={closeButtonRef}
               type="button"
               onClick={onClose}
               aria-label="Close motion viewport"
@@ -278,6 +328,7 @@ export function VideoMotionModal({
           </div>
         </motion.div>
       </div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   )
 }
