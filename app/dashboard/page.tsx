@@ -28,6 +28,7 @@ import { GoogleLogoIcon } from "@/components/GoogleSignInButton"
 import {
   buildOrderInvoicePdfUrl,
   getLocalOrders,
+  mergeServerOrders,
   Order,
   phonesMatchCanonically,
   sanitizeInvoicePdfFilename,
@@ -90,13 +91,7 @@ export default function DashboardOverviewPage() {
           if (!active) return
           if (data.success && Array.isArray(data.orders)) {
             const serverFiltered = data.orders.filter(isUserOrder)
-            const orderMap = new Map<string, Order>()
-            serverFiltered.forEach((o: Order) => orderMap.set(o.id, o))
-            local.forEach((o) => orderMap.set(o.id, o))
-            const merged = Array.from(orderMap.values()).sort(
-              (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-            )
-            setOrders(merged)
+            setOrders(mergeServerOrders(serverFiltered, local))
           }
         }
       } catch {
