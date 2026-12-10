@@ -26,7 +26,7 @@ jobs:
 
       - name: Secret scan (gitleaks)
         run: |
-          docker run --rm -v "${{ github.workspace }}:/path" ghcr.io/gitleaks/gitleaks:latest detect --source="/path" --redact --exit-code 1
+          docker run --rm -v "${{ github.workspace }}:/path" ghcr.io/gitleaks/gitleaks:latest detect --source="/path" --redact --verbose --exit-code 1
 
       # Blocks known malware families previously found appended to config
       # files in repos of this org. .github is excluded because this very
