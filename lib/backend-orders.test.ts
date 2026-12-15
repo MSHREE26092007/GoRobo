@@ -1,14 +1,13 @@
 import { describe, expect, it, vi } from "vitest"
 import { NextRequest } from "next/server"
-import { getLocalOrders, insertOrder, findOrderByTracking, updateOrder } from "@/lib/orders-db"
+import { deleteOrder, getLocalOrders, insertOrder, findOrderByTracking, updateOrder } from "@/lib/orders-db"
 import { placeOrder } from "@/lib/gorobo-api"
 import { sendOrderNotificationEmail } from "@/lib/email"
 import { POST as createStorefrontOrder } from "@/app/api/gorobo/orders/route"
 import { POST as createOrder } from "@/app/api/orders/route"
 
 describe("Go RoBo Backend Orders & Checkout Pipeline", () => {
-  it("does not accept or cache orders saved only on a Vercel instance", async () => {
-    vi.stubEnv("VERCEL", "1")
+  it("does not confirm order changes saved only on a Vercel instance", async () => {
     for (const key of [
       "DATABASE_URL",
       "POSTGRES_URL",
@@ -19,6 +18,14 @@ describe("Go RoBo Backend Orders & Checkout Pipeline", () => {
       vi.stubEnv(key, "")
     }
     try {
+      vi.stubEnv("VERCEL", "")
+      const existing = await insertOrder({
+        customer_name: "Previously Stored Order",
+        phone: "9876543210",
+        items: [{ itemId: "1", quantity: 1 }],
+        subtotal: 380,
+      })
+      vi.stubEnv("VERCEL", "1")
       const customer = "Unavailable Database Test"
       for (const [path, handler] of [
         ["/api/gorobo/orders", createStorefrontOrder],
@@ -40,6 +47,12 @@ describe("Go RoBo Backend Orders & Checkout Pipeline", () => {
         })
       }
       expect(getLocalOrders().some(order => order.customer_name === customer)).toBe(false)
+      await expect(updateOrder(existing.id, { status: "delivered" }))
+        .rejects.toThrow("Shared order storage is unavailable")
+      await expect(deleteOrder(existing.id))
+        .rejects.toThrow("Shared order storage is unavailable")
+      const cached = getLocalOrders().find(order => order.id === existing.id)
+      expect(cached?.status).toBe("pending")
     } finally {
       vi.unstubAllEnvs()
     }

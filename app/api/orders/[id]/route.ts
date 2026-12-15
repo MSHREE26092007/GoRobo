@@ -3,6 +3,7 @@ import {
   findOrderByTracking,
   updateOrder,
   deleteOrder,
+  OrderStorageUnavailableError,
   type OrderStatus,
 } from "@/lib/orders-db"
 import { maskCustomerName, maskPhone, isSafeOutboundUrl } from "@/lib/security"
@@ -159,6 +160,9 @@ export async function PATCH(
     return jsonWithCors(req, { success: true, order: updated })
   } catch (err: unknown) {
     console.error("[api/orders/[id] PATCH] Error:", err)
+    if (err instanceof OrderStorageUnavailableError) {
+      return jsonWithCors(req, { success: false, error: err.message }, { status: 503 })
+    }
     return jsonWithCors(
       req,
       { success: false, error: "Failed to update order" },
@@ -189,10 +193,15 @@ export async function DELETE(
 
     const { id } = await params
     const ok = await deleteOrder(id)
-
-    return jsonWithCors(req, { success: ok, message: "Order removed" })
+    if (!ok) {
+      return jsonWithCors(req, { success: false, error: "Order not found or deletion failed" }, { status: 404 })
+    }
+    return jsonWithCors(req, { success: true, message: "Order removed" })
   } catch (err: unknown) {
     console.error("[api/orders/[id] DELETE] Error:", err)
+    if (err instanceof OrderStorageUnavailableError) {
+      return jsonWithCors(req, { success: false, error: err.message }, { status: 503 })
+    }
     return jsonWithCors(
       req,
       { success: false, error: "Failed to delete order" },
