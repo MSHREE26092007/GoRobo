@@ -251,6 +251,10 @@ export class OrderStorageUnavailableError extends Error {
   }
 }
 
+function requiresSharedOrderStorage(): boolean {
+  return process.env.VERCEL === "1"
+}
+
 /** Insert a new order (called from the cart checkout flow) */
 export async function insertOrder(input: CreateOrderInput): Promise<Order> {
   const defaultTracking = generateTrackingCode()
@@ -281,7 +285,7 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
   }
 
   // Vercel's filesystem is instance-local, so it cannot serve as the order store.
-  const requiresSharedStorage = process.env.VERCEL === "1"
+  const requiresSharedStorage = requiresSharedOrderStorage()
   const persistedDisk = !requiresSharedStorage && saveSingleLocalOrder(localOrder)
 
   // Save to shared Neon Postgres database when configured
@@ -490,6 +494,8 @@ export async function updateOrder(
   id: string,
   patch: Partial<Pick<Order, "status" | "payment_status" | "tracking_number" | "carrier" | "notes" | "invoice_number" | "invoice_generated_at" | "delivered_at" | "invoice_url" | "carrier_tracking_url">>,
 ): Promise<Order | null> {
+  const requiresSharedStorage = requiresSharedOrderStorage()
+  let sharedOrderNotFound = false
   const local = getLocalOrders()
   const idx = local.findIndex((o) => o.id === id)
   let existing: Order | null = idx >= 0 ? local[idx] : null
@@ -543,7 +549,7 @@ export async function updateOrder(
     }
   }
 
-  if (idx >= 0) {
+  if (idx >= 0 && !requiresSharedStorage) {
     local[idx] = { ...local[idx], ...finalPatch }
     saveLocalOrders(local)
     updatedOrder = local[idx]
@@ -556,6 +562,7 @@ export async function updateOrder(
         saveSingleLocalOrder(pgUpdated)
         return pgUpdated
       }
+      sharedOrderNotFound = true
     } catch (err) {
       console.warn("[updateOrder] Neon Postgres update notice (falling back):", err)
     }
@@ -598,6 +605,7 @@ export async function updateOrder(
         saveSingleLocalOrder(merged)
         return merged
       } else if (error) {
+        if (error.code === "PGRST116") sharedOrderNotFound = true
         // Fallback: update core schema columns if custom invoice columns are not in Supabase table
         const corePatch: Record<string, unknown> = {
           ...(finalPatch.status !== undefined && { status: finalPatch.status }),
@@ -620,7 +628,11 @@ export async function updateOrder(
     }
   } catch (err) {
     markSupabaseUnavailable(err instanceof Error ? err.message : String(err))
-    console.warn("[updateOrder] Supabase update notice (persisted in local storage):", err)
+    console.warn("[updateOrder] Supabase update failed:", err)
+  }
+
+  if (requiresSharedStorage && !sharedOrderNotFound) {
+    throw new OrderStorageUnavailableError()
   }
 
   return updatedOrder
@@ -628,6 +640,7 @@ export async function updateOrder(
 
 /** Delete an order from local storage and cloud database; fails closed if a configured cloud backend rejects deletion. */
 export async function deleteOrder(id: string): Promise<boolean> {
+  const requiresSharedStorage = requiresSharedOrderStorage()
   const local = getLocalOrders()
   const removedSnapshot = local.find((o) => o.id === id)
   let cloudAttempted = false
@@ -643,6 +656,7 @@ export async function deleteOrder(id: string): Promise<boolean> {
       cloudDeleted = true
     } catch (err) {
       console.warn("[deleteOrder] Neon Postgres delete failed:", err)
+      if (requiresSharedStorage) throw new OrderStorageUnavailableError()
       return false
     }
   }
@@ -654,7 +668,7 @@ export async function deleteOrder(id: string): Promise<boolean> {
       const { error } = await supabase.from("orders").delete().eq("id", id)
       if (error) {
         console.warn("[deleteOrder] Supabase delete failed:", error.message)
-        if (!cloudDeleted) return false
+        if (!cloudDeleted && !requiresSharedStorage) return false
       } else {
         cloudDeleted = true
       }
@@ -662,8 +676,10 @@ export async function deleteOrder(id: string): Promise<boolean> {
   } catch (err) {
     markSupabaseUnavailable(err instanceof Error ? err.message : String(err))
     console.warn("[deleteOrder] Supabase delete failed:", err)
-    if (!cloudDeleted) return false
+    if (!cloudDeleted && !requiresSharedStorage) return false
   }
+
+  if (requiresSharedStorage && !cloudDeleted) throw new OrderStorageUnavailableError()
 
   if (cloudAttempted && !cloudDeleted) {
     return false

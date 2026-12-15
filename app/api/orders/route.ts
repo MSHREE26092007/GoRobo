@@ -367,6 +367,9 @@ export async function PATCH(req: NextRequest) {
     return jsonWithCors(req, { success: true, order: updated })
   } catch (err: unknown) {
     console.error("[api/orders PATCH] Error:", err)
+    if (err instanceof OrderStorageUnavailableError) {
+      return jsonWithCors(req, { success: false, error: err.message }, { status: 503 })
+    }
     return jsonWithCors(
       req,
       { success: false, error: "Failed to update order" },
