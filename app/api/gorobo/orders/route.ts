@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server"
-import { insertOrder, fetchAllOrders } from "@/lib/orders-db"
+import { insertOrder, fetchAllOrders, OrderStorageUnavailableError } from "@/lib/orders-db"
 import { dispatchOrderCameNotifications } from "@/lib/notifications"
 import { isZohoCrmConfigured, syncOrderToZohoCrm } from "@/lib/zoho-crm"
 import { scheduleAfterResponse } from "@/lib/background-task"
@@ -164,6 +164,9 @@ export async function POST(req: NextRequest) {
     )
   } catch (err: unknown) {
     console.error("[gorobo/orders] Error creating order:", err)
+    if (err instanceof OrderStorageUnavailableError) {
+      return jsonWithCors(req, { success: false, error: err.message }, { status: 503 })
+    }
     return jsonWithCors(
       req,
       { success: false, error: "Failed to process order" },
