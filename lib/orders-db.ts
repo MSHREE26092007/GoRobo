@@ -255,6 +255,10 @@ function requiresSharedOrderStorage(): boolean {
   return process.env.VERCEL === "1"
 }
 
+function writesOrdersToSupabase(): boolean {
+  return process.env.GOROBO_ORDER_STORAGE === "supabase"
+}
+
 /** Insert a new order (called from the cart checkout flow) */
 export async function insertOrder(input: CreateOrderInput): Promise<Order> {
   const defaultTracking = generateTrackingCode()
@@ -285,11 +289,12 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
   }
 
   // Vercel's filesystem is instance-local, so it cannot serve as the order store.
-  const requiresSharedStorage = requiresSharedOrderStorage()
+  const supabaseOrderStorage = writesOrdersToSupabase()
+  const requiresSharedStorage = requiresSharedOrderStorage() || supabaseOrderStorage
   const persistedDisk = !requiresSharedStorage && saveSingleLocalOrder(localOrder)
 
   // Save to shared Neon Postgres database when configured
-  if (isPostgresConfigured()) {
+  if (!supabaseOrderStorage && isPostgresConfigured()) {
     try {
       const pgOrder = await pgInsertOrder(localOrder, structuredNotes)
       if (pgOrder) {
@@ -354,6 +359,8 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
 /** Fetch all orders — admin use only */
 export async function fetchAllOrders(): Promise<Order[]> {
   const initialLocal = getLocalOrders()
+  const supabaseOrderStorage = writesOrdersToSupabase()
+  let postgresOrders: Order[] = []
 
   if (isPostgresConfigured()) {
     try {
@@ -372,7 +379,8 @@ export async function fetchAllOrders(): Promise<Order[]> {
         (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       )
       saveLocalOrders(merged)
-      return merged
+      if (!supabaseOrderStorage) return merged
+      postgresOrders = pgOrders
     } catch (err) {
       console.warn("[fetchAllOrders] Neon Postgres fetch error, fallback:", err)
     }
@@ -380,7 +388,7 @@ export async function fetchAllOrders(): Promise<Order[]> {
 
   try {
     if (!(await canQuerySupabase())) {
-      return initialLocal
+      return supabaseOrderStorage ? getLocalOrders() : initialLocal
     }
     const supabase = getSupabase()
     const pageSize = 1000
@@ -406,7 +414,7 @@ export async function fetchAllOrders(): Promise<Order[]> {
     if (!fetchError && data.length >= 0) {
       const latestLocal = getLocalOrders()
       const localLookup = [...initialLocal, ...latestLocal]
-      const map = new Map<string, Order>()
+      const map = new Map(postgresOrders.map(order => [order.id, order]))
       // Supabase orders
       for (const row of data as any[]) {
         const parsed = parseOrderNotes(row.notes)
@@ -449,7 +457,7 @@ export async function fetchAllOrders(): Promise<Order[]> {
   return getLocalOrders()
 }
 
-/** Fetch orders specifically for a given logged-in user (bypasses full-catalog truncation) */
+/** Fetch orders for a verified customer across the active order stores. */
 export async function fetchOrdersForUser(filters: {
   userId?: string | null
   phone?: string | null
@@ -465,7 +473,7 @@ export async function fetchOrdersForUser(filters: {
     return false
   }
 
-  if (isPostgresConfigured()) {
+  if (isPostgresConfigured() && !writesOrdersToSupabase()) {
     try {
       const pgOrders = await pgFetchOrdersForUser(filters)
       const map = new Map<string, Order>()
@@ -640,6 +648,7 @@ export async function updateOrder(
 
 /** Delete an order from local storage and cloud database; fails closed if a configured cloud backend rejects deletion. */
 export async function deleteOrder(id: string): Promise<boolean> {
+  const supabaseOrderStorage = writesOrdersToSupabase()
   const requiresSharedStorage = requiresSharedOrderStorage()
   const local = getLocalOrders()
   const removedSnapshot = local.find((o) => o.id === id)
@@ -650,10 +659,10 @@ export async function deleteOrder(id: string): Promise<boolean> {
     cloudAttempted = true
     try {
       const deleted = await pgDeleteOrder(id)
-      if (!deleted) {
+      if (!deleted && !supabaseOrderStorage) {
         return false
       }
-      cloudDeleted = true
+      cloudDeleted = deleted
     } catch (err) {
       console.warn("[deleteOrder] Neon Postgres delete failed:", err)
       if (requiresSharedStorage) throw new OrderStorageUnavailableError()
@@ -665,12 +674,14 @@ export async function deleteOrder(id: string): Promise<boolean> {
     if (await canQuerySupabase()) {
       cloudAttempted = true
       const supabase = getSupabase()
-      const { error } = await supabase.from("orders").delete().eq("id", id)
+      const { data, error } = await supabase.from("orders").delete().eq("id", id).select("id")
       if (error) {
         console.warn("[deleteOrder] Supabase delete failed:", error.message)
         if (!cloudDeleted && !requiresSharedStorage) return false
-      } else {
+      } else if (data?.length || !supabaseOrderStorage) {
         cloudDeleted = true
+      } else if (!cloudDeleted) {
+        return false
       }
     }
   } catch (err) {
@@ -697,6 +708,10 @@ export async function deleteOrder(id: string): Promise<boolean> {
 export async function syncLocalOrdersToCloud(): Promise<{ syncedCount: number; errors: number; message: string }> {
   const local = getLocalOrders()
   if (local.length === 0) return { syncedCount: 0, errors: 0, message: "No orders found to sync." }
+
+  if (writesOrdersToSupabase()) {
+    return { syncedCount: 0, errors: 0, message: "Orders are already stored in their respective databases." }
+  }
 
   if (isPostgresConfigured()) {
     try {
