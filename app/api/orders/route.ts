@@ -3,6 +3,7 @@ import {
   fetchAllOrders,
   fetchOrdersForUser,
   insertOrder,
+  OrderStorageUnavailableError,
   updateOrder,
   findOrderByTracking,
   checkSupabaseStatus,
@@ -280,6 +281,9 @@ export async function POST(req: NextRequest) {
     )
   } catch (err: unknown) {
     console.error("[api/orders POST] Error:", err)
+    if (err instanceof OrderStorageUnavailableError) {
+      return jsonWithCors(req, { success: false, error: err.message }, { status: 503 })
+    }
     return jsonWithCors(
       req,
       { success: false, error: "Failed to create order" },

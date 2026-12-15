@@ -1,11 +1,6 @@
 /**
- * Orders database layer — Hybrid Supabase + LocalStorage.
- *
- * Guaranteed zero-data-loss:
- * - Orders placed at checkout are saved immediately to local storage AND synced with Supabase.
- * - If the Supabase 'orders' table is not yet created, orders still display in Admin and
- *   track in the Track page without any disruption.
- * - When Supabase table is created, data syncs cleanly with the cloud database.
+ * Orders database layer. Vercel checkout requires shared order storage.
+ * On a self-hosted instance, the local order store can serve as a fallback.
  */
 
 import crypto from "crypto"
@@ -249,6 +244,13 @@ export async function checkSupabaseStatus(): Promise<{ connected: boolean; table
 
 // ── CRUD Operations ─────────────────────────────────────────────────────────
 
+export class OrderStorageUnavailableError extends Error {
+  constructor() {
+    super("Shared order storage is unavailable")
+    this.name = "OrderStorageUnavailableError"
+  }
+}
+
 /** Insert a new order (called from the cart checkout flow) */
 export async function insertOrder(input: CreateOrderInput): Promise<Order> {
   const defaultTracking = generateTrackingCode()
@@ -278,16 +280,15 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
     is_historical: false,
   }
 
-  // Save to local store and track durable persistence outcome
-  const persistedDisk = saveSingleLocalOrder(localOrder)
-  let persistedCloud = false
+  // Vercel's filesystem is instance-local, so it cannot serve as the order store.
+  const requiresSharedStorage = process.env.VERCEL === "1"
+  const persistedDisk = !requiresSharedStorage && saveSingleLocalOrder(localOrder)
 
   // Save to shared Neon Postgres database when configured
   if (isPostgresConfigured()) {
     try {
       const pgOrder = await pgInsertOrder(localOrder, structuredNotes)
       if (pgOrder) {
-        persistedCloud = true
         saveSingleLocalOrder(pgOrder)
         return pgOrder
       }
@@ -318,7 +319,6 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
         .single()
 
       if (!error && data) {
-        persistedCloud = true
         const parsed = parseOrderNotes(data.notes)
         const mergedCloud: Order = {
           ...data,
@@ -330,7 +330,7 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
         saveSingleLocalOrder(mergedCloud)
         return mergedCloud
       } else if (error) {
-        console.warn("[insertOrder] Supabase insert notice (using local storage fallback):", error.message)
+        console.warn("[insertOrder] Supabase insert failed:", error.message)
       }
     }
   } catch (err) {
@@ -338,7 +338,9 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
     console.warn("[insertOrder] Supabase network/client exception:", err)
   }
 
-  if (!persistedCloud && !persistedDisk) {
+  if (requiresSharedStorage) throw new OrderStorageUnavailableError()
+
+  if (!persistedDisk) {
     throw new Error("Unable to persist order to cloud database or local storage.")
   }
 
