@@ -1,3 +1,4 @@
+import {notifyDevices} from "@/lib/support-push"
 import { NextRequest } from "next/server"
 import {
   fetchAllOrders,
@@ -62,9 +63,10 @@ export async function GET(req: NextRequest) {
   if (blocked) return blocked
 
   try {
-    const isAdmin = await isAuthorizedAdminRequest(req)
-    const session = isAdmin ? null : await getAuthenticatedSession(req)
     const { searchParams } = new URL(req.url)
+    const mine = searchParams.get("scope") === "mine"
+    const isAdmin = !mine && await isAuthorizedAdminRequest(req)
+    const session = isAdmin ? null : await getAuthenticatedSession(req)
     const query = (searchParams.get("q") || searchParams.get("tracking") || "").trim().slice(0, 120)
     const statusParam = searchParams.get("status")
     const actionParam = searchParams.get("action")
@@ -111,7 +113,7 @@ export async function GET(req: NextRequest) {
     }
 
     let orders: Order[]
-    if (isAdmin || session?.role === "admin") {
+    if (isAdmin) {
       orders = await fetchAllOrders()
     } else {
       orders = await fetchOrdersForUser({
@@ -131,9 +133,10 @@ export async function GET(req: NextRequest) {
 
     return jsonWithCors(req, {
       success: true,
+      ...(mine && { owner: session?.userId }),
       count: orders.length,
       orders,
-    })
+    }, { headers: { "Cache-Control": "private, no-store" } })
   } catch (err: unknown) {
     console.error("[api/orders GET] Error:", err)
     return jsonWithCors(
@@ -248,6 +251,7 @@ export async function POST(req: NextRequest) {
 
     scheduleAfterResponse("orders-notify-and-zoho", async () => {
       await Promise.allSettled([
+        notifyDevices("New Go RoBo order"),
         dispatchOrderCameNotifications({
           id: order.id,
           tracking_number: order.tracking_number,

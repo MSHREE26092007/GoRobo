@@ -1,7 +1,9 @@
 "use client"
 
 import React, { useState, useEffect } from "react"
+import { useOrderHistory } from "@/components/use-order-history"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   Package,
   ArrowLeft,
@@ -18,14 +20,13 @@ import {
 } from "lucide-react"
 import { useAuth } from "@/components/auth-context"
 import { OrderCard } from "@/components/OrderCard"
-import { getLocalOrders, Order, phonesMatchCanonically } from "@/lib/orders-local"
-import { InvoiceData } from "@/components/InvoiceTemplate"
 import { CallButton } from "@/components/CallButton"
 import { GoogleLogoIcon } from "@/components/GoogleSignInButton"
 
 export default function OrdersHistoryPage() {
-  const { user, isAuthenticated, isLoading, openAuthModal, signInWithGoogle } = useAuth()
-  const [orders, setOrders] = useState<InvoiceData[]>([])
+  const router = useRouter()
+  const { isAuthenticated, isLoading, openAuthModal, signInWithGoogle } = useAuth()
+  const { orders, loadingOrders, notice } = useOrderHistory()
   const [authError, setAuthError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -58,99 +59,7 @@ export default function OrdersHistoryPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [filterMode, setFilterMode] = useState<"all" | "buzz" | "delivered" | "processing">("all")
 
-  useEffect(() => {
-    if (isLoading) return
-
-    let active = true
-    const controller = new AbortController()
-
-    async function loadOrders() {
-      const userEmail = (user?.email || "").toLowerCase()
-      const userId = user?.uid
-
-      const isUserOrder = (o: {
-        user_id?: string | null
-        customer_email?: string | null
-        phone?: string | null
-      }) => {
-        if (!user) return true // guest sees current guest-scoped device orders only
-        if (userId && o.user_id === userId) return true
-        if (userEmail && (o.customer_email || "").toLowerCase() === userEmail) return true
-        if (user.phone && phonesMatchCanonically(user.phone, o.phone)) return true
-        return false
-      }
-
-      // 1. Always replace displayed orders for the active identity
-      const rawOrders = getLocalOrders().filter(isUserOrder)
-      const currentOrders: InvoiceData[] = rawOrders.map((o) => ({
-        id: o.id,
-        created_at: o.created_at,
-        customer_name: o.customer_name || user?.name || "Customer",
-        phone: o.phone || "+91 91504 74495",
-        delivery_mode: o.delivery_mode || "normal",
-        items: o.items || [],
-        subtotal: o.subtotal || 0,
-        status: o.status || "pending",
-        tracking_number: o.tracking_number,
-        carrier: o.carrier,
-      }))
-      setOrders(currentOrders)
-
-      if (!user) return
-
-      // 2. Refresh from server orders API (scoped to logged-in user) to capture cloud updates
-      try {
-        const queryParams = new URLSearchParams()
-        if (user.uid) queryParams.set("userId", user.uid)
-        if (user.phone) queryParams.set("phone", user.phone)
-        if (user.email) queryParams.set("email", user.email)
-        const url = queryParams.toString() ? `/api/orders?${queryParams.toString()}` : "/api/orders"
-
-        const timer = setTimeout(() => controller.abort(), 6000)
-        const res = await fetch(url, { signal: controller.signal })
-        clearTimeout(timer)
-        if (!active) return
-
-        if (res.ok) {
-          const data = await res.json()
-          if (!active) return
-          if (data.success && Array.isArray(data.orders)) {
-            const serverFiltered = data.orders.filter(isUserOrder)
-            const serverMapped: InvoiceData[] = serverFiltered.map((o: Order) => ({
-              id: o.id,
-              created_at: o.created_at,
-              customer_name: o.customer_name || user?.name || "Customer",
-              phone: o.phone || "+91 91504 74495",
-              delivery_mode: o.delivery_mode || "normal",
-              items: o.items || [],
-              subtotal: o.subtotal || 0,
-              status: o.status || "pending",
-              tracking_number: o.tracking_number,
-              carrier: o.carrier,
-            }))
-            const orderMap = new Map<string, InvoiceData>()
-            serverMapped.forEach((o) => orderMap.set(o.id, o))
-            currentOrders.forEach((o) => orderMap.set(o.id, o))
-            const merged = Array.from(orderMap.values()).sort(
-              (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-            )
-            setOrders(merged)
-          }
-        }
-      } catch {
-        // Ignore abort/offline fallback; local state already reflects current identity
-      }
-    }
-
-    loadOrders()
-    return () => {
-      active = false
-      controller.abort()
-    }
-  }, [user, isLoading])
-
-  // Protected Route Check: Allow viewing local orders on this device even if not logged in to Google
-  if (isLoading) {
+  if (isLoading || loadingOrders) {
     return (
       <div className="flex min-h-[70vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
@@ -165,7 +74,7 @@ export default function OrdersHistoryPage() {
           <Receipt className="h-8 w-8" />
         </div>
         <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
-          Order Invoices &amp; History
+          My Orders
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Sign in with your mobile number or Google account, or explore the catalog to place an order.
@@ -205,11 +114,12 @@ export default function OrdersHistoryPage() {
     )
   }
 
-  // Filter orders
+  const query = searchQuery.trim().toLowerCase()
   const filteredOrders = orders.filter((order) => {
     const matchesSearch =
-      order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      order.items.some((it) => (it.name || it.itemId || "").toLowerCase().includes(searchQuery.toLowerCase()))
+      order.id.toLowerCase().includes(query) ||
+      order.tracking_number?.toLowerCase().includes(query) ||
+      order.items.some((it) => (it.name || it.itemId || "").toLowerCase().includes(query))
 
     if (!matchesSearch) return false
 
@@ -222,6 +132,7 @@ export default function OrdersHistoryPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      {notice}
       {/* Back button & Title */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -234,7 +145,7 @@ export default function OrdersHistoryPage() {
           </Link>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground flex items-center gap-2.5">
             <Package className="h-7 w-7 text-blue-600" />
-            <span>Order History &amp; Invoice Center</span>
+            <span>My Orders</span>
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
             Download certified invoices, review line item breakdowns, and track shipments.
@@ -261,7 +172,7 @@ export default function OrdersHistoryPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by order ID or component name..."
+            placeholder="Search by order ID, tracking code or part..."
             className="w-full rounded-xl border border-border bg-card pl-10 pr-4 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/40"
           />
         </div>
@@ -302,11 +213,22 @@ export default function OrdersHistoryPage() {
         </div>
       </div>
 
-      {/* Orders List */}
-      {filteredOrders.length > 0 ? (
+      <p className="mb-4 text-sm text-muted-foreground">
+        Ordered with just a phone number?{" "}
+        <button onClick={openAuthModal} className="font-semibold text-blue-600 underline">
+          Sign in with the checkout number
+        </button>
+      </p>
+      {orders.length === 0 ? (
+        !notice && <p className="py-8 text-center text-muted-foreground">No orders yet for this account.</p>
+      ) : filteredOrders.length > 0 ? (
         <div className="space-y-4">
           {filteredOrders.map((order) => (
-            <OrderCard key={order.id} order={order} />
+            <OrderCard
+              key={order.id}
+              order={order}
+              onTrack={(code) => router.push("/track?code=" + encodeURIComponent(code))}
+            />
           ))}
         </div>
       ) : (

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server"
 import { z } from "zod"
-import { sendInquiryEmail, InquiryEmailPayload } from "@/lib/email"
+import { recordRequest } from "@/lib/support"
 import { isZohoCrmConfigured, syncLeadToZohoCrm } from "@/lib/zoho-crm"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
@@ -45,17 +45,7 @@ export async function POST(req: NextRequest) {
     }
 
     const data = parsed.data
-    const payload: InquiryEmailPayload = {
-      customerName: data.customerName || "Prospective Client",
-      customerEmail: data.customerEmail,
-      customerPhone: data.customerPhone || undefined,
-      subject: (data.subject || "Customer Inquiry from Go-RoBo AI Assistant").slice(0, 150),
-      message: data.message,
-      source: data.source || "Go-RoBo AI Chatbot Widget",
-      metadata: data.metadata,
-    }
-
-    const result = await sendInquiryEmail(payload)
+    await recordRequest({kind:"Message",name:data.customerName||"Visitor",phone:data.customerPhone,email:data.customerEmail,message:data.message})
 
     if (isZohoCrmConfigured()) {
       await syncLeadToZohoCrm({
@@ -68,28 +58,7 @@ export async function POST(req: NextRequest) {
       }).catch(() => {})
     }
 
-    if (!result.success || (process.env.NODE_ENV === "production" && result.provider === "simulated")) {
-      return jsonWithCors(
-        req,
-        {
-          success: false,
-          provider: result.provider,
-          error: result.success
-            ? "Email delivery service is temporarily unavailable. Please try again shortly."
-            : result.message,
-          timestamp: new Date().toISOString(),
-        },
-        { status: 503 }
-      )
-    }
-
-    return jsonWithCors(req, {
-      success: result.success,
-      id: result.id,
-      provider: result.provider,
-      message: result.message,
-      timestamp: new Date().toISOString(),
-    })
+    return jsonWithCors(req,{success:true,message:"Your inquiry is saved in the support inbox."},{status:201})
   } catch (err: unknown) {
     console.error("[email/route] Error sending notification email:", err)
     return jsonWithCors(

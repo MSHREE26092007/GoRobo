@@ -11,7 +11,6 @@ import {
   Loader2,
   Package,
   Search,
-  ShieldCheck,
   Sparkles,
   Trash2,
   Truck,
@@ -40,8 +39,9 @@ interface OrderLookupInfo {
   created_at: string
   items: OrderLookupItem[]
   requires_auth?: boolean
-  can_upload_directly: boolean
-  requires_phone_last4: boolean
+  parcel_verified: boolean
+  code_issued: boolean
+  code_locked: boolean
 }
 
 interface StagedPhoto {
@@ -60,7 +60,7 @@ const MAX_UPLOAD_JSON_BYTES = 2_500_000
 /** Splits staged photos into size-bounded batches so every request clears Vercel's 4.5 MB limit. */
 function chunkPhotosByPayloadLimit(
   photos: StagedPhoto[],
-  basePayload: { codeOrOrderId: string; phoneLast4?: string; customerNote?: string }
+  basePayload: { codeOrOrderId: string; customerNote?: string }
 ): StagedPhoto[][] {
   const baseBytes = JSON.stringify({ ...basePayload, photos: [] }).length
   const chunks: StagedPhoto[][] = []
@@ -128,6 +128,74 @@ async function compressImageFileToDataUrl(file: File): Promise<string> {
   }
 }
 
+function ParcelConfirmation({ orderId, onVerified }: { orderId: string; onVerified: () => void }) {
+  const [code, setCode] = useState("")
+  const [photo, setPhoto] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+
+  async function choosePhoto(file?: File) {
+    if (!file) return
+    setBusy(true)
+    setError("")
+    setPhoto("")
+    try {
+      const jpeg = await compressImageFileToDataUrl(file)
+      if (jpeg.length > 1800000) throw new Error()
+      setPhoto(jpeg)
+    } catch {
+      setError("Choose a clear, smaller photo of your parcel.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function confirm(event: React.FormEvent) {
+    event.preventDefault()
+    if (busy || !photo || code.length !== 8) return
+    setBusy(true)
+    setError("")
+    try {
+      const response = await fetch("/api/orders/parcel-proof", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, deliveryCode: code, photo }),
+      })
+      const data = await response.json()
+      if (response.ok) onVerified()
+      else setError(data.message || data.error || "Unable to confirm delivery.")
+    } catch {
+      setError("Check your connection and try again.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={confirm} className="space-y-4">
+      <h2 className="text-lg font-bold text-white">Confirm parcel delivery</h2>
+      <p className="text-sm text-white/75">Photograph the parcel with the order label visible. Keep the secret code out of the photo.</p>
+      <label className="block text-sm font-semibold">Parcel photo
+        <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
+          className="mt-2 block w-full text-sm file:mr-3 file:rounded-lg file:bg-white file:px-3 file:py-2 file:text-black"
+          onChange={event => { void choosePhoto(event.target.files?.[0]); event.target.value = "" }} />
+      </label>
+      {photo && <img className="max-h-56 rounded-xl object-contain" src={photo} alt="Selected parcel" />}
+      <label className="block text-sm font-semibold">Delivery code inside the parcel
+        <input required inputMode="numeric" pattern="[0-9]{8}" maxLength={8} autoComplete="off"
+          value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ""))}
+          disabled={busy} placeholder="8 digits"
+          className="mt-2 block w-full max-w-xs rounded-xl border border-white/30 bg-black/40 p-3 font-mono text-lg tracking-widest" />
+      </label>
+      {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+      <button type="submit" disabled={busy || !photo || code.length !== 8}
+        className="rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-black disabled:opacity-50">
+        {busy ? "Processing..." : "Verify delivery"}
+      </button>
+    </form>
+  )
+}
+
 function createStagedPhotoUuid(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID()
@@ -157,7 +225,6 @@ export function ReceivedPhotosUploader() {
     itemId: ALL_KIT_ID,
     itemName: ALL_KIT_LABEL,
   })
-  const [phoneLast4, setPhoneLast4] = useState("")
   const [customerNote, setCustomerNote] = useState("")
   const [processingFiles, setProcessingFiles] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -173,7 +240,6 @@ export function ReceivedPhotosUploader() {
 
   const lookupInputId = useId()
   const mainFileInputId = useId()
-  const last4InputId = useId()
   const noteInputId = useId()
 
   const loadOrderDetails = useCallback(async (codeToFetch: string) => {
@@ -303,20 +369,13 @@ export function ReceivedPhotosUploader() {
       openAuthModal()
       return
     }
-    if (order.requires_phone_last4 && !/^\d{4}$/.test(phoneLast4.trim())) {
-      setSubmitFeedback({
-        tone: "err",
-        text: "Please enter the last 4 digits of your order phone number to confirm component delivery.",
-      })
-      return
-    }
+    if (!order.parcel_verified) return
 
     const gen = orderGenRef.current
     const opId = ++submitOpRef.current
     const codeOrOrderId = order.tracking_number || order.id
     const basePayload = {
       codeOrOrderId,
-      ...(order.requires_phone_last4 ? { phoneLast4: phoneLast4.trim() } : {}),
       customerNote: customerNote.trim() || undefined,
     }
     const batches = chunkPhotosByPayloadLimit([...stagedPhotos], basePayload)
@@ -408,10 +467,10 @@ export function ReceivedPhotosUploader() {
             <div>
               <h1 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
                 <Camera className="size-5 text-emerald-400" />
-                Received Components Photo Verification
+                Parcel verification
               </h1>
               <p className="text-[11px] text-white/55">
-                Upload photos of all components received from Go RoBo after delivery
+                Confirm your delivery with a parcel photo and your secret code.
               </p>
             </div>
           </div>
@@ -495,8 +554,7 @@ export function ReceivedPhotosUploader() {
                 </div>
               </div>
 
-              {/* Checklist of all components in the order */}
-              <div>
+              {order.parcel_verified && <div>
                 <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
                   <Package className="size-3.5 text-emerald-400" />
                   All Components in Your Delivery ({order.items.length})
@@ -560,7 +618,7 @@ export function ReceivedPhotosUploader() {
                     )
                   })}
                 </div>
-              </div>
+              </div>}
             </section>
 
             {/* Main Upload Form */}
@@ -585,12 +643,24 @@ export function ReceivedPhotosUploader() {
                 </div>
               )}
 
-              <form onSubmit={handleSubmitPhotos} className="space-y-5">
+              {!order.requires_auth && (order.status !== "delivered" ? (
+                <p>Verification opens when your order is marked delivered.</p>
+              ) : order.parcel_verified ? (
+                <p role="status" className="mb-5 font-semibold text-emerald-300">Delivery code verified and parcel photo saved.</p>
+              ) : order.code_locked || !order.code_issued ? (
+                <p>{order.code_locked ? "Code locked. Contact GoRobo for a replacement." : "No code has been issued for this order. Contact GoRobo for help."}</p>
+              ) : (
+                <ParcelConfirmation key={order.id} orderId={order.id} onVerified={() => {
+                  setOrder(current => current?.id === order.id ? { ...current, parcel_verified: true } : current)
+                }} />
+              ))}
+
+              {order.parcel_verified && <form onSubmit={handleSubmitPhotos} className="space-y-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h2 className="text-base font-bold text-white flex items-center gap-2">
                       <Sparkles className="size-4 text-emerald-400" />
-                      Upload Photos of All Received Components
+                      Add component photos (optional)
                     </h2>
                     <p className="mt-0.5 text-xs text-white/60">
                       Take a clear photo showing all received boards/modules laid out together, or add photos component-by-component above.
@@ -695,23 +765,6 @@ export function ReceivedPhotosUploader() {
                   </div>
                 )}
 
-                {order.requires_phone_last4 && (
-                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5">
-                    <label htmlFor={last4InputId} className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-amber-200">
-                      <ShieldCheck className="size-4 text-amber-400" />
-                      Confirm Delivery Receipt: Last 4 digits of your order mobile number *
-                    </label>
-                    <input
-                      id={last4InputId}
-                      value={phoneLast4}
-                      onChange={(e) => setPhoneLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                      placeholder="e.g. 1897"
-                      maxLength={4}
-                      className="mt-1 w-40 rounded-lg border border-amber-400/40 bg-black/50 px-3 py-1.5 font-mono text-sm text-white outline-none focus:border-emerald-400"
-                    />
-                  </div>
-                )}
-
                 <div>
                   <label htmlFor={noteInputId} className="mb-1 block text-xs font-medium text-white/70">
                     Delivery / Condition Note (Optional)
@@ -752,7 +805,7 @@ export function ReceivedPhotosUploader() {
                         }`}
                   </button>
                 </div>
-              </form>
+              </form>}
             </section>
 
             {/* Saved Photos Gallery */}

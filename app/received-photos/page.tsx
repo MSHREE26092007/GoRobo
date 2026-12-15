@@ -3,9 +3,9 @@ import type { Metadata } from "next"
 import { ReceivedPhotosUploader } from "@/components/ReceivedPhotosUploader"
 
 export const metadata: Metadata = {
-  title: "Upload Received Components Photos | Go RoBo",
+  title: "Verify parcel delivery | Go RoBo",
   description:
-    "Upload confirmation photos of all robotics and electronics components received from your Go RoBo delivery.",
+    "Enter your delivery code and submit a parcel photo to confirm receipt.",
 }
 
 export default function ReceivedPhotosPage() {

@@ -1,3 +1,4 @@
+import {notifyDevices} from "@/lib/support-push"
 import { NextRequest } from "next/server"
 import { insertOrder, fetchAllOrders, OrderStorageUnavailableError } from "@/lib/orders-db"
 import { dispatchOrderCameNotifications } from "@/lib/notifications"
@@ -120,6 +121,7 @@ export async function POST(req: NextRequest) {
 
     scheduleAfterResponse("gorobo-order-post", async () => {
       await Promise.allSettled([
+        notifyDevices("New Go RoBo order"),
         dispatchOrderCameNotifications({
           id: placed.id,
           tracking_number: placed.tracking_number,

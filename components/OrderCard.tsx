@@ -16,8 +16,9 @@ import {
   ExternalLink,
   Phone,
 } from "lucide-react"
+import { useAuth } from "@/components/auth-context"
 import { formatINR } from "@/lib/products"
-import { buildOrderInvoicePdfUrl, sanitizeInvoicePdfFilename } from "@/lib/orders-local"
+import { sanitizeInvoicePdfFilename } from "@/lib/orders-local"
 import { InvoiceTemplate, InvoiceData } from "@/components/InvoiceTemplate"
 
 interface OrderCardProps {
@@ -26,6 +27,8 @@ interface OrderCardProps {
 }
 
 export function OrderCard({ order, onTrack }: OrderCardProps) {
+  const { isAuthenticated, openAuthModal } = useAuth()
+  const [downloadError, setDownloadError] = useState("")
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [isDownloading, setIsDownloading] = useState(false)
 
@@ -73,20 +76,23 @@ export function OrderCard({ order, onTrack }: OrderCardProps) {
   const badge = getStatusBadge(order.status)
   const BadgeIcon = badge.icon
 
-  const invoicePdfUrl = buildOrderInvoicePdfUrl({
-    id: order.id,
-    customerName: order.customer_name,
-    deliveryMode: order.delivery_mode,
-    amount: subtotal,
-    status: order.status,
-  })
+  const invoicePdfUrl = "/api/pdf?orderId=" + encodeURIComponent(order.id)
   const invoicePdfFilename = sanitizeInvoicePdfFilename(order.id)
 
   const handleDownloadInvoice = async () => {
+    setDownloadError("")
+    if (!isAuthenticated) {
+      openAuthModal()
+      return
+    }
     setIsDownloading(true)
     try {
       const res = await fetch(invoicePdfUrl, { credentials: "same-origin" })
-      if (!res.ok) throw new Error("Failed to download PDF")
+      if (res.status === 401 || res.status === 403) {
+        setDownloadError("Sign in with the account or verified phone number used for this order.")
+        return
+      }
+      if (!res.ok || !res.headers.get("content-type")?.includes("application/pdf")) throw new Error("Invoice unavailable")
       const blob = await res.blob()
       const objectUrl = URL.createObjectURL(blob)
       const a = document.createElement("a")
@@ -96,8 +102,8 @@ export function OrderCard({ order, onTrack }: OrderCardProps) {
       a.click()
       document.body.removeChild(a)
       URL.revokeObjectURL(objectUrl)
-    } catch (err) {
-      console.error("Failed to trigger PDF download:", err)
+    } catch {
+      setDownloadError("Could not download this invoice. Please try again.")
     } finally {
       setTimeout(() => setIsDownloading(false), 800)
     }
@@ -228,25 +234,26 @@ export function OrderCard({ order, onTrack }: OrderCardProps) {
               }`}
             >
               <Download className={`h-3.5 w-3.5 ${isDownloading ? "animate-bounce" : ""}`} />
-              <span>{isDownloading ? "Generating PDF..." : order.status === "delivered" ? "Download Tax Invoice (Delivered)" : "Download Bill / Invoice"}</span>
+              <span>{!isAuthenticated ? "Sign in to download invoice" : isDownloading ? "Generating PDF..." : order.status === "delivered" ? "Download Tax Invoice (Delivered)" : "Download Bill / Invoice"}</span>
             </button>
 
             {order.status === "delivered" && (
               <Link
-                href={`/received-photos?code=${encodeURIComponent(order.tracking_number || order.id)}`}
+                href={`/received-photos?code=${encodeURIComponent(order.id)}`}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3.5 py-2 text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/25 transition-colors"
               >
                 <Camera className="h-3.5 w-3.5" />
-                <span>Upload Received Photos</span>
+                <span>Verify parcel delivery</span>
               </Link>
             )}
           </div>
+          {downloadError && <p role="alert" className="mt-2 text-sm text-destructive">{downloadError}</p>}
         </div>
       </div>
 
       {/* Invoice Modal Preview */}
       {isPreviewOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="relative my-8 w-full max-w-4xl">
             <InvoiceTemplate order={order} onClose={() => setIsPreviewOpen(false)} />
           </div>

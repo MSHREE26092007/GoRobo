@@ -60,6 +60,18 @@ export async function GET(req: NextRequest) {
   const code = searchParams.get("code") || ""
   const state = searchParams.get("state") || ""
 
+  // Admin sign-ins use this registered Google redirect, but only the admin
+  // origin holds the PKCE verifier and can exchange the one-time code.
+  if (/^admin\.[A-Za-z0-9_-]{43}$/.test(state)) {
+    const target = new URL("https://gorobo-admin.vercel.app/api/admin/google/callback")
+    target.searchParams.set("state", state)
+    if (code && !errorParam) target.searchParams.set("code", code)
+    const redirect = NextResponse.redirect(target)
+    redirect.headers.set("Cache-Control", "no-store")
+    redirect.headers.set("Referrer-Policy", "no-referrer")
+    return redirect
+  }
+
   const stateCookie = req.cookies.get("gorobo_google_oauth_state")?.value
   const parsedState = parseSignedEphemeralToken<GoogleOAuthStatePayload>(stateCookie, 10 * 60 * 1000)
   const cookieValid = Boolean(

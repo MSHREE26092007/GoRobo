@@ -5,7 +5,9 @@
 
 import crypto from "crypto"
 import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "./local-store"
-import { normalizePhoneForQuery, phonesMatchCanonically } from "./orders-local"
+import { syncPendingOrders } from "./order-mirror"
+import { scheduleAfterResponse } from "./background-task"
+import { normalizePhoneForQuery, matchesOrderOwner } from "./orders-local"
 import {
   getSupabaseAdmin,
   isSupabaseReachable,
@@ -293,6 +295,7 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
     try {
       const pgOrder = await pgInsertOrder(localOrder, structuredNotes)
       if (pgOrder) {
+        scheduleAfterResponse("order-sync",async()=>{await syncPendingOrders()})
         saveSingleLocalOrder(pgOrder)
         return pgOrder
       }
@@ -455,15 +458,7 @@ export async function fetchOrdersForUser(filters: {
   phone?: string | null
   email?: string | null
 }): Promise<Order[]> {
-  const cleanEmail = (filters.email || "").trim().toLowerCase()
-  const userId = filters.userId?.trim()
-
-  const matchesFilters = (order: Order): boolean => {
-    if (userId && order.user_id === userId) return true
-    if (cleanEmail && order.customer_email?.trim().toLowerCase() === cleanEmail) return true
-    if (filters.phone && phonesMatchCanonically(filters.phone, order.phone)) return true
-    return false
-  }
+  const matchesFilters = (order: Order) => matchesOrderOwner(order, filters)
 
   if (isPostgresConfigured()) {
     try {

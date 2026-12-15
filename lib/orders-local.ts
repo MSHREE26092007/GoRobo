@@ -53,6 +53,30 @@ export function isHistoricalOrder(order: Order): boolean {
   return !isNaN(date) && date < new Date(HISTORICAL_CUTOFF_ISO).getTime()
 }
 
+// Only legacy or guest purchases can be recovered by verified contact details.
+export function matchesOrderOwner(
+  order: Pick<Order, "user_id" | "customer_email"> & { phone?: string | null },
+  identity: { userId?: string | null; email?: string | null; phone?: string | null }
+): boolean {
+  if (order.user_id) return order.user_id === identity.userId
+  const email = identity.email?.trim().toLowerCase()
+  if (email && email === order.customer_email?.trim().toLowerCase()) return true
+  return phonesMatchCanonically(identity.phone, order.phone)
+}
+
+export function mergeServerOrders<T extends Pick<Order, "id" | "created_at">>(
+  serverOrders: readonly T[],
+  localOrders: readonly T[],
+): T[] {
+  const ordersById = new Map<string, T>()
+  for (const order of localOrders) ordersById.set(order.id, order)
+  for (const order of serverOrders) ordersById.set(order.id, order)
+
+  return Array.from(ordersById.values()).sort(
+    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+  )
+}
+
 export type CreateOrderInput = {
   customer_name: string
   phone: string
@@ -160,7 +184,7 @@ function scrubLegacyOrderStorage(): void {
  */
 export function setActiveOrderCacheScope(userId?: string | null): void {
   const nextScope = userId?.trim() || "guest"
-  if (activeOrderCacheScope !== nextScope && activeOrderCacheScope !== "guest") {
+  if (activeOrderCacheScope !== nextScope) {
     sessionOrdersByScope.delete(activeOrderCacheScope)
   }
   activeOrderCacheScope = nextScope
@@ -186,6 +210,8 @@ export function saveLocalOrders(orders: Order[]): void {
 }
 
 export function saveSingleLocalOrder(order: Order): void {
+  // Checkout may finish after the customer signs out or switches accounts.
+  if ((order.user_id || "guest") !== activeOrderCacheScope) return
   const existing = getLocalOrders()
   const idx = existing.findIndex((o) => o.id === order.id)
   if (idx >= 0) {

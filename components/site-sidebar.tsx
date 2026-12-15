@@ -213,7 +213,7 @@ export function SiteSidebar({
           />
           <SidebarItem
             icon={<Package className="size-5 text-blue-400" aria-hidden="true" />}
-            label="Order History"
+            label="My Orders"
             isActive={pathname === "/dashboard/orders" || pathname === "/orders"}
             rightElement={
               <span className="rounded-full bg-blue-500/20 px-1.5 py-0.5 text-[9px] font-bold text-blue-600 dark:text-blue-400">
@@ -286,7 +286,7 @@ export function SiteSidebar({
               />
               <SidebarItem
                 icon={<Package className="size-5" aria-hidden="true" />}
-                label="Orders &amp; Invoices"
+                label="My Orders"
                 isActive={pathname === "/dashboard/orders"}
                 onClick={() => router.push("/dashboard/orders")}
               />

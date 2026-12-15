@@ -78,7 +78,7 @@ export const SHOP_NAV_ITEMS: ShopNavItem[] = [
   },
   {
     href: "/dashboard/orders",
-    label: "Order History",
+    label: "My Orders",
     icon: Package,
     badge: "Invoices",
     badgeClassName:
@@ -121,7 +121,7 @@ export const ACCOUNT_NAV_ITEMS: Array<{
   icon: LucideIcon
 }> = [
   { href: "/dashboard", label: "Dashboard", icon: User },
-  { href: "/dashboard/orders", label: "Orders & Invoices", icon: Package },
+  { href: "/dashboard/orders", label: "My Orders", icon: Package },
   { href: "/dashboard/billing", label: "Billing & Addresses", icon: Receipt },
 ]
 

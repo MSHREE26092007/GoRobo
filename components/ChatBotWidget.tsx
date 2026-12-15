@@ -304,7 +304,7 @@ export function ChatBotWidget() {
           {
             id: `email_sent_${Date.now()}`,
             role: "system",
-            content: `**Inquiry Dispatched!** An automated notification has been sent directly to **goroboservices@gmail.com**. Our engineering team will review your message and email you shortly at **${leadEmail}**.`,
+            content: `**Inquiry received.** Our engineering team can reply to your email.`,
             timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
             isEmailTrigger: true,
           },
