@@ -67,7 +67,10 @@ import {
 } from "@/lib/geolocation"
 import { useDeliveryLocation } from "@/components/location/DeliveryLocationContext"
 import { LocationAccuracyMap } from "@/components/location/LocationAccuracyMap"
-import { CustomerOrderTrackingView } from "@/components/location/CustomerOrderTrackingView"
+import {
+  CustomerOrderTrackingView,
+  type CustomerOrderTrackingProps,
+} from "@/components/location/CustomerOrderTrackingView"
 
 const CUSTOMER_STORAGE_KEY = "gorobo-customer-details"
 
@@ -98,7 +101,6 @@ export default function CartPage() {
   const [submissionError, setSubmissionError] = useState("")
   const [confirmModalOpen, setConfirmModalOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [countdown, setCountdown] = useState<number | null>(null)
   const [targetWhatsappUrl, setTargetWhatsappUrl] = useState<string>("")
 
   // GPS Location state
@@ -203,26 +205,16 @@ export default function CartPage() {
     }
   }, [])
 
-  // Handle 3-second redirect countdown after confirmation
-  useEffect(() => {
-    if (countdown === null) return
+  const [createdOrder, setCreatedOrder] = useState<CustomerOrderTrackingProps["order"] | null>(null)
 
-    if (countdown === 0) {
-      if (targetWhatsappUrl) {
-        window.open(targetWhatsappUrl, "_blank", "noopener,noreferrer")
-      }
-      clear()
-      return
+  const closeConfirmation = () => {
+    if (isSubmitting) return
+    setConfirmModalOpen(false)
+    if (createdOrder) {
+      setCreatedOrder(null)
+      router.push("/")
     }
-
-    const timer = setTimeout(() => {
-      setCountdown((prev) => (prev !== null ? prev - 1 : null))
-    }, 1000)
-
-    return () => clearTimeout(timer)
-  }, [countdown, targetWhatsappUrl, clear])
-
-  const [createdOrder, setCreatedOrder] = useState<{ id: string; tracking_number?: string; total?: number } | null>(null)
+  }
 
   const handleStartCheckout = () => {
     setValidationError("")
@@ -308,18 +300,27 @@ export default function CartPage() {
         userEmail: user?.email,
         doorstepAddress: doorstepAddress.trim() ? doorstepAddress.trim().slice(0, 500) : undefined,
       })
-      if (order) {
-        setCreatedOrder({
-          id: order.id,
-          tracking_number: order.tracking_number,
-          total: order.total,
-        })
-      } else {
-        setSubmissionError("Order creation encountered a temporary delay. You can connect directly via WhatsApp.")
-      }
+      setCreatedOrder({
+        id: order.id,
+        tracking_number: order.tracking_number,
+        customer_name: name,
+        phone,
+        delivery_mode: deliveryMode,
+        total: order.total,
+        items: lines.map(({ product, qty }) => ({
+          name: product.name,
+          quantity: qty,
+          price: product.price,
+          total_price: product.price * qty,
+        })),
+        doorstep_address: doorstepAddress,
+        created_at: order.created_at,
+        delivery_estimate: etaFormatted,
+      })
+      clear()
     } catch (err) {
-      console.warn("Order recording failed, proceeding to WhatsApp inquiry:", err)
-      setSubmissionError("Order processing was delayed. You can confirm directly via WhatsApp.")
+      console.warn("Order confirmation failed:", err)
+      setSubmissionError("We couldn't confirm your order. Your cart is saved. Contact us on WhatsApp to check the order status.")
     }
 
     setIsSubmitting(false)
@@ -1041,15 +1042,7 @@ export default function CartPage() {
       {/* 2-Step Confirmation Modal */}
       <Modal
         isOpen={confirmModalOpen}
-        onClose={() => {
-          if (!createdOrder) {
-            setConfirmModalOpen(false)
-          } else {
-            clear()
-            setConfirmModalOpen(false)
-            router.push("/")
-          }
-        }}
+        onClose={closeConfirmation}
         title={!createdOrder ? "Confirm Your Order" : "Order Dispatch Telemetry"}
         maxWidth={createdOrder ? "max-w-4xl" : "max-w-lg"}
       >
@@ -1109,7 +1102,7 @@ export default function CartPage() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#25D366] px-3.5 py-1.5 font-semibold text-slate-950 hover:bg-[#20ba59] transition"
                   >
-                    <span>Confirm Order on WhatsApp</span>
+                    <span>Check Order on WhatsApp</span>
                     <ArrowRight className="size-3.5" />
                   </a>
                 )}
@@ -1138,28 +1131,8 @@ export default function CartPage() {
         ) : (
           <div className="py-2">
             <CustomerOrderTrackingView
-              order={{
-                id: createdOrder.id,
-                tracking_number: createdOrder.tracking_number,
-                customer_name: name,
-                phone: phone,
-                delivery_mode: deliveryMode,
-                total: createdOrder.total || total,
-                items: lines.map((l) => ({
-                  name: l.product.name,
-                  quantity: l.qty,
-                  price: l.product.price,
-                  total_price: l.product.price * l.qty,
-                })),
-                doorstep_address: doorstepAddress,
-                created_at: new Date().toISOString(),
-                delivery_estimate: etaFormatted,
-              }}
-              onClose={() => {
-                clear()
-                setConfirmModalOpen(false)
-                router.push("/")
-              }}
+              order={createdOrder}
+              onClose={closeConfirmation}
             />
           </div>
         )}
