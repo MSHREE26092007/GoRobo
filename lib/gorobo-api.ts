@@ -164,8 +164,8 @@ export async function fetchItems(): Promise<Product[] | null> {
 }
 
 /**
- * Places a GoRoBo order with guaranteed zero-loss fallback.
- * Routes to /api/gorobo/orders and falls back to insertOrder directly if network fails.
+ * Places a GoRoBo order through the API, with a direct insert fallback for
+ * server callers that have registered one.
  */
 export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
   const baseUrl = getApiBaseUrl()
@@ -199,7 +199,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
         throw new Error(data?.error || `Order failed (${res.status})`)
       }
     }
-    if (res.ok && data?.success && data?.order) {
+    if (res.ok && data?.success === true && typeof data.order?.id === "string" && data.order.id.trim()) {
       placed = data.order as PlacedOrder
       try {
         const { saveSingleLocalOrder } = await import("@/lib/orders-local")
@@ -221,6 +221,8 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
           doorstep_address: input.doorstepAddress || null,
         })
       } catch {}
+    } else if (res.ok) {
+      throw new Error("Go RoBo did not return an order confirmation.")
     }
   } catch (apiErr) {
     if (typeof window !== "undefined") {
@@ -263,21 +265,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
     }
   }
 
-  if (!placed) {
-    const fallbackId = `ORD-${Date.now().toString(36).toUpperCase()}`
-    placed = {
-      id: fallbackId,
-      user_name: input.name,
-      phone_number: input.phone,
-      items: input.items,
-      total: calculatedSubtotal,
-      delivery_mode: input.deliveryMode ?? "normal",
-      maps_url: input.mapsUrl,
-      created_at: new Date().toISOString(),
-      user_id: input.userId,
-      customer_email: input.userEmail,
-    }
-  }
+  if (!placed) throw new Error("Go RoBo did not return an order confirmation.")
 
   return placed
 }

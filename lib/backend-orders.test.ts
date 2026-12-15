@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { insertOrder, findOrderByTracking, updateOrder } from "@/lib/orders-db"
 import { placeOrder } from "@/lib/gorobo-api"
 import { sendOrderNotificationEmail } from "@/lib/email"
@@ -95,6 +95,24 @@ describe("Go RoBo Backend Orders & Checkout Pipeline", () => {
     expect(placed.user_name).toBe("Cart Checkout Customer")
     expect(placed.items.length).toBe(2)
   }, 15000)
+
+  it.each([
+    { success: false },
+    { success: true },
+    { success: true, order: { id: " " } },
+  ])("rejects an unconfirmed checkout response in the browser (%j)", async (body) => {
+    vi.stubGlobal("window", {})
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(body)))
+    try {
+      await expect(placeOrder({
+        name: "Checkout Tester",
+        phone: "9876543210",
+        items: [{ itemId: "esp32-nodemcu", quantity: 1 }],
+      })).rejects.toThrow("Go RoBo did not return an order confirmation.")
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 
   it("pushes logged-in user order with userId, email, and doorstep address to database and Supabase", async () => {
     const testUserId = `user_maker_${Date.now()}`
