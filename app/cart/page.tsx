@@ -47,7 +47,6 @@ import {
   View,
 } from "@amazecontinuityprojects/amazeui"
 import { formatINR } from "@/lib/products"
-import { buildCartInquiryUrl } from "@/lib/contact"
 import { placeOrder } from "@/lib/gorobo-api"
 import { useCart } from "@/components/cart-context"
 import { useAuth, type Address } from "@/components/auth-context"
@@ -56,7 +55,7 @@ import { CartProductSearch } from "@/components/cart-product-search"
 import { ThemeSwitcher } from "@/components/theme-switcher"
 import { GoRoboLogo } from "@/components/gorobo-logo"
 import { ResponsiveButton } from "@/components/responsive-button"
-import { CONTACT_EMAIL, CONTACT_PHONE, WHATSAPP_CHANNEL_URL } from "@/lib/contact"
+import { CONTACT_EMAIL, CONTACT_PHONE, WHATSAPP_CHANNEL_URL, WHATSAPP_NUMBER } from "@/lib/contact"
 import { SHOW_BUZZ_EXTRA_CHARGES } from "@/lib/site"
 import {
   formatResolvedAddress,
@@ -101,7 +100,6 @@ export default function CartPage() {
   const [submissionError, setSubmissionError] = useState("")
   const [confirmModalOpen, setConfirmModalOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [targetWhatsappUrl, setTargetWhatsappUrl] = useState<string>("")
 
   // GPS Location state
   const [isLocating, setIsLocating] = useState(false)
@@ -272,17 +270,6 @@ export default function CartPage() {
     }
 
     const cleanMapsUrl = mapsUrl.trim() ? mapsUrl.trim().slice(0, 500) : undefined
-    const fullLocation = doorstepAddress.trim()
-      ? `${doorstepAddress.trim()} ${cleanMapsUrl ? `(${cleanMapsUrl})` : ""}`.trim()
-      : cleanMapsUrl || ""
-
-    const whatsappUrl = buildCartInquiryUrl(lines, {
-      deliveryMode,
-      name: name.trim(),
-      phone: digits,
-      mapsUrl: fullLocation || undefined,
-    })
-    setTargetWhatsappUrl(whatsappUrl)
 
     try {
       const order = await placeOrder({
@@ -1095,17 +1082,17 @@ export default function CartPage() {
             {submissionError && (
               <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive text-center font-medium space-y-2">
                 <p>⚠️ {submissionError}</p>
-                {targetWhatsappUrl && (
-                  <a
-                    href={targetWhatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#25D366] px-3.5 py-1.5 font-semibold text-slate-950 hover:bg-[#20ba59] transition"
-                  >
-                    <span>Check Order on WhatsApp</span>
-                    <ArrowRight className="size-3.5" />
-                  </a>
-                )}
+                <a
+                  href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+                    `Hi Go RoBo, could you check whether my checkout went through? Name: ${name.trim()}. Phone: ${phone.trim()}.`,
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#25D366] px-3.5 py-1.5 font-semibold text-slate-950 hover:bg-[#20ba59] transition"
+                >
+                  <span>Check Order on WhatsApp</span>
+                  <ArrowRight className="size-3.5" />
+                </a>
               </div>
             )}
 
