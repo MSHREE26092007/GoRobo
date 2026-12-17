@@ -1,3 +1,4 @@
+import { readDelivery, sealDelivery } from "./private-delivery"
 /**
  * Orders database layer. Vercel checkout requires shared order storage.
  * On a self-hosted instance, the local order store can serve as a fallback.
@@ -19,6 +20,7 @@ import {
   pgInsertOrder,
   pgFetchAllOrders,
   pgFetchOrdersForUser,
+  queryNeon,
   pgUpdateOrder,
   pgDeleteOrder,
   pgSyncOrders,
@@ -428,7 +430,7 @@ export async function fetchAllOrders(): Promise<Order[]> {
           user_id: parsed.user_id || row.user_id || null,
           customer_email: parsed.customer_email || row.customer_email || null,
           doorstep_address: parsed.doorstep_address || row.doorstep_address || null,
-          carrier_tracking_url: parsed.carrier_tracking_url || row.carrier_tracking_url || null,
+          carrier_tracking_url: readDelivery(row.id, row.notes) || parsed.carrier_tracking_url || row.courier_tracking_url || row.carrier_tracking_url || null,
           notes: parsed.display_notes !== undefined ? parsed.display_notes : row.notes,
           is_historical: isHistorical,
         }
@@ -487,10 +489,112 @@ export async function fetchOrdersForUser(filters: {
 }
 
 /** Update an order (admin: change status, add tracking, notes, etc.) */
+export async function updatePrivateOrder(
+  id: string,
+  patch: Partial<Pick<Order, "status" | "payment_status" | "tracking_number" | "carrier" | "notes" | "invoice_number" | "invoice_generated_at" | "delivered_at" | "invoice_url" | "carrier_tracking_url">>,
+): Promise<Order | null> {
+  const postgres = isPostgresConfigured()
+  const localOnly = !postgres && !process.env.SUPABASE_SERVICE_ROLE_KEY &&
+    process.env.NODE_ENV !== "production" && !process.env.VERCEL
+  let existing: Order | undefined
+  if (postgres) {
+    const rows = await queryNeon<Order>("SELECT * FROM public.orders WHERE id = $1::uuid", [id])
+    existing = rows[0]
+  } else if (localOnly) {
+    existing = getLocalOrders().find(order => order.id === id)
+  } else {
+    const { data, error } = await getSupabase().from("orders").select("*").eq("id", id).maybeSingle()
+    if (error) throw error
+    existing = data as Order
+  }
+  if (!existing) return null
+
+  let finalPatch = { ...patch }
+  for (const key of Object.keys(finalPatch) as (keyof typeof finalPatch)[]) {
+    if (finalPatch[key] === undefined) delete finalPatch[key]
+  }
+
+  // Status-only saves must leave the customer and tracking metadata untouched.
+  if (patch.notes !== undefined || patch.carrier_tracking_url !== undefined) {
+    const previous = parseOrderNotes(existing.notes)
+    let metadata: Record<string, unknown> = {}
+    try {
+      const parsed = JSON.parse(existing.notes || "null")
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) metadata = parsed
+    } catch { /* plain text note */ }
+    // Keep private links out of shared storefront fields, including the legacy notes key.
+    if (patch.carrier_tracking_url !== undefined) {
+      metadata.privateDelivery = patch.carrier_tracking_url ? sealDelivery(id, patch.carrier_tracking_url) : null
+      if ("courier_tracking_url" in existing) Object.assign(finalPatch, { courier_tracking_url: null })
+      if ("carrier_tracking_url" in existing) finalPatch.carrier_tracking_url = null
+      else delete finalPatch.carrier_tracking_url
+    }
+    const url = patch.carrier_tracking_url === undefined
+      ? previous.carrier_tracking_url ?? existing.carrier_tracking_url
+      : null
+    if (Object.keys(metadata).length || url || existing.user_id || existing.customer_email || existing.doorstep_address) {
+      finalPatch.notes = JSON.stringify({
+        ...metadata,
+        userId: previous.user_id ?? existing.user_id ?? null,
+        customerEmail: previous.customer_email ?? existing.customer_email ?? null,
+        doorstepAddress: previous.doorstep_address ?? existing.doorstep_address ?? null,
+        carrierTrackingUrl: url ?? null,
+        customNote: patch.notes === undefined ? previous.display_notes : patch.notes,
+      })
+    }
+  }
+
+  // Auto-generate certified invoice if marked as delivered
+  if (patch.status === "delivered") {
+    const rawCode = patch.tracking_number || existing?.tracking_number || ""
+    const trackingCode = /^GRB-[a-z0-9-]+$/i.test(rawCode) ? rawCode : id.slice(0, 8).toUpperCase()
+    const invoiceNumber = patch.invoice_number || existing?.invoice_number || `INV-${trackingCode}-${new Date().getFullYear()}`
+    const invoiceGeneratedAt = patch.invoice_generated_at || existing?.invoice_generated_at || new Date().toISOString()
+    const deliveredAt = patch.delivered_at || existing?.delivered_at || new Date().toISOString()
+    const invoiceUrl = patch.invoice_url || existing?.invoice_url || `/api/pdf?orderId=${encodeURIComponent(id)}`
+
+    finalPatch = {
+      ...finalPatch,
+      invoice_number: invoiceNumber,
+      invoice_generated_at: invoiceGeneratedAt,
+      delivered_at: deliveredAt,
+      invoice_url: invoiceUrl,
+    }
+  }
+
+  let saved: Order | null
+  if (postgres) {
+    saved = await pgUpdateOrder(id, finalPatch)
+  } else if (localOnly) {
+    saved = { ...existing, ...finalPatch }
+  } else {
+    const { data, error } = await getSupabase().from("orders")
+      .update(finalPatch).eq("id", id).select().single()
+    if (error) throw error
+    saved = data as Order
+  }
+  if (!saved || (patch.status && saved.status !== patch.status)) {
+    throw new Error("Order database did not confirm the update")
+  }
+  if (!postgres && !localOnly) {
+    const parsed = parseOrderNotes(saved.notes)
+    saved = { ...saved, notes: parsed.display_notes,
+      carrier_tracking_url: readDelivery(saved.id, saved.notes) ?? parsed.carrier_tracking_url ?? saved.carrier_tracking_url ?? null }
+  }
+  if (localOnly) {
+    saveSingleLocalOrder(saved)
+    return { ...saved, carrier_tracking_url: readDelivery(id, saved.notes), notes: parseOrderNotes(saved.notes).display_notes }
+  }
+  if (patch.carrier_tracking_url && saved.carrier_tracking_url !== patch.carrier_tracking_url) throw new Error("Private delivery save could not be verified")
+  saveSingleLocalOrder(saved)
+  return saved
+}
+
 export async function updateOrder(
   id: string,
   patch: Partial<Pick<Order, "status" | "payment_status" | "tracking_number" | "carrier" | "notes" | "invoice_number" | "invoice_generated_at" | "delivered_at" | "invoice_url" | "carrier_tracking_url">>,
 ): Promise<Order | null> {
+  if (patch.carrier_tracking_url !== undefined || patch.notes !== undefined) return updatePrivateOrder(id, patch)
   const requiresSharedStorage = requiresSharedOrderStorage()
   let sharedOrderNotFound = false
   const local = getLocalOrders()
@@ -503,27 +607,7 @@ export async function updateOrder(
 
   let finalPatch: Partial<Order> = { ...patch }
 
-  // Preserve persisted owner/address/email/notes metadata when modifying fields on a cold instance
-  const trackingUrl =
-    patch.carrier_tracking_url !== undefined
-      ? patch.carrier_tracking_url
-      : existing?.carrier_tracking_url ?? null
-  if (
-    trackingUrl ||
-    existing?.user_id ||
-    existing?.customer_email ||
-    existing?.doorstep_address ||
-    patch.notes !== undefined
-  ) {
-    finalPatch.notes = formatOrderNotes({
-      userId: existing?.user_id,
-      customerEmail: existing?.customer_email,
-      doorstepAddress: existing?.doorstep_address,
-      carrierTrackingUrl: trackingUrl,
-      notes: patch.notes !== undefined ? patch.notes : existing?.notes,
-    })
-  }
-
+  // Keep encrypted notes unchanged on status-only updates.
   // Auto-generate certified invoice if marked as delivered
   if (patch.status === "delivered") {
     const resolvedTracking =
@@ -886,7 +970,7 @@ export async function findOrderByTracking(
             user_id: parsed.user_id || matched.user_id || null,
             customer_email: parsed.customer_email || matched.customer_email || null,
             doorstep_address: parsed.doorstep_address || matched.doorstep_address || null,
-            carrier_tracking_url: parsed.carrier_tracking_url || matched.carrier_tracking_url || null,
+            carrier_tracking_url: readDelivery(matched.id, matched.notes) || parsed.carrier_tracking_url || matched.courier_tracking_url || matched.carrier_tracking_url || null,
             notes: parsed.display_notes !== undefined ? parsed.display_notes : matched.notes,
           } as Order
         }

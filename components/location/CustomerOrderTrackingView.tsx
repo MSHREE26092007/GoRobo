@@ -134,7 +134,6 @@ export function CustomerOrderTrackingView({
   isStandalonePage = false,
 }: CustomerOrderTrackingProps) {
   const [order, setOrder] = useState(initialOrder)
-  const [copied, setCopied] = useState(false)
   const [showQACert, setShowQACert] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
 
@@ -197,17 +196,8 @@ export function CustomerOrderTrackingView({
 
   // Clean ETA string (strictly time alone, no raw carrier details)
   const displayEta = useMemo(() => {
-    const raw = order.hyperlocal_tracking?.eta || order.delivery_estimate
-    if (!raw) {
-      return order.delivery_mode === "buzz" ? "15–25 mins" : "1–2 days"
-    }
-    const clean = raw.trim()
-    // Extract minute values if present
-    const minsMatch = clean.match(/([0-9]+(?:\s*[-–]\s*[0-9]+)?\s*(?:mins|min|minutes|hrs|hours))/i)
-    if (minsMatch) return `${minsMatch[1]}`
-    const timeMatch = clean.match(/([0-9]{1,2}:[0-9]{2}\s*(?:am|pm)?)/i)
-    if (timeMatch) return `By ${timeMatch[1]}`
-    return clean.replace(/^(?:arriving in|eta\s*[:\s-]*)/i, "").trim()
+    const raw = order.delivery_estimate || ""
+    return /^(?:Estimated delivery: )?(?:\d{1,3}(?:–\d{1,3})? min|\d{1,2}:\d{2}(?: [AP]M)?|Cancelled|Delivered)$/.test(raw) ? raw : "ETA unavailable"
   }, [order.hyperlocal_tracking?.eta, order.delivery_estimate, order.delivery_mode])
 
   // Parse countdown seconds from ETA
@@ -230,13 +220,6 @@ export function CustomerOrderTrackingView({
     return `${m}m ${s < 10 ? "0" : ""}${s}s`
   }, [])
 
-  const handleCopyCode = () => {
-    const code = order.tracking_number || order.id
-    if (!code) return
-    navigator.clipboard.writeText(code)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
 
   const handleManualRefresh = async () => {
     const code = order.tracking_number || order.id
@@ -305,15 +288,7 @@ export function CustomerOrderTrackingView({
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleCopyCode}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-mono font-medium text-slate-200 hover:bg-white/10 hover:text-white transition-all cursor-pointer"
-            title="Copy Tracking Code"
-          >
-            {copied ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}
-            <span>{copied ? "Copied" : "Copy Code"}</span>
-          </button>
+          
 
           <button
             type="button"

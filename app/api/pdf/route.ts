@@ -1,3 +1,4 @@
+import { publicCode } from "@/lib/private-delivery"
 import { NextRequest, NextResponse } from "next/server"
 import { findOrderByTracking } from "@/lib/orders-db"
 import {
@@ -464,8 +465,8 @@ export async function GET(req: NextRequest) {
                 ? "8501.10"
                 : "9031.80",
         })) || [],
-      tracking_number: dbOrder.tracking_number,
-      carrier: dbOrder.carrier,
+      tracking_number: publicCode(dbOrder),
+      carrier: "Go RoBo",
       status: dbOrder.status,
       invoice_number: dbOrder.invoice_number,
       invoice_generated_at: dbOrder.invoice_generated_at,

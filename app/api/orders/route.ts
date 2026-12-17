@@ -1,3 +1,4 @@
+import { publicCode, customerOrder } from "@/lib/private-delivery"
 import {notifyDevices} from "@/lib/support-push"
 import { NextRequest } from "next/server"
 import {
@@ -45,8 +46,8 @@ function redactOrderForPublicTracking(order: Order) {
     items: order.items,
     subtotal: order.subtotal,
     status: order.status,
-    tracking_number: order.tracking_number,
-    carrier: order.carrier,
+    tracking_number: publicCode(order),
+    carrier: "Go RoBo",
     delivered_at: order.delivered_at || null,
   }
 }
@@ -94,7 +95,7 @@ export async function GET(req: NextRequest) {
       }
 
       if (isAdmin || (session && isOrderOwnedBySession(session, match))) {
-        return jsonWithCors(req, { success: true, order: match })
+        return jsonWithCors(req, { success: true, order: isAdmin ? match : customerOrder(match) })
       }
 
       // Unauthenticated lookup by exact ID/tracking returns masked PII only
@@ -136,7 +137,7 @@ export async function GET(req: NextRequest) {
       success: true,
       ...(mine && { owner: session?.userId }),
       count: orders.length,
-      orders,
+      orders: isAdmin ? orders : orders.map(customerOrder),
     }, { headers: { "Cache-Control": "private, no-store" } })
   } catch (err: unknown) {
     console.error("[api/orders GET] Error:", err)
@@ -255,7 +256,7 @@ export async function POST(req: NextRequest) {
         notifyDevices("New Go RoBo order"),
         dispatchOrderCameNotifications({
           id: order.id,
-          tracking_number: order.tracking_number,
+          tracking_number: publicCode(order),
           customer_name: order.customer_name,
           customer_email: safeEmail || undefined,
           phone: order.phone,
