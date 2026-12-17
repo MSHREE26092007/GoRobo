@@ -14,3 +14,7 @@ e4361cc8562bca5ebfbf7b553aef6e30427fd1ce:scripts/format-and-sync-skus.mjs:generi
 
 472d186e27e0baeb3242e7594548c6feee691bbf:scripts/seed-products-supabase.mjs:generic-api-key:43
 e4361cc8562bca5ebfbf7b553aef6e30427fd1ce:scripts/seed-products-supabase.mjs:generic-api-key:43
+
+# Historical PR #1 commit d72a68a0 (already removed from HEAD env.example & app/estimate/page.tsx)
+d72a68a0d18050f52278e433cbae3329e275ec3a:app/estimate/page.tsx:generic-api-key:96
+d72a68a0d18050f52278e433cbae3329e275ec3a:env.example:generic-api-key:16
