@@ -139,53 +139,60 @@ describe("CodeRabbit audit regression coverage", () => {
     process.env.TWILIO_AUTH_TOKEN = "twilio-test-auth-token-999"
     process.env.ADMIN_PHONE_NUMBER = '+91<98401>"12345'
     process.env.TELEPHONY_VIRTUAL_NUMBER = "+1555&'999"
-    delete process.env.RESEND_API_KEY
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline test"))
 
-    const twilioLib = await import("./twilio")
-    const voiceBot = await import("./voice-bot")
+    try {
+      const twilioLib = await import("./twilio")
+      const voiceBot = await import("./voice-bot")
 
-    const twiml = twilioLib.generateSupportTwiML()
-    expect(twiml).not.toContain("<98401>")
-    expect(twiml).toContain("&lt;98401&gt;")
-    expect(twiml).toContain("&amp;&apos;999")
+      const twiml = twilioLib.generateSupportTwiML()
+      expect(twiml).not.toContain("<98401>")
+      expect(twiml).toContain("&lt;98401&gt;")
+      expect(twiml).toContain("&amp;&apos;999")
 
-    const url = "https://go-robo.vercel.app/api/voice/status-callback"
-    const formParams = { CallSid: "CA_TEST_HMAC_01", CallStatus: "completed" }
-    const sig = computeTwilioSig(process.env.TWILIO_AUTH_TOKEN, url, formParams)
+      // Clear after twilioLib.generateSupportTwiML() (whose syncEnvFromLocalFile may hydrate missing env keys from .env.local)
+      delete process.env.RESEND_API_KEY
 
-    const validReq = new NextRequest(url, {
-      method: "POST",
-      headers: { "x-twilio-signature": sig },
-    })
-    expect(twilioLib.verifyTwilioWebhookRequest(validReq, formParams)).toBe(true)
+      const url = "https://go-robo.vercel.app/api/voice/status-callback"
+      const formParams = { CallSid: "CA_TEST_HMAC_01", CallStatus: "completed" }
+      const sig = computeTwilioSig(process.env.TWILIO_AUTH_TOKEN, url, formParams)
 
-    const forgedReq = new NextRequest(url, {
-      method: "POST",
-      headers: { "x-twilio-signature": "invalid-signature-xyz" },
-    })
-    expect(twilioLib.verifyTwilioWebhookRequest(forgedReq, formParams)).toBe(false)
+      const validReq = new NextRequest(url, {
+        method: "POST",
+        headers: { "x-twilio-signature": sig },
+      })
+      expect(twilioLib.verifyTwilioWebhookRequest(validReq, formParams)).toBe(true)
 
-    // Fail-closed transcript send when RESEND_API_KEY missing
-    const session = voiceBot.getOrCreateSession("CA_TEST_HMAC_01", "+919840123456")
-    voiceBot.appendTurn("CA_TEST_HMAC_01", "caller", "Do you stock ESP32?")
-    await voiceBot.persistVoiceSession(session)
-    const sent = await voiceBot.sendCallTranscriptEmail(session)
-    expect(sent).toBe(false)
+      const forgedReq = new NextRequest(url, {
+        method: "POST",
+        headers: { "x-twilio-signature": "invalid-signature-xyz" },
+      })
+      expect(twilioLib.verifyTwilioWebhookRequest(forgedReq, formParams)).toBe(false)
 
-    // Status callback should return 500 & retain session so Twilio can retry
-    const { POST: statusCallbackPost } = await import("../app/api/voice/status-callback/route")
-    const body = new URLSearchParams(formParams).toString()
-    const callbackReq = new NextRequest(url, {
-      method: "POST",
-      headers: {
-        "content-type": "application/x-www-form-urlencoded",
-        "x-twilio-signature": sig,
-      },
-      body,
-    })
-    const cbRes = await statusCallbackPost(callbackReq)
-    expect(cbRes.status).toBe(500)
-    expect(await voiceBot.loadVoiceSession("CA_TEST_HMAC_01")).toBeDefined()
+      // Fail-closed transcript send when RESEND_API_KEY missing
+      const session = voiceBot.getOrCreateSession("CA_TEST_HMAC_01", "+919840123456")
+      voiceBot.appendTurn("CA_TEST_HMAC_01", "caller", "Do you stock ESP32?")
+      await voiceBot.persistVoiceSession(session)
+      const sent = await voiceBot.sendCallTranscriptEmail(session)
+      expect(sent).toBe(false)
+
+      // Status callback should return 500 & retain session so Twilio can retry
+      const { POST: statusCallbackPost } = await import("../app/api/voice/status-callback/route")
+      const body = new URLSearchParams(formParams).toString()
+      const callbackReq = new NextRequest(url, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          "x-twilio-signature": sig,
+        },
+        body,
+      })
+      const cbRes = await statusCallbackPost(callbackReq)
+      expect(cbRes.status).toBe(500)
+      expect(await voiceBot.loadVoiceSession("CA_TEST_HMAC_01")).toBeDefined()
+    } finally {
+      fetchSpy.mockRestore()
+    }
   })
 
   it("supports qty alias in schema and exact paise arithmetic in pricing", async () => {
@@ -441,5 +448,66 @@ describe("CodeRabbit audit regression coverage", () => {
     expect(second.insertedCount).toBe(0)
     expect(second.records).toHaveLength(1)
     expect(second.records[0]?.id).toBe(retryUuid)
+  })
+
+  it("normalizes bare/SMS courier tracking URLs on admin order updates while keeping SSRF guards enforced", async () => {
+    const { normalizeTrackingUrlInput } = await import("./orders-local")
+    const { isSafeOutboundUrl, createAdminSessionToken } = await import("./security")
+
+    expect(normalizeTrackingUrlInput("  ")).toBeNull()
+    expect(normalizeTrackingUrlInput("Track live: https://prtr.in/abc123.")).toBe("https://prtr.in/abc123")
+    expect(normalizeTrackingUrlInput("prtr.in/xyz789")).toBe("https://prtr.in/xyz789")
+    expect(isSafeOutboundUrl(normalizeTrackingUrlInput("javascript:alert(1)")!)).toBe(false)
+    expect(isSafeOutboundUrl(normalizeTrackingUrlInput("169.254.169.254/latest/meta-data/")!)).toBe(false)
+
+    vi.doMock("./postgres-db", () => ({
+      isPostgresConfigured: () => false,
+      queryNeon: vi.fn(),
+    }))
+    const { insertOrder } = await import("./orders-db")
+    const { PATCH: patchOrderById } = await import("@/app/api/orders/[id]/route")
+
+    const seeded = await insertOrder({
+      customer_name: "Admin Patch Tester",
+      phone: "9876501234",
+      delivery_mode: "buzz",
+      items: [{ itemId: "sku-patch-1", name: "ESP32", quantity: 1, price: 399 }],
+      subtotal: 399,
+    })
+
+    const unauthReq = new NextRequest(`http://localhost:3000/api/orders/${seeded.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ status: "delivered" }),
+    })
+    const unauthRes = await patchOrderById(unauthReq, { params: Promise.resolve({ id: seeded.id }) })
+    expect(unauthRes.status).toBe(401)
+
+    const adminCookie = `gorobo_admin_session=${createAdminSessionToken()}`
+
+    const ssrfReq = new NextRequest(`http://localhost:3000/api/orders/${seeded.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", cookie: adminCookie },
+      body: JSON.stringify({ status: "delivered", carrier_tracking_url: "127.0.0.1:8080/admin" }),
+    })
+    const ssrfRes = await patchOrderById(ssrfReq, { params: Promise.resolve({ id: seeded.id }) })
+    expect(ssrfRes.status).toBe(400)
+
+    const okReq = new NextRequest(`http://localhost:3000/api/orders/${seeded.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", cookie: adminCookie },
+      body: JSON.stringify({
+        status: "delivered",
+        carrier: "Porter Hyper-Local Express",
+        carrier_tracking_url: "prtr.in/live-pack-01",
+        notes: "Handed to customer",
+      }),
+    })
+    const okRes = await patchOrderById(okReq, { params: Promise.resolve({ id: seeded.id }) })
+    expect(okRes.status).toBe(200)
+    const okJson = await okRes.json()
+    expect(okJson.order.status).toBe("delivered")
+    expect(okJson.order.carrier_tracking_url).toBe("https://prtr.in/live-pack-01")
+    expect(okJson.order.invoice_number).toMatch(/^INV-/)
   })
 })

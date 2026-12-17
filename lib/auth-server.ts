@@ -9,9 +9,9 @@ import {
 import {
   canonicalizePhoneIdentity,
   parseVerifiedUserSessionToken,
-  phonesMatchCanonically,
   verifyAdminRequest,
 } from "@/lib/security"
+import { matchesOrderOwner } from "@/lib/orders-local"
 import { getUserProfileFromNeon } from "@/lib/google-auth"
 
 export type AuthenticatedRole = "admin" | "delivery_agent" | "customer"
@@ -259,21 +259,11 @@ export function isOrderOwnedBySession(
 ): boolean {
   if (!session.authenticated || !session.userId) return false
   if (session.role === "admin") return true
-  if (order.user_id && order.user_id === session.userId) return true
-
-  if (phonesMatchCanonically(session.verifiedPhone, order.phone)) {
-    return true
-  }
-
-  if (
-    session.verifiedEmail &&
-    order.customer_email &&
-    session.verifiedEmail.trim().toLowerCase() === order.customer_email.trim().toLowerCase()
-  ) {
-    return true
-  }
-
-  return false
+  return matchesOrderOwner(order, {
+    userId: session.userId,
+    email: session.verifiedEmail,
+    phone: session.verifiedPhone,
+  })
 }
 
 /**

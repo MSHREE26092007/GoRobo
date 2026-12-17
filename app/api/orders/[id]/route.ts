@@ -6,6 +6,7 @@ import {
   type OrderStatus,
 } from "@/lib/orders-db"
 import { maskCustomerName, maskPhone, isSafeOutboundUrl } from "@/lib/security"
+import { normalizeTrackingUrlInput } from "@/lib/orders-local"
 import { getAuthenticatedSession, isAuthorizedAdminRequest, isOrderOwnedBySession } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
@@ -129,10 +130,15 @@ export async function PATCH(
     } = parsed.data
     const nextTrackingNumber = tracking_number !== undefined ? tracking_number : tracking_id
     const nextCarrier = carrier !== undefined ? carrier : courier_name
-    const nextTrackingUrl = carrier_tracking_url !== undefined ? carrier_tracking_url : courier_url
+    const rawTrackingUrl = carrier_tracking_url !== undefined ? carrier_tracking_url : courier_url
+    const nextTrackingUrl = rawTrackingUrl !== undefined ? normalizeTrackingUrlInput(rawTrackingUrl) : undefined
 
     if (nextTrackingUrl && !isSafeOutboundUrl(nextTrackingUrl)) {
-      return jsonWithCors(req, { success: false, error: "Invalid courier URL" }, { status: 400 })
+      return jsonWithCors(
+        req,
+        { success: false, error: "Invalid courier URL. Please paste a full https:// link (e.g. https://prtr.in/...)." },
+        { status: 400 }
+      )
     }
 
     const updated = await updateOrder(id, {

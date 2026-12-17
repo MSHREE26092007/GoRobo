@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useEffect, useState } from "react"
+import React, { useState } from "react"
+import { useOrderHistory } from "@/components/use-order-history"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -27,10 +28,6 @@ import { CallButton } from "@/components/CallButton"
 import { GoogleLogoIcon } from "@/components/GoogleSignInButton"
 import {
   buildOrderInvoicePdfUrl,
-  getLocalOrders,
-  mergeServerOrders,
-  Order,
-  phonesMatchCanonically,
   sanitizeInvoicePdfFilename,
 } from "@/lib/orders-local"
 import { formatINR } from "@/lib/products"
@@ -38,7 +35,7 @@ import { formatINR } from "@/lib/products"
 export default function DashboardOverviewPage() {
   const router = useRouter()
   const { user, isAuthenticated, isLoading, openAuthModal, signInWithGoogle, signOut } = useAuth()
-  const [orders, setOrders] = useState<Order[]>([])
+  const { orders, loadingOrders, notice } = useOrderHistory()
   const [authError, setAuthError] = useState<string | null>(null)
 
   const handleGoogleSignIn = async () => {
@@ -49,65 +46,7 @@ export default function DashboardOverviewPage() {
     }
   }
 
-  useEffect(() => {
-    if (isLoading) return
-
-    let active = true
-    const controller = new AbortController()
-
-    async function loadOrders() {
-      const userEmail = (user?.email || "").toLowerCase()
-      const userId = user?.uid
-
-      const isUserOrder = (o: Order) => {
-        if (!user) return true // guest sees current guest-scoped device orders only
-        if (userId && o.user_id === userId) return true
-        if (userEmail && (o.customer_email || "").toLowerCase() === userEmail) return true
-        if (user.phone && phonesMatchCanonically(user.phone, o.phone)) return true
-        return false
-      }
-
-      // 1. Always replace displayed orders for the active identity (clearing prior user's view even if empty)
-      const local = getLocalOrders().filter(isUserOrder)
-      setOrders(local)
-
-      if (!user) return
-
-      // 2. Fetch latest server orders (scoped to logged-in user)
-      try {
-        const queryParams = new URLSearchParams()
-        if (user.uid) queryParams.set("userId", user.uid)
-        if (user.phone) queryParams.set("phone", user.phone)
-        if (user.email) queryParams.set("email", user.email)
-        const url = queryParams.toString() ? `/api/orders?${queryParams.toString()}` : "/api/orders"
-
-        const timer = setTimeout(() => controller.abort(), 6000)
-        const res = await fetch(url, { signal: controller.signal })
-        clearTimeout(timer)
-        if (!active) return
-
-        if (res.ok) {
-          const data = await res.json()
-          if (!active) return
-          if (data.success && Array.isArray(data.orders)) {
-            const serverFiltered = data.orders.filter(isUserOrder)
-            setOrders(mergeServerOrders(serverFiltered, local))
-          }
-        }
-      } catch {
-        // Ignore abort/offline fallback; local state already matches active scope
-      }
-    }
-
-    loadOrders()
-    return () => {
-      active = false
-      controller.abort()
-    }
-  }, [user, isLoading])
-
-  // Protected Route Check
-  if (isLoading) {
+  if (isLoading || loadingOrders) {
     return (
       <div className="flex min-h-[70vh] items-center justify-center">
         <div className="flex flex-col items-center gap-3">
@@ -172,6 +111,7 @@ export default function DashboardOverviewPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      {notice}
       {/* Welcome Banner & Profile Card */}
       <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6 rounded-3xl border border-border/80 bg-gradient-to-br from-card via-card to-blue-500/5 p-6 sm:p-8 shadow-sm">
         <div className="flex items-center gap-4">

@@ -131,7 +131,7 @@ export function mapPostgresOrderRow(row: Record<string, unknown>): Order {
     invoice_generated_at: toIsoStringOrNull(row.invoice_generated_at),
     delivered_at: toIsoStringOrNull(row.delivered_at),
     invoice_url: row.invoice_url ? String(row.invoice_url) : null,
-    user_id: parsedNotes.user_id || (row.user_id ? String(row.user_id) : null),
+    user_id: row.user_id ? String(row.user_id) : parsedNotes.user_id || null,
     customer_email:
       parsedNotes.customer_email || (row.customer_email ? String(row.customer_email) : null),
     doorstep_address:

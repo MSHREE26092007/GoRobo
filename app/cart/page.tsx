@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import {
   ArrowLeft,
-  ArrowRight,
   CheckCircle2,
   GitFork,
   Loader2,
@@ -47,8 +46,7 @@ import {
   View,
 } from "@amazecontinuityprojects/amazeui"
 import { formatINR } from "@/lib/products"
-import { buildCartInquiryUrl } from "@/lib/contact"
-import { placeOrder } from "@/lib/gorobo-api"
+import { OrderRejectedError, placeOrder, type PlacedOrder } from "@/lib/gorobo-api"
 import { useCart } from "@/components/cart-context"
 import { useAuth, type Address } from "@/components/auth-context"
 import { CartManagerBar } from "@/components/cart-manager-bar"
@@ -98,8 +96,6 @@ export default function CartPage() {
   const [submissionError, setSubmissionError] = useState("")
   const [confirmModalOpen, setConfirmModalOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [countdown, setCountdown] = useState<number | null>(null)
-  const [targetWhatsappUrl, setTargetWhatsappUrl] = useState<string>("")
 
   // GPS Location state
   const [isLocating, setIsLocating] = useState(false)
@@ -203,32 +199,17 @@ export default function CartPage() {
     }
   }, [])
 
-  // Handle 3-second redirect countdown after confirmation
-  useEffect(() => {
-    if (countdown === null) return
-
-    if (countdown === 0) {
-      if (targetWhatsappUrl) {
-        window.open(targetWhatsappUrl, "_blank", "noopener,noreferrer")
-      }
-      clear()
-      return
-    }
-
-    const timer = setTimeout(() => {
-      setCountdown((prev) => (prev !== null ? prev - 1 : null))
-    }, 1000)
-
-    return () => clearTimeout(timer)
-  }, [countdown, targetWhatsappUrl, clear])
-
-  const [createdOrder, setCreatedOrder] = useState<{ id: string; tracking_number?: string; total?: number } | null>(null)
+  const [createdOrder, setCreatedOrder] = useState<(PlacedOrder & { lines: typeof lines }) | null>(null)
 
   const handleStartCheckout = () => {
     setValidationError("")
     setSubmissionError("")
-    if (!name.trim()) {
-      setValidationError("Please enter your name.")
+    if (!lines.length || lines.reduce((sum, line) => sum + line.qty, 0) !== count) {
+      setValidationError("Some items are unavailable. Review your cart before ordering.")
+      return
+    }
+    if (name.trim().length < 2 || name.trim().length > 120) {
+      setValidationError("Please enter a name between 2 and 120 characters.")
       document.getElementById("cart-name")?.focus()
       document.getElementById("customer-details-card")?.scrollIntoView({ behavior: "smooth", block: "center" })
       return
@@ -245,6 +226,7 @@ export default function CartPage() {
   }
 
   const handleFinalConfirmation = async () => {
+    if (isSubmitting || createdOrder) return
     const digits = phone.replace(/[\s\-()]/g, "").replace(/^(?:\+?91|0)(?=\d{10}$)/, "")
     setIsSubmitting(true)
     setSubmissionError("")
@@ -280,25 +262,13 @@ export default function CartPage() {
     }
 
     const cleanMapsUrl = mapsUrl.trim() ? mapsUrl.trim().slice(0, 500) : undefined
-    const fullLocation = doorstepAddress.trim()
-      ? `${doorstepAddress.trim()} ${cleanMapsUrl ? `(${cleanMapsUrl})` : ""}`.trim()
-      : cleanMapsUrl || ""
-
-    const whatsappUrl = buildCartInquiryUrl(lines, {
-      deliveryMode,
-      name: name.trim(),
-      phone: digits,
-      mapsUrl: fullLocation || undefined,
-    })
-    setTargetWhatsappUrl(whatsappUrl)
-
     try {
       const order = await placeOrder({
         name: name.trim(),
         phone: digits,
         items: lines.map((l) => ({
           itemId: l.product.id,
-          name: l.product.name,
+          name: l.product.name.slice(0, 200),
           price: l.product.price,
           quantity: l.qty,
         })),
@@ -308,21 +278,15 @@ export default function CartPage() {
         userEmail: user?.email,
         doorstepAddress: doorstepAddress.trim() ? doorstepAddress.trim().slice(0, 500) : undefined,
       })
-      if (order) {
-        setCreatedOrder({
-          id: order.id,
-          tracking_number: order.tracking_number,
-          total: order.total,
-        })
-      } else {
-        setSubmissionError("Order creation encountered a temporary delay. You can connect directly via WhatsApp.")
-      }
+      setCreatedOrder({ ...order, lines })
+      clear()
     } catch (err) {
-      console.warn("Order recording failed, proceeding to WhatsApp inquiry:", err)
-      setSubmissionError("Order processing was delayed. You can confirm directly via WhatsApp.")
+      setSubmissionError(err instanceof OrderRejectedError
+        ? err.message
+        : "We could not confirm your order. Check My Orders or contact support before trying again to avoid a duplicate.")
+    } finally {
+      setIsSubmitting(false)
     }
-
-    setIsSubmitting(false)
   }
 
   return (
@@ -1042,19 +1006,19 @@ export default function CartPage() {
       <Modal
         isOpen={confirmModalOpen}
         onClose={() => {
+          if (isSubmitting) return
           if (!createdOrder) {
             setConfirmModalOpen(false)
           } else {
-            clear()
             setConfirmModalOpen(false)
             router.push("/")
           }
         }}
-        title={!createdOrder ? "Confirm Your Order" : "Order Dispatch Telemetry"}
+        title={!createdOrder ? "Confirm Your Order" : "Order confirmed"}
         maxWidth={createdOrder ? "max-w-4xl" : "max-w-lg"}
       >
         {!createdOrder ? (
-          <div className="space-y-4">
+          <div key="review" className="max-h-[calc(100dvh-9rem)] space-y-4 overflow-y-auto overscroll-contain [overflow-wrap:anywhere]">
             <div className="rounded-xl border border-border bg-secondary/30 p-4">
               <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Order Recap
@@ -1100,19 +1064,8 @@ export default function CartPage() {
             </div>
 
             {submissionError && (
-              <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive text-center font-medium space-y-2">
-                <p>⚠️ {submissionError}</p>
-                {targetWhatsappUrl && (
-                  <a
-                    href={targetWhatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#25D366] px-3.5 py-1.5 font-semibold text-slate-950 hover:bg-[#20ba59] transition"
-                  >
-                    <span>Confirm Order on WhatsApp</span>
-                    <ArrowRight className="size-3.5" />
-                  </a>
-                )}
+              <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive text-center font-medium">
+                {submissionError}
               </div>
             )}
 
@@ -1136,7 +1089,18 @@ export default function CartPage() {
             </div>
           </div>
         ) : (
-          <div className="py-2">
+          <div key="receipt" className="max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain py-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="mb-3"
+              onClick={() => {
+                setConfirmModalOpen(false)
+                router.push("/dashboard/orders")
+              }}
+            >
+              View My Orders
+            </Button>
             <CustomerOrderTrackingView
               order={{
                 id: createdOrder.id,
@@ -1144,19 +1108,18 @@ export default function CartPage() {
                 customer_name: name,
                 phone: phone,
                 delivery_mode: deliveryMode,
-                total: createdOrder.total || total,
-                items: lines.map((l) => ({
+                total: createdOrder.total,
+                items: createdOrder.lines.map((l) => ({
                   name: l.product.name,
                   quantity: l.qty,
                   price: l.product.price,
                   total_price: l.product.price * l.qty,
                 })),
                 doorstep_address: doorstepAddress,
-                created_at: new Date().toISOString(),
+                created_at: createdOrder.created_at,
                 delivery_estimate: etaFormatted,
               }}
               onClose={() => {
-                clear()
                 setConfirmModalOpen(false)
                 router.push("/")
               }}

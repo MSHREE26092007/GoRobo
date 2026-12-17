@@ -53,6 +53,17 @@ export function isHistoricalOrder(order: Order): boolean {
   return !isNaN(date) && date < new Date(HISTORICAL_CUTOFF_ISO).getTime()
 }
 
+// Only legacy or guest purchases can be recovered by verified contact details.
+export function matchesOrderOwner(
+  order: Pick<Order, "user_id" | "customer_email"> & { phone?: string | null },
+  identity: { userId?: string | null; email?: string | null; phone?: string | null }
+): boolean {
+  if (order.user_id) return order.user_id === identity.userId
+  const email = identity.email?.trim().toLowerCase()
+  if (email && email === order.customer_email?.trim().toLowerCase()) return true
+  return phonesMatchCanonically(identity.phone, order.phone)
+}
+
 export function mergeServerOrders<T extends Pick<Order, "id" | "created_at">>(
   serverOrders: readonly T[],
   localOrders: readonly T[],
@@ -173,7 +184,7 @@ function scrubLegacyOrderStorage(): void {
  */
 export function setActiveOrderCacheScope(userId?: string | null): void {
   const nextScope = userId?.trim() || "guest"
-  if (activeOrderCacheScope !== nextScope && activeOrderCacheScope !== "guest") {
+  if (activeOrderCacheScope !== nextScope) {
     sessionOrdersByScope.delete(activeOrderCacheScope)
   }
   activeOrderCacheScope = nextScope
@@ -199,6 +210,8 @@ export function saveLocalOrders(orders: Order[]): void {
 }
 
 export function saveSingleLocalOrder(order: Order): void {
+  // Checkout may finish after the customer signs out or switches accounts.
+  if ((order.user_id || "guest") !== activeOrderCacheScope) return
   const existing = getLocalOrders()
   const idx = existing.findIndex((o) => o.id === order.id)
   if (idx >= 0) {
@@ -434,4 +447,30 @@ export function sanitizeCsvCell(value: unknown): string {
   const str = String(value ?? "")
   const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str
   return `"${safe.replace(/"/g, '""')}"`
+}
+
+/**
+ * Extracts an embedded HTTP(S) courier URL from pasted share text or prepends `https://`
+ * to bare domain/path links while leaving invalid schemes or IPs untouched for strict
+ * `isSafeOutboundUrl` validation.
+ */
+export function normalizeTrackingUrlInput(raw?: string | null): string | null {
+  const trimmed = String(raw ?? "").trim()
+  if (!trimmed) return null
+
+  const embedded = trimmed.match(/https?:\/\/[^\s"'<>]+/i)
+  if (embedded?.[0]) {
+    return embedded[0].replace(/[),.;!?]+$/, "")
+  }
+
+  if (
+    !/^[a-z][a-z0-9+.-]*:/i.test(trimmed) &&
+    !trimmed.startsWith("//") &&
+    !/^\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?(?:\/|$)/.test(trimmed) &&
+    /^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[/:?#][^\s]*)?$/i.test(trimmed)
+  ) {
+    return `https://${trimmed}`
+  }
+
+  return trimmed
 }

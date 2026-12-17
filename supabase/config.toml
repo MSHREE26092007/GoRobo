@@ -1,0 +1,3 @@
+[functions.gorobo-order-sync]
+entrypoint = "./functions/gorobo-order-sync/index.js"
+verify_jwt = false

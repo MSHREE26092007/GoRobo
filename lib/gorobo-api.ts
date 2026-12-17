@@ -163,10 +163,8 @@ export async function fetchItems(): Promise<Product[] | null> {
   return res ? res.items : null
 }
 
-/**
- * Places a GoRoBo order with guaranteed zero-loss fallback.
- * Routes to /api/gorobo/orders and falls back to insertOrder directly if network fails.
- */
+export class OrderRejectedError extends Error {}
+
 export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
   const baseUrl = getApiBaseUrl()
   let placed: PlacedOrder | null = null
@@ -196,6 +194,9 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
     const data = await res.json().catch(() => null)
     if (!res.ok) {
       if (typeof window !== "undefined") {
+        if ([400, 409, 422, 429].includes(res.status) && typeof data?.error === "string" && data.error.trim()) {
+          throw new OrderRejectedError(data.error)
+        }
         throw new Error(data?.error || `Order failed (${res.status})`)
       }
     }
@@ -221,7 +222,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
           carrier: null,
           notes: input.notes || null,
           maps_url: placed.maps_url || input.mapsUrl || null,
-          user_id: placed.user_id || input.userId || null,
+          user_id: placed.user_id || null,
           customer_email: placed.customer_email || input.userEmail || null,
           doorstep_address: input.doorstepAddress || null,
         })

@@ -172,6 +172,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ...data.user,
         role: "customer",
       }
+      setActiveOrderCacheScope(verifiedUser.uid)
       setUser(verifiedUser)
       setIsAuthModalOpen(false)
       return { success: true, user: verifiedUser }

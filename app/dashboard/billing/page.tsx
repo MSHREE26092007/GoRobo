@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import React, { useState } from "react"
+import { useOrderHistory } from "@/components/use-order-history"
 import Link from "next/link"
 import {
   Receipt,
@@ -21,13 +22,12 @@ import {
 import { useAuth } from "@/components/auth-context"
 import { CallButton } from "@/components/CallButton"
 import { formatINR } from "@/lib/products"
-import { getLocalOrders, phonesMatchCanonically, type Order } from "@/lib/orders-local"
 import { SavedAddressesManager } from "@/components/SavedAddressesManager"
 import { GoogleLogoIcon } from "@/components/GoogleSignInButton"
 
 export default function BillingPage() {
-  const { user, isAuthenticated, isLoading, openAuthModal, signInWithGoogle } = useAuth()
-  const [orders, setOrders] = useState<Order[]>([])
+  const { isAuthenticated, isLoading, openAuthModal, signInWithGoogle } = useAuth()
+  const { orders, loadingOrders, notice } = useOrderHistory()
   const [authError, setAuthError] = useState<string | null>(null)
 
   const handleGoogleSignIn = async () => {
@@ -38,63 +38,7 @@ export default function BillingPage() {
     }
   }
 
-  useEffect(() => {
-    if (isLoading) return
-
-    let active = true
-    const controller = new AbortController()
-
-    async function loadOrders() {
-      const userEmail = (user?.email || "").toLowerCase()
-      const userId = user?.uid
-
-      const isUserOrder = (o: Order) => {
-        if (!user) return true // guest sees current guest-scoped device orders only
-        if (userId && o.user_id === userId) return true
-        if (userEmail && (o.customer_email || "").toLowerCase() === userEmail) return true
-        if (user.phone && phonesMatchCanonically(user.phone, o.phone)) return true
-        return false
-      }
-
-      const local = getLocalOrders().filter(isUserOrder)
-      setOrders(local)
-
-      if (!user) return
-
-      try {
-        const timer = setTimeout(() => controller.abort(), 6000)
-        const res = await fetch("/api/orders", { signal: controller.signal })
-        clearTimeout(timer)
-        if (!active) return
-
-        if (res.ok) {
-          const data = await res.json()
-          if (!active) return
-          if (data.success && Array.isArray(data.orders)) {
-            const serverFiltered = (data.orders as Order[]).filter(isUserOrder)
-            const orderMap = new Map<string, Order>()
-            serverFiltered.forEach((o: Order) => orderMap.set(o.id, o))
-            local.forEach((o) => orderMap.set(o.id, o))
-            const merged = Array.from(orderMap.values()).sort(
-              (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-            )
-            setOrders(merged)
-          }
-        }
-      } catch {
-        // Ignore abort/offline fallback; local state already matches active scope
-      }
-    }
-
-    loadOrders()
-    return () => {
-      active = false
-      controller.abort()
-    }
-  }, [user, isLoading])
-
-  // Protected Route Check
-  if (isLoading) {
+  if (isLoading || loadingOrders) {
     return (
       <div className="flex min-h-[70vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -151,6 +95,7 @@ export default function BillingPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      {notice}
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

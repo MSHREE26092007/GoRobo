@@ -1,3 +1,4 @@
+import { queryNeon } from "@/lib/postgres-db"
 import { NextRequest } from "next/server"
 import { findOrderByTracking } from "@/lib/orders-db"
 import { resolveOrderItemName, type Order } from "@/lib/orders-local"
@@ -76,7 +77,9 @@ export async function GET(req: NextRequest) {
       ? rawPhotos
       : rawPhotos.map((p) => ({ ...p, customer_name: maskCustomerName(p.customer_name) }))
 
-    const isDelivered = order.status === "delivered"
+    const [proof] = canViewPhotos && order.status === "delivered"
+      ? await queryNeon("SELECT verified_at, attempts FROM public.parcel_receipts WHERE order_id::text = $1", [order.id])
+      : []
     return jsonWithCors(req, {
       success: true,
       order: {
@@ -95,8 +98,9 @@ export async function GET(req: NextRequest) {
           price: it.price || 0,
         })),
         requires_auth: !canViewPhotos,
-        can_upload_directly: canViewPhotos && isDelivered,
-        requires_phone_last4: canViewPhotos && !isDelivered,
+        parcel_verified: Boolean(proof?.verified_at),
+        code_issued: Boolean(proof),
+        code_locked: Number(proof?.attempts) >= 5,
       },
       photos,
     })
@@ -156,12 +160,11 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    if (order.status !== "delivered" && !isAdmin && !isOwner) {
-      return jsonWithCors(
-        req,
-        { success: false, error: "Unauthorized order upload" },
-        { status: 403 }
-      )
+    const [proof] = await queryNeon(
+      "SELECT verified_at FROM public.parcel_receipts WHERE order_id::text = $1", [order.id]
+    )
+    if (order.status !== "delivered" || !proof?.verified_at) {
+      return jsonWithCors(req, { success: false, error: "Confirm your parcel with a photo and delivery code first." }, { status: 409 })
     }
 
     const { records: saved, insertedCount } = await saveReceivedPhotosWithStats({

@@ -16,18 +16,31 @@ import {
   isHistoricalOrder,
   resolveOrderItemName,
   sanitizeCsvCell,
+  normalizeTrackingUrlInput,
 } from "@/lib/orders-local"
 import { products as staticCatalogProducts } from "@/lib/products"
 
-async function apiFetchAllOrders(): Promise<{ ok: boolean; orders: Order[] }> {
+async function apiFetchAllOrders(): Promise<{ ok: boolean; status?: number; orders: Order[]; error?: string }> {
   try {
     const res = await fetch("/api/orders", { credentials: "include", cache: "no-store" })
-    if (!res.ok) return { ok: false, orders: [] }
-    const data = await res.json()
-    if (!Array.isArray(data?.orders)) return { ok: false, orders: [] }
-    return { ok: true, orders: data.orders }
-  } catch {
-    return { ok: false, orders: [] }
+    const data = await res.json().catch(() => null)
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status,
+        orders: [],
+        error: typeof data?.error === "string" ? data.error : `Failed to load orders (${res.status})`,
+      }
+    }
+    if (!Array.isArray(data?.orders)) return { ok: false, status: res.status, orders: [] }
+    return { ok: true, status: res.status, orders: data.orders }
+  } catch (err: unknown) {
+    return {
+      ok: false,
+      status: 0,
+      orders: [],
+      error: err instanceof Error ? err.message : "Network error while loading orders",
+    }
   }
 }
 
@@ -42,7 +55,11 @@ async function apiCheckSupabaseStatus(): Promise<{ connected: boolean; tableExis
   }
 }
 
-async function apiUpdateOrder(id: string, patch: Record<string, unknown>): Promise<Order | null> {
+type ApiUpdateOrderResult =
+  | { ok: true; order: Order }
+  | { ok: false; status: number; error: string }
+
+async function apiUpdateOrder(id: string, patch: Record<string, unknown>): Promise<ApiUpdateOrderResult> {
   try {
     const res = await fetch(`/api/orders/${encodeURIComponent(id)}`, {
       method: "PATCH",
@@ -51,9 +68,30 @@ async function apiUpdateOrder(id: string, patch: Record<string, unknown>): Promi
       body: JSON.stringify(patch),
     })
     const data = await res.json().catch(() => null)
-    return res.ok && data?.order ? data.order : null
-  } catch {
-    return null
+    if (res.ok && data?.order) {
+      return { ok: true, order: data.order as Order }
+    }
+    const serverMsg =
+      (typeof data?.error === "string" && data.error.trim()) ||
+      (typeof data?.message === "string" && data.message.trim()) ||
+      ""
+    if (res.status === 401) {
+      return { ok: false, status: 401, error: serverMsg || "Admin session expired. Please sign in again." }
+    }
+    return {
+      ok: false,
+      status: res.status,
+      error: serverMsg || `Failed to save changes (HTTP ${res.status}). Please try again.`,
+    }
+  } catch (err: unknown) {
+    return {
+      ok: false,
+      status: 0,
+      error:
+        err instanceof Error
+          ? `Network error while saving changes (${err.message}).`
+          : "Network error while saving changes. Please try again.",
+    }
   }
 }
 
@@ -651,10 +689,12 @@ function EditModal({
   order,
   onClose,
   onSaved,
+  onAuthExpired,
 }: {
   order: Order
   onClose: () => void
   onSaved: (o: Order) => void
+  onAuthExpired?: () => void
 }) {
   const [status, setStatus] = useState<OrderStatus>(order.status)
   const [tracking, setTracking] = useState(order.tracking_number ?? "")
@@ -694,21 +734,32 @@ function EditModal({
   }
 
   async function save() {
-    setSaving(true)
     setErr("")
-    const updated = await apiUpdateOrder(order.id, {
+    const trimmedNotes = notes.trim()
+    if (trimmedNotes.length > 500) {
+      setErr("Admin notes must be 500 characters or fewer.")
+      return
+    }
+    const normalizedTrackingUrl = normalizeTrackingUrlInput(trackingUrl)
+
+    setSaving(true)
+    const result = await apiUpdateOrder(order.id, {
       status,
       tracking_number: tracking.trim() || null,
       carrier: carrier.trim() || null,
-      notes: notes.trim() || null,
-      carrier_tracking_url: trackingUrl.trim() || null,
+      notes: trimmedNotes || null,
+      carrier_tracking_url: normalizedTrackingUrl,
     })
     setSaving(false)
-    if (!updated) {
-      setErr("Failed to save changes. Please try again.")
+    if (!result.ok) {
+      if (result.status === 401 && onAuthExpired) {
+        onAuthExpired()
+        return
+      }
+      setErr(result.error)
       return
     }
-    onSaved(updated)
+    onSaved(result.order)
     onClose()
   }
 
@@ -846,10 +897,16 @@ function EditModal({
         </div>
 
         <div className="mb-5">
-          <label className="mb-1.5 block text-xs font-medium text-white/60">Admin Notes / Dispatched Remarks</label>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label className="block text-xs font-medium text-white/60">Admin Notes / Dispatched Remarks</label>
+            <span className={`font-mono text-[10px] ${notes.trim().length > 500 ? "text-red-400" : "text-white/35"}`}>
+              {notes.length}/500
+            </span>
+          </div>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
+            maxLength={500}
             rows={2}
             placeholder="Internal delivery notes or dispatch references…"
             className="w-full resize-none rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white placeholder-white/25 outline-none focus:border-[oklch(0.58_0.16_155)]/60 focus:ring-1 focus:ring-[oklch(0.58_0.16_155)]/40 transition"
@@ -857,9 +914,9 @@ function EditModal({
         </div>
 
         {err && (
-          <p className="mb-3 flex items-center gap-1.5 text-xs text-red-400">
-            <AlertCircle className="size-3.5" />
-            {err}
+          <p role="alert" className="mb-3 flex items-center gap-1.5 text-xs text-red-400">
+            <AlertCircle className="size-3.5 shrink-0" />
+            <span>{err}</span>
           </p>
         )}
         <div className="flex gap-2">
@@ -994,6 +1051,7 @@ export function AdminClientDashboard({
   const [loading, setLoading] = useState(false)
   const [syncingCloud, setSyncingCloud] = useState(false)
   const [syncNotice, setSyncNotice] = useState<string | null>(null)
+  const [syncNoticeIsError, setSyncNoticeIsError] = useState(false)
   const [search, setSearch] = useState("")
   const [filterStatus, setFilterStatus] = useState<OrderStatus | "all">("all")
   const [filterMode, setFilterMode] = useState<"all" | "buzz" | "normal">("all")
@@ -1024,14 +1082,24 @@ export function AdminClientDashboard({
 
   const handleQuickStatusUpdate = async (order: Order, newStatus: OrderStatus) => {
     try {
-      const updated = await apiUpdateOrder(order.id, { status: newStatus })
-      if (updated) {
+      const result = await apiUpdateOrder(order.id, { status: newStatus })
+      if (result.ok) {
         ordersEpochRef.current += 1
-        setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)))
+        setOrders((prev) => prev.map((o) => (o.id === order.id ? result.order : o)))
+        setSyncNoticeIsError(false)
         void load({ silent: true })
+      } else if (result.status === 401) {
+        setSyncNoticeIsError(true)
+        setSyncNotice("Admin session expired. Please unlock the dashboard again.")
+        setAuthed(false)
+      } else {
+        setSyncNoticeIsError(true)
+        setSyncNotice(`Failed to update status: ${result.error}`)
       }
     } catch (err) {
       console.error("Failed to update status:", err)
+      setSyncNoticeIsError(true)
+      setSyncNotice("Failed to update order status. Please try again.")
     }
   }
 
@@ -1062,6 +1130,11 @@ export function AdminClientDashboard({
       apiCheckSupabaseStatus(),
     ])
     setDbStatus(status)
+    if (!fetchRes.ok && fetchRes.status === 401) {
+      setAuthed(false)
+      if (!opts?.silent) setLoading(false)
+      return
+    }
     if (fetchRes.ok && startEpoch === ordersEpochRef.current) {
       const data = fetchRes.orders
       if (seenOrderIdsRef.current) {
@@ -1093,12 +1166,20 @@ export function AdminClientDashboard({
 
   const handleQuickMarkDelivered = async (order: Order) => {
     setLoading(true)
-    const updated = await apiUpdateOrder(order.id, { status: "delivered" })
-    if (updated) {
+    const result = await apiUpdateOrder(order.id, { status: "delivered" })
+    if (result.ok) {
       ordersEpochRef.current += 1
-      setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)))
-      setDeliveredSuccessOrder(updated)
+      setOrders((prev) => prev.map((o) => (o.id === result.order.id ? result.order : o)))
+      setDeliveredSuccessOrder(result.order)
+      setSyncNoticeIsError(false)
       void load({ silent: true })
+    } else if (result.status === 401) {
+      setSyncNoticeIsError(true)
+      setSyncNotice("Admin session expired. Please unlock the dashboard again.")
+      setAuthed(false)
+    } else {
+      setSyncNoticeIsError(true)
+      setSyncNotice(`Could not mark order delivered: ${result.error}`)
     }
     setLoading(false)
   }
@@ -1140,8 +1221,10 @@ export function AdminClientDashboard({
 
   async function handleCloudSync() {
     setSyncingCloud(true)
+    setSyncNoticeIsError(false)
     setSyncNotice(null)
     const res = await apiSyncLocalOrdersToCloud()
+    setSyncNoticeIsError(res.errors > 0)
     setSyncNotice(res.message)
     await load()
     setSyncingCloud(false)
@@ -1152,6 +1235,7 @@ export function AdminClientDashboard({
     if (!window.confirm("Are you sure you want to delete this order?")) return
     const ok = await apiDeleteOrder(orderId)
     if (!ok) {
+      setSyncNoticeIsError(true)
       setSyncNotice("Failed to delete order on server. Please refresh and try again.")
       setTimeout(() => setSyncNotice(null), 5000)
       return
@@ -1405,14 +1489,28 @@ export function AdminClientDashboard({
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6">
-        {/* Sync Toast Notice */}
+        {/* Sync / Action Toast Notice */}
         {syncNotice && (
-          <div className="mb-4 flex items-center justify-between rounded-xl border border-cyan-500/30 bg-cyan-500/15 p-3 text-xs text-cyan-200">
+          <div
+            role={syncNoticeIsError ? "alert" : "status"}
+            className={`mb-4 flex items-center justify-between rounded-xl border p-3 text-xs ${
+              syncNoticeIsError
+                ? "border-rose-500/35 bg-rose-500/15 text-rose-200"
+                : "border-cyan-500/30 bg-cyan-500/15 text-cyan-200"
+            }`}
+          >
             <span className="flex items-center gap-2">
-              <CheckCircle2 className="size-4 text-cyan-400 shrink-0" />
+              {syncNoticeIsError ? (
+                <AlertCircle className="size-4 text-rose-400 shrink-0" />
+              ) : (
+                <CheckCircle2 className="size-4 text-cyan-400 shrink-0" />
+              )}
               {syncNotice}
             </span>
-            <button onClick={() => setSyncNotice(null)} className="text-cyan-400 hover:text-white">
+            <button
+              onClick={() => setSyncNotice(null)}
+              className={syncNoticeIsError ? "text-rose-300 hover:text-white" : "text-cyan-400 hover:text-white"}
+            >
               <X className="size-4" />
             </button>
           </div>
@@ -2409,9 +2507,16 @@ export function AdminClientDashboard({
         <EditModal
           order={editOrder}
           onClose={() => setEditOrder(null)}
+          onAuthExpired={() => {
+            setEditOrder(null)
+            setSyncNoticeIsError(true)
+            setSyncNotice("Admin session expired. Please unlock the dashboard again.")
+            setAuthed(false)
+          }}
           onSaved={(u) => {
             ordersEpochRef.current += 1
             setOrders((prev) => prev.map((o) => (o.id === u.id ? u : o)))
+            setSyncNoticeIsError(false)
             void load({ silent: true })
           }}
         />

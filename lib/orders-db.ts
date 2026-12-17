@@ -9,8 +9,10 @@
  */
 
 import crypto from "crypto"
+import { syncPendingOrders } from "./order-mirror"
+import { scheduleAfterResponse } from "./background-task"
 import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "./local-store"
-import { normalizePhoneForQuery, phonesMatchCanonically } from "./orders-local"
+import { matchesOrderOwner, normalizePhoneForQuery } from "./orders-local"
 import {
   getSupabaseAdmin,
   isSupabaseReachable,
@@ -279,7 +281,8 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
   }
 
   // Save to local store and track durable persistence outcome
-  const persistedDisk = saveSingleLocalOrder(localOrder)
+  const requireSharedStore = process.env.NODE_ENV === "production" && isPostgresConfigured()
+  const persistedDisk = !requireSharedStore && saveSingleLocalOrder(localOrder)
   let persistedCloud = false
 
   // Save to shared Neon Postgres database when configured
@@ -289,11 +292,16 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
       if (pgOrder) {
         persistedCloud = true
         saveSingleLocalOrder(pgOrder)
+        if (process.env.ORDER_MIRROR_TOKEN) {
+          scheduleAfterResponse("order-sync", async () => { await syncPendingOrders() })
+        }
         return pgOrder
       }
     } catch (err) {
+      if (requireSharedStore) throw new Error("Order could not be saved to the shared store.")
       console.warn("[insertOrder] Neon Postgres insert notice (falling back):", err)
     }
+    if (requireSharedStore) throw new Error("Order could not be confirmed.")
   }
 
   // Save to Supabase Cloud Database (using Service Role admin authority on server)
@@ -449,15 +457,7 @@ export async function fetchOrdersForUser(filters: {
   phone?: string | null
   email?: string | null
 }): Promise<Order[]> {
-  const cleanEmail = (filters.email || "").trim().toLowerCase()
-  const userId = filters.userId?.trim()
-
-  const matchesFilters = (order: Order): boolean => {
-    if (userId && order.user_id === userId) return true
-    if (cleanEmail && order.customer_email?.trim().toLowerCase() === cleanEmail) return true
-    if (filters.phone && phonesMatchCanonically(filters.phone, order.phone)) return true
-    return false
-  }
+  const matchesFilters = (order: Order) => matchesOrderOwner(order, filters)
 
   if (isPostgresConfigured()) {
     try {
@@ -555,6 +555,9 @@ export async function updateOrder(
         return pgUpdated
       }
     } catch (err) {
+      if (process.env.NODE_ENV === "production" && !(await canQuerySupabase().catch(() => false))) {
+        throw new Error("Order update failed in shared database.")
+      }
       console.warn("[updateOrder] Neon Postgres update notice (falling back):", err)
     }
   }

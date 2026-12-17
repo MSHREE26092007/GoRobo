@@ -11,6 +11,7 @@ import {
   type Order,
 } from "@/lib/orders-db"
 import { maskCustomerName, maskPhone, isSafeOutboundUrl } from "@/lib/security"
+import { normalizeTrackingUrlInput } from "@/lib/orders-local"
 import { getAuthenticatedSession, isAuthorizedAdminRequest, isOrderOwnedBySession } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
@@ -61,9 +62,10 @@ export async function GET(req: NextRequest) {
   if (blocked) return blocked
 
   try {
-    const isAdmin = await isAuthorizedAdminRequest(req)
-    const session = isAdmin ? null : await getAuthenticatedSession(req)
     const { searchParams } = new URL(req.url)
+    const mine = searchParams.get("scope") === "mine"
+    const isAdmin = !mine && await isAuthorizedAdminRequest(req)
+    const session = isAdmin ? null : await getAuthenticatedSession(req)
     const query = (searchParams.get("q") || searchParams.get("tracking") || "").trim().slice(0, 120)
     const statusParam = searchParams.get("status")
     const actionParam = searchParams.get("action")
@@ -110,7 +112,7 @@ export async function GET(req: NextRequest) {
     }
 
     let orders: Order[]
-    if (isAdmin || session?.role === "admin") {
+    if (isAdmin) {
       orders = await fetchAllOrders()
     } else {
       orders = await fetchOrdersForUser({
@@ -130,9 +132,10 @@ export async function GET(req: NextRequest) {
 
     return jsonWithCors(req, {
       success: true,
+      ...(mine && { owner: session?.userId }),
       count: orders.length,
       orders,
-    })
+    }, { headers: { "Cache-Control": "private, no-store" } })
   } catch (err: unknown) {
     console.error("[api/orders GET] Error:", err)
     return jsonWithCors(
@@ -329,12 +332,13 @@ export async function PATCH(req: NextRequest) {
     } = parsed.data
     const nextTrackingNumber = tracking_number !== undefined ? tracking_number : tracking_id
     const nextCarrier = carrier !== undefined ? carrier : courier_name
-    const nextTrackingUrl = carrier_tracking_url !== undefined ? carrier_tracking_url : courier_url
+    const rawTrackingUrl = carrier_tracking_url !== undefined ? carrier_tracking_url : courier_url
+    const nextTrackingUrl = rawTrackingUrl !== undefined ? normalizeTrackingUrlInput(rawTrackingUrl) : undefined
 
     if (nextTrackingUrl && !isSafeOutboundUrl(nextTrackingUrl)) {
       return jsonWithCors(
         req,
-        { success: false, error: "Invalid courier tracking URL" },
+        { success: false, error: "Invalid courier tracking URL. Please paste a full https:// link." },
         { status: 400 }
       )
     }
