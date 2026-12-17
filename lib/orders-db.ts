@@ -1,11 +1,6 @@
 /**
- * Orders database layer — Hybrid Supabase + LocalStorage.
- *
- * Guaranteed zero-data-loss:
- * - Orders placed at checkout are saved immediately to local storage AND synced with Supabase.
- * - If the Supabase 'orders' table is not yet created, orders still display in Admin and
- *   track in the Track page without any disruption.
- * - When Supabase table is created, data syncs cleanly with the cloud database.
+ * Orders database layer. Vercel checkout requires shared order storage.
+ * On a self-hosted instance, the local order store can serve as a fallback.
  */
 
 import crypto from "crypto"
@@ -251,6 +246,17 @@ export async function checkSupabaseStatus(): Promise<{ connected: boolean; table
 
 // ── CRUD Operations ─────────────────────────────────────────────────────────
 
+export class OrderStorageUnavailableError extends Error {
+  constructor() {
+    super("Shared order storage is unavailable")
+    this.name = "OrderStorageUnavailableError"
+  }
+}
+
+function requiresSharedOrderStorage(): boolean {
+  return process.env.VERCEL === "1"
+}
+
 /** Insert a new order (called from the cart checkout flow) */
 export async function insertOrder(input: CreateOrderInput): Promise<Order> {
   const defaultTracking = generateTrackingCode()
@@ -280,17 +286,15 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
     is_historical: false,
   }
 
-  // Save to local store and track durable persistence outcome
-  const requireSharedStore = process.env.NODE_ENV === "production" && isPostgresConfigured()
-  const persistedDisk = !requireSharedStore && saveSingleLocalOrder(localOrder)
-  let persistedCloud = false
+  // Vercel's filesystem is instance-local, so it cannot serve as the order store.
+  const requiresSharedStorage = requiresSharedOrderStorage()
+  const persistedDisk = !requiresSharedStorage && saveSingleLocalOrder(localOrder)
 
   // Save to shared Neon Postgres database when configured
   if (isPostgresConfigured()) {
     try {
       const pgOrder = await pgInsertOrder(localOrder, structuredNotes)
       if (pgOrder) {
-        persistedCloud = true
         saveSingleLocalOrder(pgOrder)
         if (process.env.ORDER_MIRROR_TOKEN) {
           scheduleAfterResponse("order-sync", async () => { await syncPendingOrders() })
@@ -298,10 +302,8 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
         return pgOrder
       }
     } catch (err) {
-      if (requireSharedStore) throw new Error("Order could not be saved to the shared store.")
       console.warn("[insertOrder] Neon Postgres insert notice (falling back):", err)
     }
-    if (requireSharedStore) throw new Error("Order could not be confirmed.")
   }
 
   // Save to Supabase Cloud Database (using Service Role admin authority on server)
@@ -326,7 +328,6 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
         .single()
 
       if (!error && data) {
-        persistedCloud = true
         const parsed = parseOrderNotes(data.notes)
         const mergedCloud: Order = {
           ...data,
@@ -338,7 +339,7 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
         saveSingleLocalOrder(mergedCloud)
         return mergedCloud
       } else if (error) {
-        console.warn("[insertOrder] Supabase insert notice (using local storage fallback):", error.message)
+        console.warn("[insertOrder] Supabase insert failed:", error.message)
       }
     }
   } catch (err) {
@@ -346,7 +347,9 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
     console.warn("[insertOrder] Supabase network/client exception:", err)
   }
 
-  if (!persistedCloud && !persistedDisk) {
+  if (requiresSharedStorage) throw new OrderStorageUnavailableError()
+
+  if (!persistedDisk) {
     throw new Error("Unable to persist order to cloud database or local storage.")
   }
 
@@ -488,6 +491,8 @@ export async function updateOrder(
   id: string,
   patch: Partial<Pick<Order, "status" | "payment_status" | "tracking_number" | "carrier" | "notes" | "invoice_number" | "invoice_generated_at" | "delivered_at" | "invoice_url" | "carrier_tracking_url">>,
 ): Promise<Order | null> {
+  const requiresSharedStorage = requiresSharedOrderStorage()
+  let sharedOrderNotFound = false
   const local = getLocalOrders()
   const idx = local.findIndex((o) => o.id === id)
   let existing: Order | null = idx >= 0 ? local[idx] : null
@@ -541,7 +546,7 @@ export async function updateOrder(
     }
   }
 
-  if (idx >= 0) {
+  if (idx >= 0 && !requiresSharedStorage) {
     local[idx] = { ...local[idx], ...finalPatch }
     saveLocalOrders(local)
     updatedOrder = local[idx]
@@ -554,10 +559,8 @@ export async function updateOrder(
         saveSingleLocalOrder(pgUpdated)
         return pgUpdated
       }
+      sharedOrderNotFound = true
     } catch (err) {
-      if (process.env.NODE_ENV === "production" && !(await canQuerySupabase().catch(() => false))) {
-        throw new Error("Order update failed in shared database.")
-      }
       console.warn("[updateOrder] Neon Postgres update notice (falling back):", err)
     }
   }
@@ -599,6 +602,7 @@ export async function updateOrder(
         saveSingleLocalOrder(merged)
         return merged
       } else if (error) {
+        if (error.code === "PGRST116") sharedOrderNotFound = true
         // Fallback: update core schema columns if custom invoice columns are not in Supabase table
         const corePatch: Record<string, unknown> = {
           ...(finalPatch.status !== undefined && { status: finalPatch.status }),
@@ -621,7 +625,11 @@ export async function updateOrder(
     }
   } catch (err) {
     markSupabaseUnavailable(err instanceof Error ? err.message : String(err))
-    console.warn("[updateOrder] Supabase update notice (persisted in local storage):", err)
+    console.warn("[updateOrder] Supabase update failed:", err)
+  }
+
+  if (requiresSharedStorage && !sharedOrderNotFound) {
+    throw new OrderStorageUnavailableError()
   }
 
   return updatedOrder
@@ -629,6 +637,7 @@ export async function updateOrder(
 
 /** Delete an order from local storage and cloud database; fails closed if a configured cloud backend rejects deletion. */
 export async function deleteOrder(id: string): Promise<boolean> {
+  const requiresSharedStorage = requiresSharedOrderStorage()
   const local = getLocalOrders()
   const removedSnapshot = local.find((o) => o.id === id)
   let cloudAttempted = false
@@ -644,6 +653,7 @@ export async function deleteOrder(id: string): Promise<boolean> {
       cloudDeleted = true
     } catch (err) {
       console.warn("[deleteOrder] Neon Postgres delete failed:", err)
+      if (requiresSharedStorage) throw new OrderStorageUnavailableError()
       return false
     }
   }
@@ -655,7 +665,7 @@ export async function deleteOrder(id: string): Promise<boolean> {
       const { error } = await supabase.from("orders").delete().eq("id", id)
       if (error) {
         console.warn("[deleteOrder] Supabase delete failed:", error.message)
-        if (!cloudDeleted) return false
+        if (!cloudDeleted && !requiresSharedStorage) return false
       } else {
         cloudDeleted = true
       }
@@ -663,8 +673,10 @@ export async function deleteOrder(id: string): Promise<boolean> {
   } catch (err) {
     markSupabaseUnavailable(err instanceof Error ? err.message : String(err))
     console.warn("[deleteOrder] Supabase delete failed:", err)
-    if (!cloudDeleted) return false
+    if (!cloudDeleted && !requiresSharedStorage) return false
   }
+
+  if (requiresSharedStorage && !cloudDeleted) throw new OrderStorageUnavailableError()
 
   if (cloudAttempted && !cloudDeleted) {
     return false

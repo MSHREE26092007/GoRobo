@@ -928,3 +928,12 @@ export async function dispatchOrderObjectAlert(order: Order): Promise<Notificati
     maps_url: order.maps_url,
   })
 }
+
+export async function dispatchSupport(id:string,message:string){
+  const settings=await getEffectiveNotificationSettings()
+  const results=await deliverTextAlertAcrossChannels({
+    settings:{...settings,twilio_sms_enabled:false},
+    orderId:id,trackingNumber:id.slice(0,8),message,webhookPayload:{event:"support.request",message}
+  })
+  return results.some(r=>r.status==="sent")?"accepted":results.some(r=>r.status==="failed")?"failed":"unconfigured"
+}

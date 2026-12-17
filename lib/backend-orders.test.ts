@@ -1,9 +1,63 @@
-import { describe, expect, it } from "vitest"
-import { insertOrder, findOrderByTracking, updateOrder } from "@/lib/orders-db"
+import { describe, expect, it, vi } from "vitest"
+import { NextRequest } from "next/server"
+import { deleteOrder, getLocalOrders, insertOrder, findOrderByTracking, updateOrder } from "@/lib/orders-db"
 import { placeOrder } from "@/lib/gorobo-api"
 import { sendOrderNotificationEmail } from "@/lib/email"
+import { POST as createStorefrontOrder } from "@/app/api/gorobo/orders/route"
+import { POST as createOrder } from "@/app/api/orders/route"
 
 describe("Go RoBo Backend Orders & Checkout Pipeline", () => {
+  it("does not confirm order changes saved only on a Vercel instance", async () => {
+    for (const key of [
+      "DATABASE_URL",
+      "POSTGRES_URL",
+      "DATABASE_URL_UNPOOLED",
+      "POSTGRES_URL_NON_POOLING",
+      "SUPABASE_SERVICE_ROLE_KEY",
+    ]) {
+      vi.stubEnv(key, "")
+    }
+    try {
+      vi.stubEnv("VERCEL", "")
+      const existing = await insertOrder({
+        customer_name: "Previously Stored Order",
+        phone: "9876543210",
+        items: [{ itemId: "1", quantity: 1 }],
+        subtotal: 380,
+      })
+      vi.stubEnv("VERCEL", "1")
+      const customer = "Unavailable Database Test"
+      for (const [path, handler] of [
+        ["/api/gorobo/orders", createStorefrontOrder],
+        ["/api/orders", createOrder],
+      ] as const) {
+        const response = await handler(new NextRequest(`http://localhost:3000${path}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: customer,
+            phone: "9876543210",
+            items: [{ itemId: "1", quantity: 1 }],
+          }),
+        }))
+        expect(response.status).toBe(503)
+        expect(await response.json()).toEqual({
+          success: false,
+          error: "Shared order storage is unavailable",
+        })
+      }
+      expect(getLocalOrders().some(order => order.customer_name === customer)).toBe(false)
+      await expect(updateOrder(existing.id, { status: "delivered" }))
+        .rejects.toThrow("Shared order storage is unavailable")
+      await expect(deleteOrder(existing.id))
+        .rejects.toThrow("Shared order storage is unavailable")
+      const cached = getLocalOrders().find(order => order.id === existing.id)
+      expect(cached?.status).toBe("pending")
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it("inserts and tracks orders in zero-loss database layer", async () => {
     const testOrder = await insertOrder({
       customer_name: "Test Maker User",
@@ -95,6 +149,24 @@ describe("Go RoBo Backend Orders & Checkout Pipeline", () => {
     expect(placed.user_name).toBe("Cart Checkout Customer")
     expect(placed.items.length).toBe(2)
   }, 15000)
+
+  it.each([
+    { success: false },
+    { success: true },
+    { success: true, order: { id: " " } },
+  ])("rejects an unconfirmed checkout response in the browser (%j)", async (body) => {
+    vi.stubGlobal("window", {})
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(body)))
+    try {
+      await expect(placeOrder({
+        name: "Checkout Tester",
+        phone: "9876543210",
+        items: [{ itemId: "esp32-nodemcu", quantity: 1 }],
+      })).rejects.toThrow("Go RoBo did not return an order confirmation.")
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 
   it("pushes logged-in user order with userId, email, and doorstep address to database and Supabase", async () => {
     const testUserId = `user_maker_${Date.now()}`

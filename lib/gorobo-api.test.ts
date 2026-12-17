@@ -25,6 +25,6 @@ describe("placeOrder", () => {
         phone: "9876543210",
         items: [{ itemId: "test-item", quantity: 1 }],
       }),
-    ).rejects.toThrow("Order could not be saved")
+    ).rejects.toThrow("Go RoBo did not return an order confirmation.")
   })
 })

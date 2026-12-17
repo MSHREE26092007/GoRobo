@@ -1,5 +1,6 @@
+import {notifyDevices} from "@/lib/support-push"
 import { NextRequest } from "next/server"
-import { insertOrder, fetchAllOrders } from "@/lib/orders-db"
+import { insertOrder, fetchAllOrders, OrderStorageUnavailableError } from "@/lib/orders-db"
 import { dispatchOrderCameNotifications } from "@/lib/notifications"
 import { isZohoCrmConfigured, syncOrderToZohoCrm } from "@/lib/zoho-crm"
 import { scheduleAfterResponse } from "@/lib/background-task"
@@ -120,6 +121,7 @@ export async function POST(req: NextRequest) {
 
     scheduleAfterResponse("gorobo-order-post", async () => {
       await Promise.allSettled([
+        notifyDevices("New Go RoBo order"),
         dispatchOrderCameNotifications({
           id: placed.id,
           tracking_number: placed.tracking_number,
@@ -164,6 +166,9 @@ export async function POST(req: NextRequest) {
     )
   } catch (err: unknown) {
     console.error("[gorobo/orders] Error creating order:", err)
+    if (err instanceof OrderStorageUnavailableError) {
+      return jsonWithCors(req, { success: false, error: err.message }, { status: 503 })
+    }
     return jsonWithCors(
       req,
       { success: false, error: "Failed to process order" },

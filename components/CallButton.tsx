@@ -1,12 +1,11 @@
 "use client"
 
+import { createPortal } from "react-dom"
 import React, { useState, useEffect, useRef } from "react"
 import {
   Phone,
   PhoneCall,
   PhoneOff,
-  Mic,
-  MicOff,
   Volume2,
   VolumeX,
   ShieldCheck,
@@ -26,9 +25,6 @@ import {
 } from "lucide-react"
 import { WHATSAPP_NUMBER, CONTACT_PHONE, CONTACT_EMAIL } from "@/lib/contact"
 
-function createSupportRoomId(): string {
-  return `gorobo-support-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
-}
 
 interface CallButtonProps {
   className?: string
@@ -72,18 +68,14 @@ export function CallButton({
 
   // Browser Audio Handoff State
   const [webrtcRoomId, setWebrtcRoomId] = useState<string>("")
-  const [micReady, setMicReady] = useState(false)
   const [micError, setMicError] = useState<string | null>(null)
-  const [isMuted, setIsMuted] = useState(false)
 
   // Audio Context & Media references
   const audioCtxRef = useRef<AudioContext | null>(null)
   const ringGainRef = useRef<GainNode | null>(null)
-  const micStreamRef = useRef<MediaStream | null>(null)
   const timerRef = useRef<any>(null)
   const animFrameRef = useRef<any>(null)
   const isOpenRef = useRef(false)
-  const micAttemptRef = useRef(0)
 
   useEffect(() => {
     isOpenRef.current = isOpen
@@ -92,13 +84,8 @@ export function CallButton({
   useEffect(() => {
     return () => {
       isOpenRef.current = false
-      micAttemptRef.current += 1
       if (timerRef.current) clearTimeout(timerRef.current)
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
-      if (micStreamRef.current) {
-        micStreamRef.current.getTracks().forEach((t) => t.stop())
-        micStreamRef.current = null
-      }
     }
   }, [])
 
@@ -196,96 +183,36 @@ export function CallButton({
     getAudioContext()
   }
 
-  // Prepare encrypted Jitsi audio handoff room & verify local mic safely (no fake connected state)
+  const [savingRoom,setSavingRoom]=useState(false)
+  const [messageOnly,setMessageOnly]=useState(false)
+  const [reference,setReference]=useState("")
   const handleStartBrowserCall = async () => {
-    const attempt = ++micAttemptRef.current
+    if(savingRoom)return
+    setSavingRoom(true)
     setMicError(null)
-    const roomId = createSupportRoomId()
-    setWebrtcRoomId(roomId)
-
-    if (navigator?.mediaDevices?.getUserMedia) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-        if (attempt !== micAttemptRef.current || !isOpenRef.current) {
-          stream.getTracks().forEach((t) => t.stop())
-          return
-        }
-        if (micStreamRef.current) {
-          micStreamRef.current.getTracks().forEach((t) => t.stop())
-        }
-        micStreamRef.current = stream
-        setMicReady(true)
-      } catch (err: any) {
-        if (attempt !== micAttemptRef.current || !isOpenRef.current) return
-        setMicReady(false)
-        setMicError(
-          err?.name === "NotAllowedError"
-            ? "Microphone permission denied. Allow mic access in browser settings or join the audio room directly."
-            : "Could not access your microphone locally. You can still open the room link or use WhatsApp/Callback."
-        )
-      }
-    }
+    try{
+      const res=await fetch("/api/support",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"Audio room",message:topic})})
+      const data=await res.json()
+      if(!res.ok||!data.room)throw Error()
+      setWebrtcRoomId(data.room)
+    }catch{setMicError("Could not request a room. Try again later or use WhatsApp.")}
+    finally{setSavingRoom(false)}
   }
-
-  const handleEndBrowserCall = () => {
-    micAttemptRef.current += 1
-    stopRingingSound()
-    setMicReady(false)
-    setMicError(null)
-    setWebrtcRoomId("")
-
-    if (micStreamRef.current) {
-      micStreamRef.current.getTracks().forEach((t) => t.stop())
-      micStreamRef.current = null
-    }
-  }
-
-  const toggleMute = () => {
-    const nextMuted = !isMuted
-    setIsMuted(nextMuted)
-    if (micStreamRef.current) {
-      micStreamRef.current.getAudioTracks().forEach((track) => {
-        track.enabled = !nextMuted
-      })
-    }
-  }
-
-  // Submit Callback request
-  const handleSubmitCallback = async (e: React.FormEvent) => {
+  const handleEndBrowserCall=()=>{setWebrtcRoomId("");setMicError(null)}
+  const handleSubmitCallback=async(e:React.FormEvent)=>{
     e.preventDefault()
-    if (!cbPhone.trim()) return
-
+    if(cbSubmitting||!cbPhone.trim())return
     setCbSubmitting(true)
     setCbError(null)
-    try {
-      const res = await fetch("/api/email", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName: cbName.trim() || "Go RoBo Visitor",
-          customerEmail: "support-request@gorobo.in",
-          customerPhone: cbPhone.trim(),
-          subject: `📞 Urgent Callback Request from ${cbName || cbPhone}`,
-          message: `Customer requested a phone callback.\nPhone: ${cbPhone}\nName: ${cbName || "Not provided"}\nTopic: ${topic}\nNote: ${cbNote || "Please call me regarding components/delivery."}`,
-          source: "Call Support Modal — Free Callback Form",
-        }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (res.ok && data?.success && !data?.simulated) {
-        setCbSuccess(true)
-      } else {
-        setCbSuccess(false)
-        setCbError(
-          data?.error ||
-            "Callback dispatch could not be delivered right now. Please connect on WhatsApp or call us directly."
-        )
-      }
-    } catch {
-      setCbSuccess(false)
-      setCbError("Network error while sending callback request. Please connect via WhatsApp or direct phone call.")
-    } finally {
-      setCbSubmitting(false)
-    }
+    try{
+      const res=await fetch("/api/support",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+        kind:messageOnly?"Message":"Callback",name:cbName,phone:cbPhone,message:cbNote.trim()|| (messageOnly?"":topic)
+      })})
+      const data=await res.json()
+      if(res.ok&&data.success){setReference(data.ref);setCbSuccess(true)}
+      else setCbError(data.error||"Unable to save your request. Please try again.")
+    }catch{setCbError("Unable to confirm your request. Please check your connection.")}
+    finally{setCbSubmitting(false)}
   }
 
   // WhatsApp link generator with pre-filled message
@@ -338,9 +265,9 @@ export function CallButton({
       )}
 
       {/* Modern Multi-Channel Support & Call Modal */}
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-emerald-500/30 bg-slate-900/95 p-6 text-white shadow-2xl shadow-emerald-500/10">
+      {isOpen && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto overscroll-contain rounded-3xl border border-emerald-500/30 bg-slate-900/95 p-6 text-white shadow-2xl shadow-emerald-500/10">
             {/* Ambient Background Glow */}
             <div className="absolute -top-24 -left-24 h-48 w-48 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none" />
             <div className="absolute -bottom-24 -right-24 h-48 w-48 rounded-full bg-teal-500/20 blur-3xl pointer-events-none" />
@@ -523,9 +450,9 @@ export function CallButton({
                     <Sparkles className="h-5 w-5" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-white">Browser Audio Room Handoff</h4>
+                    <h4 className="text-sm font-bold text-white">Request a Jitsi audio call</h4>
                     <p className="text-xs text-slate-400 mt-0.5">
-                      Create a private encrypted Jitsi audio room, optionally test your local microphone, and open the room directly.
+                      Request a room and share its link with support. Open Jitsi to join and allow microphone access there.
                     </p>
                   </div>
                 </div>
@@ -539,24 +466,22 @@ export function CallButton({
                 {!webrtcRoomId ? (
                   <button
                     type="button"
-                    onClick={handleStartBrowserCall}
+                    disabled={savingRoom} onClick={handleStartBrowserCall}
                     className="w-full flex items-center justify-center gap-2 rounded-xl bg-purple-600 hover:bg-purple-500 py-3 font-semibold text-white shadow-lg shadow-purple-600/30 transition-all active:scale-98 text-sm cursor-pointer"
                   >
                     <PhoneCall className="h-4 w-4" />
-                    <span>Test Mic &amp; Prepare Audio Room</span>
+                    <span>{savingRoom?"Sending...":"Request audio room"}</span>
                   </button>
                 ) : (
                   <div className="space-y-3 rounded-xl border border-purple-500/35 bg-slate-900/90 p-3.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-purple-300">
-                        Audio Room Ready (Standby)
+                        Request saved
                       </span>
-                      <span className="font-mono text-[10px] text-slate-400">
-                        {micReady ? "Mic OK" : "No Local Mic"}
-                      </span>
+                      {/* Microphone permissions are handled in Jitsi. */}
                     </div>
                     <p className="text-[11px] text-slate-400 leading-relaxed">
-                      Support agents are not auto-bridged into this tab. Open the room in a new tab and send your room ID via WhatsApp or Callback so an engineer joins you.
+                      Open Jitsi and wait for support to join. A moderator may need to sign in. If nobody is available, request a callback.
                     </p>
                     <p className="rounded-lg bg-black/40 px-2.5 py-1.5 font-mono text-[11px] text-emerald-300 break-all">
                       Room ID: {webrtcRoomId}
@@ -571,23 +496,13 @@ export function CallButton({
                         <span>Open Audio Room</span>
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
-                      {micReady && (
-                        <button
-                          type="button"
-                          onClick={toggleMute}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 font-medium text-slate-200 hover:bg-slate-700 cursor-pointer"
-                        >
-                          {isMuted ? <MicOff className="h-3.5 w-3.5 text-rose-400" /> : <Mic className="h-3.5 w-3.5 text-emerald-400" />}
-                          <span>{isMuted ? "Unmute" : "Mute"}</span>
-                        </button>
-                      )}
                       <button
                         type="button"
                         onClick={handleEndBrowserCall}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 font-medium text-rose-300 hover:bg-rose-500/25 cursor-pointer"
                       >
                         <PhoneOff className="h-3.5 w-3.5" />
-                        <span>Release Mic</span>
+                        <span>Close link</span>
                       </button>
                     </div>
                   </div>
@@ -605,7 +520,7 @@ export function CallButton({
                   <div>
                     <h4 className="text-sm font-bold text-white">Request a Free Callback</h4>
                     <p className="text-xs text-slate-400">
-                      Leave your mobile number and our senior hardware engineer will call you back within 15 minutes.
+                      Request a callback or leave a message for our support team.
                     </p>
                   </div>
                 </div>
@@ -613,9 +528,9 @@ export function CallButton({
                 {cbSuccess ? (
                   <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/70 p-4 text-center space-y-2">
                     <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-400" />
-                    <h5 className="font-bold text-white text-sm">Callback Request Received!</h5>
+                    <h5 className="font-bold text-white text-sm">{messageOnly?"Message received":"Callback requested"}</h5>
                     <p className="text-xs text-emerald-200/90 leading-relaxed">
-                      Our support engineer has been notified and will call you back at <strong>{cbPhone}</strong> shortly.
+                      Saved in our support inbox. Reference <strong>{reference}</strong>.
                     </p>
                     <button
                       onClick={() => {
@@ -631,6 +546,7 @@ export function CallButton({
                   </div>
                 ) : (
                   <form onSubmit={handleSubmitCallback} className="space-y-2.5 text-xs">
+                    <label className="flex gap-2 text-xs text-white"><input type="checkbox" disabled={cbSubmitting} checked={messageOnly} onChange={e=>setMessageOnly(e.target.checked)}/>Send a message without requesting a call</label>
                     {cbError && (
                       <div className="rounded-xl border border-rose-500/40 bg-rose-950/60 p-3 text-xs text-rose-200 space-y-2">
                         <p>{cbError}</p>
@@ -673,7 +589,7 @@ export function CallButton({
                       <label className="block text-slate-300 mb-1 font-medium">What do you need help with?</label>
                       <input
                         type="text"
-                        value={cbNote}
+                        required={messageOnly} maxLength={2000} value={cbNote}
                         onChange={(e) => setCbNote(e.target.value)}
                         placeholder="e.g. ESP32 board stock, Buzz delivery time, or bill"
                         className="w-full rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
@@ -697,7 +613,7 @@ export function CallButton({
                       ) : (
                         <>
                           <Send className="h-4 w-4" />
-                          <span>Request Free Callback</span>
+                          <span>{messageOnly?"Send message":"Request Free Callback"}</span>
                         </>
                       )}
                     </button>
@@ -709,10 +625,10 @@ export function CallButton({
             {/* Bottom Guarantee */}
             <div className="mt-3 text-center text-[10px] text-slate-500 flex items-center justify-center gap-1.5">
               <Lock className="h-3 w-3 text-emerald-400" />
-              <span>Go RoBo Direct Line: {CONTACT_PHONE} &bull; {CONTACT_EMAIL}</span>
+              <span>Go RoBo Direct Line: {CONTACT_PHONE} &bull; <a className="underline" href={"mailto:"+CONTACT_EMAIL}>{CONTACT_EMAIL}</a></span>
             </div>
           </div>
-        </div>
+        </div>, document.body
       )}
     </>
   )

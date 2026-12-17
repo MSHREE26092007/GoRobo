@@ -1,8 +1,10 @@
+import {notifyDevices} from "@/lib/support-push"
 import { NextRequest } from "next/server"
 import {
   fetchAllOrders,
   fetchOrdersForUser,
   insertOrder,
+  OrderStorageUnavailableError,
   updateOrder,
   findOrderByTracking,
   checkSupabaseStatus,
@@ -250,6 +252,7 @@ export async function POST(req: NextRequest) {
 
     scheduleAfterResponse("orders-notify-and-zoho", async () => {
       await Promise.allSettled([
+        notifyDevices("New Go RoBo order"),
         dispatchOrderCameNotifications({
           id: order.id,
           tracking_number: order.tracking_number,
@@ -283,6 +286,9 @@ export async function POST(req: NextRequest) {
     )
   } catch (err: unknown) {
     console.error("[api/orders POST] Error:", err)
+    if (err instanceof OrderStorageUnavailableError) {
+      return jsonWithCors(req, { success: false, error: err.message }, { status: 503 })
+    }
     return jsonWithCors(
       req,
       { success: false, error: "Failed to create order" },
@@ -367,6 +373,9 @@ export async function PATCH(req: NextRequest) {
     return jsonWithCors(req, { success: true, order: updated })
   } catch (err: unknown) {
     console.error("[api/orders PATCH] Error:", err)
+    if (err instanceof OrderStorageUnavailableError) {
+      return jsonWithCors(req, { success: false, error: err.message }, { status: 503 })
+    }
     return jsonWithCors(
       req,
       { success: false, error: "Failed to update order" },

@@ -269,7 +269,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
     }
   }
 
-  if (!placed) throw new Error("Order could not be saved. Please try again.")
+  if (!placed) throw new Error("Go RoBo did not return an order confirmation.")
 
   return placed
 }
