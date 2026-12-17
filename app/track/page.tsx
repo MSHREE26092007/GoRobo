@@ -32,7 +32,6 @@ import {
   Camera,
 } from "lucide-react"
 import Link from "next/link"
-import { HyperlocalRadarView } from "@/components/HyperlocalRadarView"
 import { CustomerOrderTrackingView } from "@/components/location/CustomerOrderTrackingView"
 
 // ── Types ──
@@ -510,7 +509,6 @@ function TrackContent() {
   const [isSearching, setIsSearching] = useState(false)
   const [scanStep, setScanStep] = useState(0)
   const [selectedStep, setSelectedStep] = useState(0)
-  const [copied, setCopied] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [itemsExpanded, setItemsExpanded] = useState(true)
   const [errorMessage, setErrorMessage] = useState("")
@@ -518,36 +516,6 @@ function TrackContent() {
   const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const [showEmbedMap, setShowEmbedMap] = useState(false)
-  const [isScrapingLive, setIsScrapingLive] = useState(false)
-
-  const carrierTrackingUrl = order?.carrier_tracking_url
-
-  const handleRefreshHyperlocal = useCallback(async () => {
-    if (!carrierTrackingUrl) return
-    setIsScrapingLive(true)
-    try {
-      const res = await fetch(`/api/track?url=${encodeURIComponent(carrierTrackingUrl)}`)
-      const data = await res.json()
-      if (data.success && data.tracking) {
-        setOrder((prev) =>
-          prev
-            ? {
-                ...prev,
-                carrier: data.tracking.carrierDisplayName || prev.carrier,
-                status_label: data.tracking.statusText || prev.status_label,
-                hyperlocal_tracking: data.tracking,
-              }
-            : null
-        )
-      }
-    } catch (err) {
-      console.warn("Live scrape refresh failed:", err)
-    } finally {
-      setIsScrapingLive(false)
-    }
-  }, [carrierTrackingUrl])
-
-  // Fetch tracking data with radar scan animation transition
   const executeSearch = useCallback(async (query: string, isSilent = false) => {
     const clean = query.trim()
     if (!clean) {
@@ -622,15 +590,6 @@ function TrackContent() {
     if (!order) return
     setIsRefreshing(true)
     executeSearch(order.tracking_number || order.id, true)
-  }
-
-  // Copy tracking number to clipboard
-  function handleCopyTracking() {
-    const textToCopy = order?.tracking_number || order?.id || ""
-    if (!textToCopy) return
-    navigator.clipboard.writeText(textToCopy)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
   }
 
   const theme = order ? getStatusTheme(order.status) : null
@@ -754,7 +713,7 @@ function TrackContent() {
                   id="tracking-input"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Enter tracking code (e.g. GRB-DEMO), phone, or paste Porter/Rapido link..."
+                  placeholder="Enter your Go RoBo order code or phone number"
                   className="w-full rounded-2xl border border-white/15 bg-white/5 py-4 pl-12 pr-10 text-base font-mono text-white placeholder-white/30 outline-none transition-all duration-300 focus:border-emerald-400 focus:bg-white/10 focus:ring-2 focus:ring-emerald-400/25"
                 />
                 {searchInput && (
@@ -801,41 +760,6 @@ function TrackContent() {
               >
                 <Sparkles className="size-3" />
                 Live Demo: GRB-DEMO
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchInput("9150474495")
-                  executeSearch("9150474495")
-                }}
-                className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-white/60 hover:bg-white/10 transition active:scale-95"
-              >
-                <Phone className="size-3" />
-                Phone: 9150474495
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const sample = "https://prtr.in/sample-live-porter"
-                  setSearchInput(sample)
-                  executeSearch(sample)
-                }}
-                className="inline-flex items-center gap-1 rounded-full border border-blue-500/30 bg-blue-950/40 px-3 py-1 font-mono text-blue-300 hover:bg-blue-900/50 transition active:scale-95"
-              >
-                <Zap className="size-3 text-blue-400" />
-                Porter Link
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const sample = "https://rapido.link/sample-live-captain"
-                  setSearchInput(sample)
-                  executeSearch(sample)
-                }}
-                className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-950/40 px-3 py-1 font-mono text-amber-300 hover:bg-amber-900/50 transition active:scale-95"
-              >
-                <Zap className="size-3 text-amber-400" />
-                Rapido Link
               </button>
             </div>
 
@@ -955,25 +879,7 @@ function TrackContent() {
                       </span>
                     )}
 
-                    {/* Order ID / Tracking Number with One-Click Copy */}
-                    <button
-                      type="button"
-                      onClick={handleCopyTracking}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-mono text-white/70 hover:bg-white/10 transition active:scale-95"
-                      title="Click to copy tracking code"
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="size-3 text-emerald-400" />
-                          <span className="text-emerald-400 font-semibold">Copied!</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="size-3 text-white/40" />
-                          <span>{order.tracking_number || order.id.slice(0, 8)}</span>
-                        </>
-                      )}
-                    </button>
+                    <span className="font-mono text-sm">{order.tracking_number || order.id.slice(0, 8)}</span>
                   </div>
 
                   {/* Customer Headline */}
@@ -1036,70 +942,6 @@ function TrackContent() {
                 selectedStep={selectedStep}
                 onSelectStep={(idx) => setSelectedStep(idx)}
               />
-            </div>
-
-            {/* ── CARD 2.5: GO ROBO HYPERLOCAL EXPRESS RADAR (TIME ALONE, POINT-TO-POINT & PACKING TRANSITION) ── */}
-            <HyperlocalRadarView
-              orderId={order.id}
-              trackingNumber={order.tracking_number}
-              deliveryMode={order.delivery_mode}
-              status={order.status}
-              statusLabel={order.status_label}
-              rawEta={order.hyperlocal_tracking?.eta || order.delivery_estimate}
-              destinationAddress={order.address || (order.notes && order.notes.includes("Address:") ? order.notes : null)}
-              customerName={order.customer_name}
-              createdAt={order.created_at}
-              onRefresh={handleRefreshHyperlocal}
-              isRefreshing={isScrapingLive}
-            />
-
-            {/* ── CARD 3: CARRIER & LOGISTICS TELEMETRY ── */}
-            <div className="grid gap-4 sm:grid-cols-2">
-              {/* Carrier Details */}
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-md">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-white/40">
-                  Logistics Carrier Fleet
-                </span>
-                <div className="mt-2 flex items-center justify-between">
-                  <div>
-                    <h4 className="text-base font-bold text-white">Go RoBo Express Dispatch</h4>
-                    {order.tracking_number && (
-                      <p className="mt-0.5 text-xs font-mono text-emerald-400">
-                        AWB: {order.tracking_number}
-                      </p>
-                    )}
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
-                    <ShieldCheck className="size-3.5 text-emerald-400" />
-                    <span>Verified Courier Active</span>
-                  </span>
-                </div>
-              </div>
-
-              {/* Delivery Pin / Location */}
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-md">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-white/40">
-                  Delivery Destination
-                </span>
-                <div className="mt-2 flex items-center justify-between">
-                  <div>
-                    <h4 className="text-base font-bold text-white">
-                      {order.delivery_mode === "buzz" ? "Chennai Buzz Direct" : "All-India Delivery"}
-                    </h4>
-                    <p className="mt-0.5 text-xs text-white/50">Verified contact: +91 {order.phone}</p>
-                  </div>
-                  {order.maps_url && (
-                    <a
-                      href={order.maps_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-xl bg-white/10 border border-white/20 px-3 py-1.5 text-xs font-semibold text-white/80 hover:bg-white/20 transition"
-                    >
-                      <MapPin className="size-3 text-emerald-400" /> View Pin
-                    </a>
-                  )}
-                </div>
-              </div>
             </div>
 
             {/* ── CARD 4: COMPONENT MANIFEST BREAKDOWN ── */}
