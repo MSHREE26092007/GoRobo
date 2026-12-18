@@ -66,11 +66,13 @@ import {
 import { useDeliveryLocation } from "@/components/location/DeliveryLocationContext"
 import { LocationAccuracyMap } from "@/components/location/LocationAccuracyMap"
 import { CustomerOrderTrackingView } from "@/components/location/CustomerOrderTrackingView"
+import { OrderSoundControl, useOrderSounds } from "@/components/order-sound-control"
 
 const CUSTOMER_STORAGE_KEY = "gorobo-customer-details"
 
 export default function CartPage() {
   const router = useRouter()
+  const { prime: primeOrderSounds, play: playOrderSound } = useOrderSounds("customer")
   const { lines, count, total, setQty, removeItem, clear } = useCart()
   const { user, isAuthenticated, openAuthModal, saveAddress } = useAuth()
   const {
@@ -227,6 +229,7 @@ export default function CartPage() {
 
   const handleFinalConfirmation = async () => {
     if (isSubmitting || createdOrder) return
+    void primeOrderSounds()
     const digits = phone.replace(/[\s\-()]/g, "").replace(/^(?:\+?91|0)(?=\d{10}$)/, "")
     setIsSubmitting(true)
     setSubmissionError("")
@@ -280,6 +283,7 @@ export default function CartPage() {
       })
       setCreatedOrder({ ...order, lines })
       clear()
+      void playOrderSound("order-placed", `customer-placed:${order.id}`)
     } catch (err) {
       setSubmissionError(err instanceof OrderRejectedError
         ? err.message
@@ -1063,6 +1067,8 @@ export default function CartPage() {
               <strong>Order Flow:</strong> Placing your order records it in the live database, generates your official tracking code, and provides direct WhatsApp and invoice access.
             </div>
 
+            <OrderSoundControl audience="customer" />
+
             {submissionError && (
               <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive text-center font-medium">
                 {submissionError}
@@ -1108,6 +1114,7 @@ export default function CartPage() {
                 customer_name: name,
                 phone: phone,
                 delivery_mode: deliveryMode,
+                status: "pending",
                 total: createdOrder.total,
                 items: createdOrder.lines.map((l) => ({
                   name: l.product.name,

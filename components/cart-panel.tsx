@@ -20,6 +20,7 @@ import { SHOW_BUZZ_EXTRA_CHARGES } from "@/lib/site"
 import { useCart } from "@/components/cart-context"
 import { useAuth } from "@/components/auth-context"
 import { useDeliveryLocation } from "@/components/location/DeliveryLocationContext"
+import { OrderSoundControl, useOrderSounds } from "@/components/order-sound-control"
 
 type CartPanelProps = {
   open: boolean
@@ -28,6 +29,7 @@ type CartPanelProps = {
 
 export function CartPanel({ open, onOpenChange }: CartPanelProps) {
   const router = useRouter()
+  const { prime: primeOrderSounds, play: playOrderSound } = useOrderSounds("customer")
   const { lines, count, total, setQty, removeItem, clear } = useCart()
   const { user } = useAuth()
   const {
@@ -63,10 +65,11 @@ export function CartPanel({ open, onOpenChange }: CartPanelProps) {
       return
     }
 
+    void primeOrderSounds()
     setStatus("submitting")
 
     try {
-      await placeOrder({
+      const order = await placeOrder({
         name: name.trim(),
         phone: digits,
         items: lines.map((l) => ({ itemId: l.product.id, quantity: l.qty })),
@@ -76,6 +79,7 @@ export function CartPanel({ open, onOpenChange }: CartPanelProps) {
         userId: user?.uid,
         userEmail: user?.email,
       })
+      void playOrderSound("order-placed", `customer-placed:${order.id}`)
     } catch {
       // Proceed to WhatsApp order summary even if network API is unavailable
     }
@@ -308,6 +312,8 @@ export function CartPanel({ open, onOpenChange }: CartPanelProps) {
                   />
                 </div>
               </div>
+
+              <OrderSoundControl audience="customer" />
 
               {error && <Text className="text-xs text-red-600">{error}</Text>}
 
