@@ -14,6 +14,7 @@ import {
   Package,
   Radio,
   Receipt,
+  Search,
   ShoppingCart,
   Truck,
   User,
@@ -51,6 +52,7 @@ import { GoRoboLogo } from "@/components/gorobo-logo"
 import { useCart } from "@/components/cart-context"
 import { useAuth } from "@/components/auth-context"
 import { useCatalog } from "@/components/catalog-context"
+import { MenuSearch } from "@/components/menu-search"
 
 type SiteSidebarProps = {
   activeCategory: string | null
@@ -94,6 +96,30 @@ function SidebarHeaderRow({ onExpand }: { onExpand: () => void }) {
   )
 }
 
+function SidebarSearch({ onExpand }: { onExpand: () => void }) {
+  const { isOpen } = useSidebar()
+  const [focusSearch, setFocusSearch] = useState(false)
+
+  if (isOpen) {
+    return <MenuSearch id="sidebar-product-search" autoFocus={focusSearch} />
+  }
+
+  return (
+    <button
+      type="button"
+      aria-label="Open product search"
+      title="Search products"
+      onClick={() => {
+        setFocusSearch(true)
+        onExpand()
+      }}
+      className="mx-auto flex size-10 cursor-pointer items-center justify-center rounded-xl border border-sidebar-border bg-sidebar-accent/50 text-sidebar-foreground transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <Search className="size-5" aria-hidden="true" />
+    </button>
+  )
+}
+
 function SidebarFooterContent({
   theme,
   onThemeChange,
@@ -133,7 +159,7 @@ export function SiteSidebar({
   const pathname = usePathname()
   const { count: cartCount } = useCart()
   const { user, isAuthenticated, openAuthModal, signOut } = useAuth()
-  const { items: catalogItems, source: catalogSource } = useCatalog()
+  const { items: catalogItems, source: catalogSource, setSearchQuery } = useCatalog()
 
   const liveCategoryCounts = useMemo(() => {
     if (catalogSource === "loading") return null
@@ -146,6 +172,7 @@ export function SiteSidebar({
   }, [catalogItems, catalogSource])
 
   const selectCategory = (category: string | null) => {
+    setSearchQuery("")
     onSelectCategory(category)
     if (pathname !== "/") router.push("/")
   }
@@ -154,6 +181,9 @@ export function SiteSidebar({
     <Sidebar isOpen={isOpen} onOpenChange={onOpenChange} side="left">
       <SidebarHeader>
         <SidebarHeaderRow onExpand={() => onOpenChange(!isOpen)} />
+        <div className="mt-3">
+          <SidebarSearch onExpand={() => onOpenChange(true)} />
+        </div>
       </SidebarHeader>
 
       <SidebarContent className="gorobo-sidebar-scroll">

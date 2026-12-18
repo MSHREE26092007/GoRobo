@@ -1,3 +1,4 @@
+import { publicCode, customerOrder } from "@/lib/private-delivery"
 import { NextRequest } from "next/server"
 import {
   findOrderByTracking,
@@ -58,7 +59,7 @@ export async function GET(
     const isOwner = isOrderOwnedBySession(session, order)
 
     if (isOwner) {
-      return jsonWithCors(req, { success: true, order })
+      return jsonWithCors(req, { success: true, order: customerOrder(order) })
     }
 
     // Unauthenticated callers get sanitized, PII-redacted order status only
@@ -73,8 +74,8 @@ export async function GET(
         items: order.items,
         subtotal: order.subtotal,
         status: order.status,
-        tracking_number: order.tracking_number,
-        carrier: order.carrier,
+        tracking_number: publicCode(order),
+        carrier: "Go RoBo",
         delivered_at: order.delivered_at || null,
       },
     })

@@ -1,3 +1,4 @@
+import { readDelivery, sealDelivery } from "./private-delivery"
 /**
  * Orders database layer. Vercel checkout requires shared order storage.
  * On a self-hosted instance, the local order store can serve as a fallback.
@@ -45,6 +46,7 @@ import {
   pgInsertOrder,
   pgFetchAllOrders,
   pgFetchOrdersForUser,
+  queryNeon,
   pgUpdateOrder,
   pgDeleteOrder,
   pgSyncOrders,
@@ -334,7 +336,12 @@ export async function fetchAllOrders(): Promise<Order[]> {
           user_id: parsed.user_id || row.user_id || null,
           customer_email: parsed.customer_email || row.customer_email || null,
           doorstep_address: parsed.doorstep_address || row.doorstep_address || null,
-          carrier_tracking_url: parsed.carrier_tracking_url || row.carrier_tracking_url || null,
+          carrier_tracking_url:
+            readDelivery(row.id, row.notes) ||
+            parsed.carrier_tracking_url ||
+            row.courier_tracking_url ||
+            row.carrier_tracking_url ||
+            null,
           estimated_delivery: parsed.estimated_delivery ?? null,
           estimated_delivery_updated_at: parsed.estimated_delivery_updated_at ?? null,
           notes: parsed.display_notes !== undefined ? parsed.display_notes : row.notes,
@@ -394,7 +401,182 @@ export async function fetchOrdersForUser(filters: {
   return allOrders.filter(matchesFilters)
 }
 
+/** Hydrate encrypted delivery URL, ETA metadata, and display notes from stored order row. */
+function hydrateOrderFromNotes(row: Order & { courier_tracking_url?: string | null }): Order {
+  const parsed = parseOrderNotes(row.notes)
+  return {
+    ...row,
+    user_id: parsed.user_id || row.user_id || null,
+    customer_email: parsed.customer_email || row.customer_email || null,
+    doorstep_address: parsed.doorstep_address || row.doorstep_address || null,
+    carrier_tracking_url:
+      readDelivery(row.id, row.notes) ||
+      parsed.carrier_tracking_url ||
+      row.courier_tracking_url ||
+      row.carrier_tracking_url ||
+      null,
+    estimated_delivery: parsed.estimated_delivery ?? row.estimated_delivery ?? null,
+    estimated_delivery_updated_at:
+      parsed.estimated_delivery_updated_at ?? row.estimated_delivery_updated_at ?? null,
+    notes: parsed.display_notes !== undefined ? parsed.display_notes : row.notes,
+  }
+}
+
 /** Update an order (admin: change status, add tracking, notes, etc.) */
+export async function updatePrivateOrder(
+  id: string,
+  patch: Partial<
+    Pick<
+      Order,
+      | "status"
+      | "payment_status"
+      | "tracking_number"
+      | "carrier"
+      | "notes"
+      | "invoice_number"
+      | "invoice_generated_at"
+      | "delivered_at"
+      | "invoice_url"
+      | "carrier_tracking_url"
+      | "estimated_delivery"
+      | "estimated_delivery_updated_at"
+    >
+  >,
+): Promise<Order | null> {
+  const requiresShared = requiresSharedOrderStorage()
+  const postgres = isPostgresConfigured()
+  const supabaseReady = !postgres ? await canQuerySupabase().catch(() => false) : false
+  const localOnly = !postgres && !supabaseReady && !requiresShared
+  let existing: Order | undefined
+  if (postgres) {
+    const rows = await queryNeon<Order>("SELECT * FROM public.orders WHERE id = $1::uuid", [id])
+    existing = rows[0] ? hydrateOrderFromNotes(rows[0]) : undefined
+  } else if (localOnly) {
+    existing = getLocalOrders().find((order) => order.id === id)
+  } else if (supabaseReady) {
+    const { data, error } = await getSupabase().from("orders").select("*").eq("id", id).maybeSingle()
+    if (error) throw error
+    existing = (data as Order) || undefined
+  } else {
+    throw new OrderStorageUnavailableError()
+  }
+  if (!existing) return null
+
+  const finalPatch: Partial<Order> = { ...patch }
+  for (const key of Object.keys(finalPatch) as (keyof typeof finalPatch)[]) {
+    if (finalPatch[key] === undefined) delete finalPatch[key]
+  }
+
+  const previous = parseOrderNotes(existing.notes)
+  const nextEstimatedDelivery =
+    patch.estimated_delivery !== undefined
+      ? patch.estimated_delivery || null
+      : (previous.estimated_delivery ?? existing.estimated_delivery ?? null)
+  const nextEstimatedDeliveryUpdatedAt =
+    patch.estimated_delivery !== undefined
+      ? nextEstimatedDelivery
+        ? patch.estimated_delivery_updated_at || new Date().toISOString()
+        : null
+      : (previous.estimated_delivery_updated_at ?? existing.estimated_delivery_updated_at ?? null)
+
+  if (patch.estimated_delivery !== undefined) {
+    finalPatch.estimated_delivery = nextEstimatedDelivery
+    finalPatch.estimated_delivery_updated_at = nextEstimatedDeliveryUpdatedAt
+  }
+
+  // Status-only saves must leave encrypted delivery and ETA metadata untouched unless changing notes/tracking/ETA.
+  if (
+    patch.notes !== undefined ||
+    patch.carrier_tracking_url !== undefined ||
+    patch.estimated_delivery !== undefined ||
+    patch.estimated_delivery_updated_at !== undefined
+  ) {
+    let metadata: Record<string, unknown> = {}
+    try {
+      const parsed = JSON.parse(existing.notes || "null")
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) metadata = parsed
+    } catch { /* plain text note */ }
+    // Keep private links out of shared storefront fields, including the legacy notes key.
+    if (patch.carrier_tracking_url !== undefined) {
+      metadata.privateDelivery = patch.carrier_tracking_url ? sealDelivery(id, patch.carrier_tracking_url) : null
+      if ("courier_tracking_url" in existing) Object.assign(finalPatch, { courier_tracking_url: null })
+      if ("carrier_tracking_url" in existing) finalPatch.carrier_tracking_url = null
+      else delete finalPatch.carrier_tracking_url
+    }
+    const url = patch.carrier_tracking_url === undefined
+      ? previous.carrier_tracking_url ?? existing.carrier_tracking_url
+      : null
+    if (
+      Object.keys(metadata).length ||
+      url ||
+      nextEstimatedDelivery ||
+      patch.estimated_delivery !== undefined ||
+      existing.user_id ||
+      existing.customer_email ||
+      existing.doorstep_address ||
+      patch.notes !== undefined
+    ) {
+      finalPatch.notes = JSON.stringify({
+        ...metadata,
+        userId: previous.user_id ?? existing.user_id ?? null,
+        customerEmail: previous.customer_email ?? existing.customer_email ?? null,
+        doorstepAddress: previous.doorstep_address ?? existing.doorstep_address ?? null,
+        carrierTrackingUrl: url ?? null,
+        estimatedDelivery: nextEstimatedDelivery,
+        estimatedDeliveryUpdatedAt: nextEstimatedDeliveryUpdatedAt,
+        customNote: patch.notes === undefined ? previous.display_notes : patch.notes,
+      })
+    }
+  }
+
+  let invoicePatch = { ...finalPatch }
+  // Auto-generate certified invoice if marked as delivered
+  if (patch.status === "delivered") {
+    const rawCode = patch.tracking_number || existing?.tracking_number || ""
+    const trackingCode = /^GRB-[a-z0-9-]+$/i.test(rawCode) ? rawCode : id.slice(0, 8).toUpperCase()
+    const invoiceNumber = patch.invoice_number || existing?.invoice_number || `INV-${trackingCode}-${new Date().getFullYear()}`
+    const invoiceGeneratedAt = patch.invoice_generated_at || existing?.invoice_generated_at || new Date().toISOString()
+    const deliveredAt = patch.delivered_at || existing?.delivered_at || new Date().toISOString()
+    const invoiceUrl = patch.invoice_url || existing?.invoice_url || `/api/pdf?orderId=${encodeURIComponent(id)}`
+
+    invoicePatch = {
+      ...invoicePatch,
+      invoice_number: invoiceNumber,
+      invoice_generated_at: invoiceGeneratedAt,
+      delivered_at: deliveredAt,
+      invoice_url: invoiceUrl,
+    }
+  }
+
+  let saved: Order | null
+  if (postgres) {
+    saved = await pgUpdateOrder(id, invoicePatch)
+  } else if (localOnly) {
+    saved = { ...existing, ...invoicePatch }
+  } else {
+    const supabasePatch: Record<string, unknown> = { ...invoicePatch }
+    delete supabasePatch.estimated_delivery
+    delete supabasePatch.estimated_delivery_updated_at
+    const { data, error } = await getSupabase().from("orders")
+      .update(supabasePatch).eq("id", id).select().single()
+    if (error) throw error
+    saved = data as Order
+  }
+  if (!saved || (patch.status && saved.status !== patch.status)) {
+    throw new Error("Order database did not confirm the update")
+  }
+  if (!postgres) {
+    saveSingleLocalOrder(saved)
+    saved = hydrateOrderFromNotes(saved)
+  } else {
+    saveSingleLocalOrder(saved)
+  }
+  if (patch.carrier_tracking_url && saved.carrier_tracking_url !== patch.carrier_tracking_url) {
+    throw new Error("Private delivery save could not be verified")
+  }
+  return saved
+}
+
 export async function updateOrder(
   id: string,
   patch: Partial<
@@ -415,6 +597,14 @@ export async function updateOrder(
     >
   >,
 ): Promise<Order | null> {
+  if (
+    patch.carrier_tracking_url !== undefined ||
+    patch.notes !== undefined ||
+    patch.estimated_delivery !== undefined ||
+    patch.estimated_delivery_updated_at !== undefined
+  ) {
+    return updatePrivateOrder(id, patch)
+  }
   const requiresSharedStorage = requiresSharedOrderStorage()
   let sharedOrderNotFound = false
   const local = getLocalOrders()
@@ -427,47 +617,7 @@ export async function updateOrder(
 
   let finalPatch: Partial<Order> = { ...patch }
 
-  // Preserve persisted owner/address/email/notes metadata when modifying fields on a cold instance
-  const trackingUrl =
-    patch.carrier_tracking_url !== undefined
-      ? patch.carrier_tracking_url
-      : existing?.carrier_tracking_url ?? null
-  const estimatedDelivery =
-    patch.estimated_delivery !== undefined
-      ? patch.estimated_delivery
-      : existing?.estimated_delivery ?? null
-  const estimatedDeliveryUpdatedAt =
-    patch.estimated_delivery !== undefined
-      ? patch.estimated_delivery
-        ? patch.estimated_delivery_updated_at || new Date().toISOString()
-        : null
-      : existing?.estimated_delivery_updated_at ?? null
-
-  if (patch.estimated_delivery !== undefined) {
-    finalPatch.estimated_delivery = estimatedDelivery
-    finalPatch.estimated_delivery_updated_at = estimatedDeliveryUpdatedAt
-  }
-
-  if (
-    trackingUrl ||
-    estimatedDelivery ||
-    patch.estimated_delivery !== undefined ||
-    existing?.user_id ||
-    existing?.customer_email ||
-    existing?.doorstep_address ||
-    patch.notes !== undefined
-  ) {
-    finalPatch.notes = formatOrderNotes({
-      userId: existing?.user_id,
-      customerEmail: existing?.customer_email,
-      doorstepAddress: existing?.doorstep_address,
-      carrierTrackingUrl: trackingUrl,
-      estimatedDelivery,
-      estimatedDeliveryUpdatedAt,
-      notes: patch.notes !== undefined ? patch.notes : existing?.notes,
-    })
-  }
-
+  // Keep encrypted notes unchanged on status-only updates.
   // Auto-generate certified invoice if marked as delivered
   if (patch.status === "delivered") {
     const resolvedTracking =
@@ -530,31 +680,18 @@ export async function updateOrder(
         .single()
 
       if (!error && data) {
-        const parsed = parseOrderNotes(data.notes)
+        const hydrated = hydrateOrderFromNotes(data)
         const merged = {
-          ...data,
+          ...hydrated,
           ...finalPatch,
-          user_id: parsed.user_id || existing?.user_id || data.user_id || null,
-          customer_email: parsed.customer_email || existing?.customer_email || data.customer_email || null,
-          doorstep_address: parsed.doorstep_address || existing?.doorstep_address || data.doorstep_address || null,
-          carrier_tracking_url:
-            patch.carrier_tracking_url !== undefined
-              ? patch.carrier_tracking_url
-              : data.courier_tracking_url || parsed.carrier_tracking_url || null,
-          estimated_delivery:
-            patch.estimated_delivery !== undefined
-              ? patch.estimated_delivery
-              : parsed.estimated_delivery ?? existing?.estimated_delivery ?? null,
+          user_id: hydrated.user_id || existing?.user_id || null,
+          customer_email: hydrated.customer_email || existing?.customer_email || null,
+          doorstep_address: hydrated.doorstep_address || existing?.doorstep_address || null,
+          carrier_tracking_url: hydrated.carrier_tracking_url || existing?.carrier_tracking_url || null,
+          estimated_delivery: hydrated.estimated_delivery ?? existing?.estimated_delivery ?? null,
           estimated_delivery_updated_at:
-            patch.estimated_delivery !== undefined
-              ? estimatedDeliveryUpdatedAt
-              : parsed.estimated_delivery_updated_at ?? existing?.estimated_delivery_updated_at ?? null,
-          notes:
-            patch.notes !== undefined
-              ? patch.notes
-              : parsed.display_notes !== undefined
-                ? parsed.display_notes
-                : existing?.notes ?? null,
+            hydrated.estimated_delivery_updated_at ?? existing?.estimated_delivery_updated_at ?? null,
+          notes: hydrated.notes !== undefined ? hydrated.notes : existing?.notes ?? null,
         } as Order
         saveSingleLocalOrder(merged)
         return merged
@@ -843,17 +980,7 @@ export async function findOrderByTracking(
         const matched = direct || phoneMatch || null
 
         if (matched) {
-          const parsed = parseOrderNotes(matched.notes)
-          return {
-            ...matched,
-            user_id: parsed.user_id || matched.user_id || null,
-            customer_email: parsed.customer_email || matched.customer_email || null,
-            doorstep_address: parsed.doorstep_address || matched.doorstep_address || null,
-            carrier_tracking_url: parsed.carrier_tracking_url || matched.carrier_tracking_url || null,
-            estimated_delivery: parsed.estimated_delivery ?? null,
-            estimated_delivery_updated_at: parsed.estimated_delivery_updated_at ?? null,
-            notes: parsed.display_notes !== undefined ? parsed.display_notes : matched.notes,
-          } as Order
+          return hydrateOrderFromNotes(matched)
         }
       }
     }
@@ -869,13 +996,13 @@ export async function findOrderByTracking(
       o.tracking_number?.toLowerCase() === cleanLower ||
       o.id.toLowerCase() === cleanLower
   )
-  if (direct) return direct
+  if (direct) return hydrateOrderFromNotes(direct)
 
   const prefixMatch =
     allowPrefixMatch && cleanLower.length >= 6 && !cleanLower.startsWith("grb-")
       ? local.find((o) => o.id.toLowerCase().startsWith(cleanLower))
       : undefined
-  if (prefixMatch) return prefixMatch
+  if (prefixMatch) return hydrateOrderFromNotes(prefixMatch)
 
   const phoneMatch = allowPhoneMatch
     ? local.find((o) => {
@@ -885,7 +1012,7 @@ export async function findOrderByTracking(
       })
     : undefined
 
-  return phoneMatch ?? null
+  return phoneMatch ? hydrateOrderFromNotes(phoneMatch) : null
 }
 
 export const STATUS_LABELS: Record<OrderStatus, string> = {

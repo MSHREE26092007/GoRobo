@@ -600,7 +600,8 @@ describe("CodeRabbit audit regression coverage", () => {
       const preJson = await preRes.json()
       expect(preJson.tracking.subtotal).toBe(1299)
       expect(preJson.tracking.estimated_delivery).toBeNull()
-      expect(preJson.tracking.delivery_estimate).toBeNull()
+      expect(preJson.tracking.delivery_estimate).toBe("ETA unavailable")
+      expect(preJson.tracking.carrier_tracking_url).toBeNull()
 
       nextHtml = porterHtmlWithAllNoise
       const adminCookie = `gorobo_admin_session=${createAdminSessionToken()}`
@@ -623,9 +624,11 @@ describe("CodeRabbit audit regression coverage", () => {
       expect(postRes.status).toBe(200)
       const postJson = await postRes.json()
       expect(postJson.tracking.subtotal).toBe(1299)
-      expect(postJson.tracking.estimated_delivery).toBe("22 mins")
-      expect(postJson.tracking.delivery_estimate).toBe("22 mins")
-      expect(postJson.tracking.hyperlocal_tracking?.eta).toBe("22 mins")
+      expect(postJson.tracking.carrier_tracking_url).toBeNull()
+      expect(postJson.tracking.maps_url).toBeNull()
+      expect(postJson.tracking.estimated_delivery).toMatch(/^22 mins?$/)
+      expect(postJson.tracking.delivery_estimate).toMatch(/^Estimated delivery: 22 mins?$/)
+      expect(postJson.tracking.hyperlocal_tracking?.eta).toMatch(/^22 mins?$/)
       expect(postJson.tracking.hyperlocal_tracking).not.toHaveProperty("liveMapUrl")
       expect(postJson.tracking.hyperlocal_tracking).not.toHaveProperty("pickupAddress")
       expect(postJson.tracking.hyperlocal_tracking).not.toHaveProperty("dropAddress")

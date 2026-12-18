@@ -724,7 +724,11 @@ function EditModal({
     setScraping(true)
     setErr("")
     try {
-      const res = await fetch(`/api/track?url=${encodeURIComponent(normalizedUrl)}`)
+      const res = await fetch("/api/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: normalizedUrl }),
+      })
       const data = await res.json()
       if (!res.ok || !data.success || !data.tracking) {
         setErr(data?.error || "Could not verify courier link.")
@@ -737,8 +741,14 @@ function EditModal({
       if (data.tracking.trackingId && !tracking) {
         setTracking(data.tracking.trackingId)
       }
-      if (data.tracking.eta) {
-        setEstimatedDelivery(data.tracking.eta)
+      const nextEta =
+        typeof data.tracking.eta === "string" &&
+        data.tracking.eta.trim() &&
+        !/^eta unavailable$/i.test(data.tracking.eta.trim())
+          ? data.tracking.eta.trim()
+          : ""
+      if (nextEta) {
+        setEstimatedDelivery(nextEta)
       }
       if (data.tracking.status === "delivered" && status !== "delivered") {
         setStatus("delivered")

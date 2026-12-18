@@ -1,3 +1,4 @@
+import { readDelivery } from "./private-delivery"
 import type { Product } from "./products"
 import {
   HISTORICAL_CUTOFF_ISO,
@@ -21,7 +22,8 @@ const PATCH_COLUMN_MAP: Record<string, string> = {
   invoice_generated_at: "invoice_generated_at",
   delivered_at: "delivered_at",
   invoice_url: "invoice_url",
-  carrier_tracking_url: "courier_tracking_url",
+  carrier_tracking_url: "carrier_tracking_url",
+  courier_tracking_url: "courier_tracking_url",
 }
 
 /**
@@ -137,7 +139,8 @@ export function mapPostgresOrderRow(row: Record<string, unknown>): Order {
     doorstep_address:
       parsedNotes.doorstep_address || (row.doorstep_address ? String(row.doorstep_address) : null),
     carrier_tracking_url:
-      parsedNotes.carrier_tracking_url ||
+      readDelivery(String(row.id), notesStr) || parsedNotes.carrier_tracking_url ||
+      (row.courier_tracking_url ? String(row.courier_tracking_url) : null) ||
       (row.courier_tracking_url || row.carrier_tracking_url
         ? String(row.courier_tracking_url || row.carrier_tracking_url)
         : null),

@@ -1,8 +1,9 @@
 "use client"
 
-import React, { useState, useEffect, useMemo, useCallback } from "react"
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
+import { OrderSoundControl, useOrderSounds } from "@/components/order-sound-control"
 import {
   Camera,
   CheckCircle2,
@@ -130,15 +131,49 @@ function getActiveStageIndex(status?: string, telemetryStatus?: string): number 
   return 1 // order_placed / pending
 }
 
-export function CustomerOrderTrackingView({
+const CUSTOMER_STATUS_MESSAGES: Record<string, string> = {
+  pending: "Your order is waiting for confirmation.",
+  confirmed: "Your order has been confirmed.",
+  processing: "Your order is being prepared.",
+  shipped: "Your order has been dispatched.",
+  out_for_delivery: "Your order is out for delivery.",
+  delivered: "Your order has been delivered.",
+  cancelled: "Your order has been cancelled.",
+}
+
+export function CustomerOrderTrackingView(props: CustomerOrderTrackingProps) {
+  // Reset polling and notification history when a different order is opened.
+  return <CustomerOrderTrackingContent key={props.order.id} {...props} />
+}
+
+function CustomerOrderTrackingContent({
   order: initialOrder,
   onClose,
   isStandalonePage = false,
 }: CustomerOrderTrackingProps) {
   const [order, setOrder] = useState(initialOrder)
-  const [copied, setCopied] = useState(false)
   const [showQACert, setShowQACert] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const previousStatus = useRef<{ id: string; status: string } | null>(null)
+  const pendingRefresh = useRef<Promise<void> | null>(null)
+  const refreshController = useRef<AbortController | null>(null)
+  const { play: playOrderSound, prime: primeOrderSounds } = useOrderSounds("customer")
+  const statusAnnouncement = CUSTOMER_STATUS_MESSAGES[order.status?.trim().toLowerCase() || ""] || ""
+
+  useEffect(() => {
+    const status = order.status?.trim().toLowerCase()
+    if (!status) return
+    const previous = previousStatus.current
+    previousStatus.current = { id: order.id, status }
+
+    // Opening an order or receiving an unchanged poll must stay silent.
+    if (!previous || previous.id !== order.id || previous.status === status) return
+    const message = CUSTOMER_STATUS_MESSAGES[status]
+    if (!message) return
+
+    const sound = status === "delivered" ? "delivered" : status === "cancelled" ? "cancelled" : "status-update"
+    void playOrderSound(sound, `customer-status:${order.id}:${status}`)
+  }, [order.id, order.status, playOrderSound])
 
   // Trigger celebration confetti on mount
   useEffect(() => {
@@ -155,17 +190,26 @@ export function CustomerOrderTrackingView({
       .catch(() => {})
   }, [])
 
-  // Auto-poll order status every 8 seconds for live step transitions
-  useEffect(() => {
+  // Polling and manual refresh share one request so stale responses cannot
+  // overwrite a newer status or produce a misleading notification.
+  const refreshTracking = useCallback((): Promise<void> => {
+    if (pendingRefresh.current) return pendingRefresh.current
     const code = order.tracking_number || order.id
-    if (!code) return
+    if (!code) return Promise.resolve()
 
-    const interval = setInterval(async () => {
+    const controller = new AbortController()
+    refreshController.current = controller
+    const request = Promise.resolve().then(async () => {
+      const timeout = setTimeout(() => controller.abort(), 15000)
       try {
-        const res = await fetch(`/api/track?code=${encodeURIComponent(code)}`)
+        if (controller.signal.aborted) return
+        const res = await fetch(`/api/track?code=${encodeURIComponent(code)}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        })
         if (res.ok) {
           const data = await res.json()
-          if (data.success && data.tracking) {
+          if (!controller.signal.aborted && data.success && data.tracking) {
             setOrder((prev) => ({
               ...prev,
               status: data.tracking.status,
@@ -180,12 +224,29 @@ export function CustomerOrderTrackingView({
           }
         }
       } catch {
-        // Silent poll error
+        // Keep the last confirmed status on a network failure or cancellation.
+      } finally {
+        clearTimeout(timeout)
+        if (refreshController.current === controller) {
+          refreshController.current = null
+          pendingRefresh.current = null
+        }
       }
-    }, 8000)
-
-    return () => clearInterval(interval)
+    })
+    pendingRefresh.current = request
+    return request
   }, [order.tracking_number, order.id])
+
+  // Auto-poll order status every 8 seconds for live step transitions.
+  useEffect(() => {
+    const interval = setInterval(() => void refreshTracking(), 8000)
+    return () => {
+      clearInterval(interval)
+      refreshController.current?.abort()
+      refreshController.current = null
+      pendingRefresh.current = null
+    }
+  }, [refreshTracking])
 
   // Current stage determination (1 to 5)
   const activeStage = useMemo(() => {
@@ -203,16 +264,17 @@ export function CustomerOrderTrackingView({
 
   // Strictly use admin-fed or live scraped courier ETA; never invent a demo countdown timer
   const rawEstimatedEta = useMemo(() => {
-    const explicit =
+    const candidate =
       order.estimated_delivery ||
       order.hyperlocal_tracking?.eta ||
       (order.delivery_estimate &&
+      !/^(?:eta unavailable|cancelled|delivered)$/i.test(order.delivery_estimate.trim()) &&
       !/same-day express|ultra-fast priority|standard courier|hyper-local express live/i.test(
         order.delivery_estimate
       )
-        ? order.delivery_estimate
+        ? order.delivery_estimate.replace(/^Estimated delivery:\s*/i, "")
         : "")
-    return explicit ? explicit.trim() : ""
+    return candidate ? candidate.trim() : ""
   }, [order.estimated_delivery, order.hyperlocal_tracking?.eta, order.delivery_estimate])
 
   const displayEta = useMemo(() => {
@@ -284,36 +346,12 @@ export function CustomerOrderTrackingView({
     return `${m}m ${s < 10 ? "0" : ""}${s}s`
   }, [])
 
-  const handleCopyCode = () => {
-    const code = order.tracking_number || order.id
-    if (!code) return
-    navigator.clipboard.writeText(code)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
 
   const handleManualRefresh = async () => {
-    const code = order.tracking_number || order.id
-    if (!code) return
+    void primeOrderSounds()
     setIsRefreshing(true)
     try {
-      const res = await fetch(`/api/track?code=${encodeURIComponent(code)}`)
-      if (res.ok) {
-        const data = await res.json()
-        if (data.success && data.tracking) {
-          setOrder((prev) => ({
-            ...prev,
-            status: data.tracking.status,
-            status_label: data.tracking.status_label,
-            estimated_delivery: data.tracking.estimated_delivery ?? prev.estimated_delivery,
-            estimated_delivery_updated_at:
-              data.tracking.estimated_delivery_updated_at ?? prev.estimated_delivery_updated_at,
-            delivery_estimate: data.tracking.delivery_estimate ?? prev.delivery_estimate,
-            subtotal: typeof data.tracking.subtotal === "number" ? data.tracking.subtotal : prev.subtotal,
-            hyperlocal_tracking: data.tracking.hyperlocal_tracking,
-          }))
-        }
-      }
+      await refreshTracking()
     } finally {
       setIsRefreshing(false)
     }
@@ -362,16 +400,8 @@ export function CustomerOrderTrackingView({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleCopyCode}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-mono font-medium text-slate-200 hover:bg-white/10 hover:text-white transition-all cursor-pointer"
-            title="Copy Tracking Code"
-          >
-            {copied ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}
-            <span>{copied ? "Copied" : "Copy Code"}</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <OrderSoundControl audience="customer" compact className="border-white/15 bg-white/5 text-slate-200" />
 
           <button
             type="button"
@@ -394,6 +424,14 @@ export function CustomerOrderTrackingView({
             </button>
           )}
         </div>
+      </div>
+
+      <div role="status" aria-live="polite" aria-atomic="true">
+        {statusAnnouncement && (
+          <p className="relative mt-4 rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-4 py-3 text-sm text-cyan-100">
+            {statusAnnouncement}
+          </p>
+        )}
       </div>
 
       {/* ── HERO TIME CARD: TIME ALONE SHOWCASE (PROMINENT ETA) ── */}

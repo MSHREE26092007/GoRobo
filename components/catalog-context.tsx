@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react"
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
 import { products as localProducts, type Product } from "@/lib/products"
 import { fetchItemsWithSource } from "@/lib/gorobo-api"
 import { loadStaticCatalog } from "@/lib/catalog-static"
@@ -8,6 +8,11 @@ import { loadStaticCatalog } from "@/lib/catalog-static"
 type CatalogContextValue = {
   activeCategory: string | null
   setActiveCategory: (category: string | null) => void
+  searchQuery: string
+  setSearchQuery: (query: string) => void
+  searchRequest: number | null
+  submitSearch: (query: string) => void
+  completeSearch: (request: number) => void
   isSidebarOpen: boolean
   setSidebarOpen: (open: boolean) => void
   isMobileMenuOpen: boolean
@@ -21,6 +26,9 @@ const CatalogContext = createContext<CatalogContextValue | null>(null)
 
 export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const [activeCategory, setActiveCategory] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState("")
+  const [searchRequest, setSearchRequest] = useState<number | null>(null)
+  const searchSequence = useRef(0)
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [items, setItems] = useState<Product[]>(localProducts)
@@ -87,11 +95,27 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
+  const submitSearch = useCallback((query: string) => {
+    setSearchQuery(query.trim())
+    setActiveCategory(null)
+    setMobileMenuOpen(false)
+    setSearchRequest(++searchSequence.current)
+  }, [])
+
+  const completeSearch = useCallback((request: number) => {
+    setSearchRequest((current) => (current === request ? null : current))
+  }, [])
+
   return (
     <CatalogContext.Provider
       value={{
         activeCategory,
         setActiveCategory,
+        searchQuery,
+        setSearchQuery,
+        searchRequest,
+        submitSearch,
+        completeSearch,
         isSidebarOpen,
         setSidebarOpen,
         isMobileMenuOpen,
