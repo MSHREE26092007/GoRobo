@@ -34,10 +34,11 @@ import { GoRoboLogo } from "@/components/gorobo-logo"
 import { useCart } from "@/components/cart-context"
 import { useAuth } from "@/components/auth-context"
 import { useCatalog } from "@/components/catalog-context"
+import { MenuSearch } from "@/components/menu-search"
 
 /** Mobile bottom navigation bar and slide-over menu drawer (`< md`). */
 export function MobileNavigation() {
-  const { activeCategory, setActiveCategory, isMobileMenuOpen, setMobileMenuOpen } =
+  const { activeCategory, setActiveCategory, setSearchQuery, isMobileMenuOpen, setMobileMenuOpen } =
     useCatalog()
   const { count: cartCount } = useCart()
   const { user, isAuthenticated, openAuthModal, signOut } = useAuth()
@@ -105,6 +106,7 @@ export function MobileNavigation() {
   const navigateTo = (href: string) => {
     setMobileMenuOpen(false)
     if (href === "/") {
+      setSearchQuery("")
       setActiveCategory(null)
     }
     if (pathname !== href) {
@@ -113,6 +115,7 @@ export function MobileNavigation() {
   }
 
   const selectCategory = (category: string | null) => {
+    setSearchQuery("")
     setActiveCategory(category)
     setMobileMenuOpen(false)
     if (pathname !== "/") {
@@ -251,6 +254,10 @@ export function MobileNavigation() {
               >
                 <X className="size-4.5" aria-hidden="true" />
               </button>
+            </div>
+
+            <div className="shrink-0 border-b border-border/80 px-4 py-3">
+              <MenuSearch id="mobile-menu-product-search" />
             </div>
 
             {/* Scrollable Body */}

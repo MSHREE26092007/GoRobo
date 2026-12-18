@@ -113,8 +113,15 @@ function sortProductList(list: Product[], sort: SortKey): Product[] {
 
 export function Catalog() {
   const router = useRouter()
-  const { activeCategory, setActiveCategory, items } = useCatalog()
-  const [query, setQuery] = useState("")
+  const {
+    activeCategory,
+    setActiveCategory,
+    items,
+    searchQuery: query,
+    setSearchQuery: setQuery,
+    searchRequest,
+    completeSearch,
+  } = useCatalog()
   const [debouncedQuery, setDebouncedQuery] = useState("")
   const [sort, setSort] = useState<SortKey>("featured")
   const [view, setView] = useState<"grid" | "list">("grid")
@@ -130,6 +137,27 @@ export function Catalog() {
   const [categoryScanKey, setCategoryScanKey] = useState(0)
   const { scanTrigger, isExpressPreview } = useExpressMode()
   const { etaFormatted, openLocationModal } = useDeliveryLocation()
+
+  useEffect(() => {
+    if (searchRequest === null) return
+
+    // Menu searches cover the whole catalog, even after a previous filtered view.
+    setInStockOnly(false)
+    setSort("featured")
+    setIsSemantic(true)
+    setPage(1)
+
+    // Wait until the mobile drawer releases its scroll lock and restores focus.
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("catalog-search")?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        block: "start",
+      })
+      document.getElementById("catalog-search-input")?.focus({ preventScroll: true })
+      completeSearch(searchRequest)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [searchRequest, completeSearch])
 
   useEffect(() => {
     setCategoryScanKey((k) => k + 1)
@@ -310,7 +338,7 @@ export function Catalog() {
           <ExplodedHardwareHero />
         </div>
 
-        <div className="mt-4 flex flex-col gap-2.5">
+        <div id="catalog-search" className="mt-4 flex scroll-mt-24 flex-col gap-2.5">
           <div className="flex items-center gap-2">
             <ViewModeToggle
               value={view}
@@ -323,6 +351,7 @@ export function Catalog() {
             <div className="min-w-0 flex-1">
               <SearchInputFocusWave isFocused={isSearchFocused}>
                 <SearchInput
+                  id="catalog-search-input"
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
