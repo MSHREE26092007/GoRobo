@@ -510,4 +510,128 @@ describe("CodeRabbit audit regression coverage", () => {
     expect(okJson.order.carrier_tracking_url).toBe("https://prtr.in/live-pack-01")
     expect(okJson.order.invoice_number).toMatch(/^INV-/)
   })
+
+  it("restricts Porter scraping to time only, gates ETA until admin input, and exposes order price", async () => {
+    vi.doMock("./postgres-db", () => ({
+      isPostgresConfigured: () => false,
+      queryNeon: vi.fn(),
+    }))
+
+    const { createAdminSessionToken } = await import("./security")
+    const { insertOrder } = await import("./orders-db")
+    const { scrapeHyperlocalTracking } = await import("./hyperlocal-tracking")
+    const { PATCH: patchOrderById } = await import("@/app/api/orders/[id]/route")
+    const { GET: trackGet } = await import("@/app/api/track/route")
+
+    const porterHtmlWithAllNoise = `
+      <!doctype html>
+      <html>
+        <head><title>Porter Live Trip</title></head>
+        <body>
+          <div>Pickup: T. Nagar Warehouse, Chennai</div>
+          <div>Drop: Adyar Main Rd, Chennai</div>
+          <div>Driver: Ramesh Kumar TN09AB1234</div>
+          <a href="https://maps.google.com/?q=13.0827,80.2707">Open Live Map</a>
+          <script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
+            props: {
+              pageProps: {
+                trip: {
+                  eta: "22 mins",
+                  pickupAddress: "T. Nagar Warehouse, Chennai",
+                  dropAddress: "Adyar Main Rd, Chennai",
+                  liveMapUrl: "https://maps.google.com/?q=13.0827,80.2707",
+                  driverName: "Ramesh Kumar",
+                  vehicleNumber: "TN09AB1234",
+                },
+              },
+            },
+          })}</script>
+        </body>
+      </html>
+    `
+
+    const porterHtmlWithoutEta = `
+      <!doctype html>
+      <html>
+        <body>
+          <div>Pickup: Velachery Hub</div>
+          <div>Drop: Guindy Industrial Estate</div>
+          <a href="https://maps.google.com/?q=13.0,80.2">Map</a>
+        </body>
+      </html>
+    `
+
+    let nextHtml = porterHtmlWithAllNoise
+    const mockFetch = vi.fn(async () => {
+      return new Response(nextHtml, {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8" },
+      })
+    })
+    vi.stubGlobal("fetch", mockFetch)
+
+    try {
+      const scrapedWithEta = await scrapeHyperlocalTracking("https://prtr.in/testorder99")
+      expect(scrapedWithEta.eta).toBe("22 mins")
+      expect(scrapedWithEta).not.toHaveProperty("liveMapUrl")
+      expect(scrapedWithEta).not.toHaveProperty("pickupAddress")
+      expect(scrapedWithEta).not.toHaveProperty("dropAddress")
+      expect(scrapedWithEta).not.toHaveProperty("driver")
+
+      nextHtml = porterHtmlWithoutEta
+      const scrapedWithoutEta = await scrapeHyperlocalTracking("https://prtr.in/no-eta-yet")
+      expect(scrapedWithoutEta.eta).toBeUndefined()
+      expect(scrapedWithoutEta).not.toHaveProperty("liveMapUrl")
+      expect(scrapedWithoutEta).not.toHaveProperty("pickupAddress")
+      expect(scrapedWithoutEta).not.toHaveProperty("dropAddress")
+      expect(scrapedWithoutEta).not.toHaveProperty("driver")
+
+      const seeded = await insertOrder({
+        customer_name: "Time Gate Tester",
+        phone: "9876543219",
+        delivery_mode: "buzz",
+        items: [{ itemId: "sku-gate-1", name: "Raspberry Pi 5", quantity: 1, price: 1299 }],
+        subtotal: 1299,
+      })
+
+      const trackCode = seeded.tracking_number || seeded.id
+      const preRes = await trackGet(new NextRequest(`http://localhost:3000/api/track?code=${trackCode}`))
+      expect(preRes.status).toBe(200)
+      const preJson = await preRes.json()
+      expect(preJson.tracking.subtotal).toBe(1299)
+      expect(preJson.tracking.estimated_delivery).toBeNull()
+      expect(preJson.tracking.delivery_estimate).toBeNull()
+
+      nextHtml = porterHtmlWithAllNoise
+      const adminCookie = `gorobo_admin_session=${createAdminSessionToken()}`
+      const patchReq = new NextRequest(`http://localhost:3000/api/orders/${seeded.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json", cookie: adminCookie },
+        body: JSON.stringify({
+          status: "shipped",
+          carrier: "Porter Hyper-Local Express",
+          carrier_tracking_url: "prtr.in/testorder99",
+        }),
+      })
+      const patchRes = await patchOrderById(patchReq, { params: Promise.resolve({ id: seeded.id }) })
+      expect(patchRes.status).toBe(200)
+      const patchJson = await patchRes.json()
+      expect(patchJson.order.carrier_tracking_url).toBe("https://prtr.in/testorder99")
+      expect(patchJson.order.estimated_delivery).toBe("22 mins")
+
+      const postRes = await trackGet(new NextRequest(`http://localhost:3000/api/track?code=${trackCode}`))
+      expect(postRes.status).toBe(200)
+      const postJson = await postRes.json()
+      expect(postJson.tracking.subtotal).toBe(1299)
+      expect(postJson.tracking.estimated_delivery).toBe("22 mins")
+      expect(postJson.tracking.delivery_estimate).toBe("22 mins")
+      expect(postJson.tracking.hyperlocal_tracking?.eta).toBe("22 mins")
+      expect(postJson.tracking.hyperlocal_tracking).not.toHaveProperty("liveMapUrl")
+      expect(postJson.tracking.hyperlocal_tracking).not.toHaveProperty("pickupAddress")
+      expect(postJson.tracking.hyperlocal_tracking).not.toHaveProperty("dropAddress")
+      expect(postJson.tracking.hyperlocal_tracking).not.toHaveProperty("driver")
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })

@@ -122,7 +122,7 @@ export function FloatingCartButton() {
   }, [registerCartButton])
 
   return (
-    <div className="fixed bottom-20 right-20 md:bottom-5 md:right-[228px] z-50">
+    <div className="fixed bottom-20 right-20 md:bottom-5 md:right-[240px] z-40">
       <AnimatePresence>
         {cartRippleKey > 0 && (
           <motion.span

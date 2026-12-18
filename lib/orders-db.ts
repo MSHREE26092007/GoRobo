@@ -7,7 +7,33 @@ import crypto from "crypto"
 import { syncPendingOrders } from "./order-mirror"
 import { scheduleAfterResponse } from "./background-task"
 import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "./local-store"
-import { matchesOrderOwner, normalizePhoneForQuery } from "./orders-local"
+import {
+  formatOrderNotes,
+  HISTORICAL_CUTOFF_ISO,
+  HISTORICAL_PROFIT_INR,
+  isHistoricalOrder,
+  matchesOrderOwner,
+  normalizePhoneForQuery,
+  parseOrderNotes,
+  type CreateOrderInput,
+  type Order,
+  type OrderItem,
+  type OrderNotesPayload,
+  type OrderStatus,
+} from "./orders-local"
+
+export {
+  formatOrderNotes,
+  HISTORICAL_CUTOFF_ISO,
+  HISTORICAL_PROFIT_INR,
+  isHistoricalOrder,
+  parseOrderNotes,
+  type CreateOrderInput,
+  type Order,
+  type OrderItem,
+  type OrderNotesPayload,
+  type OrderStatus,
+}
 import {
   getSupabaseAdmin,
   isSupabaseReachable,
@@ -36,129 +62,7 @@ async function canQuerySupabase(): Promise<boolean> {
   return status.configured && status.reachable
 }
 
-export type OrderStatus =
-  | "pending"
-  | "confirmed"
-  | "processing"
-  | "shipped"
-  | "out_for_delivery"
-  | "delivered"
-  | "cancelled"
-
-export type OrderItem = {
-  itemId: string
-  name?: string
-  quantity: number
-  price?: number
-}
-
-export type Order = {
-  id: string
-  created_at: string
-  customer_name: string
-  phone: string
-  delivery_mode: "normal" | "buzz" | "bolt"
-  items: OrderItem[]
-  subtotal: number
-  status: OrderStatus
-  tracking_number: string | null
-  carrier: string | null
-  notes: string | null
-  maps_url: string | null
-  invoice_number?: string | null
-  invoice_generated_at?: string | null
-  delivered_at?: string | null
-  invoice_url?: string | null
-  user_id?: string | null
-  customer_email?: string | null
-  doorstep_address?: string | null
-  carrier_tracking_url?: string | null
-  is_historical?: boolean
-  payment_status?: "pending" | "paid" | "failed" | "refunded" | null
-}
-
-export const HISTORICAL_PROFIT_INR = 20000
-export const HISTORICAL_CUTOFF_ISO = "2026-11-08T14:35:00.000Z"
-
-export function isHistoricalOrder(order: Order): boolean {
-  if (typeof order.is_historical === "boolean") {
-    return order.is_historical
-  }
-  const date = new Date(order.created_at).getTime()
-  return !isNaN(date) && date < new Date(HISTORICAL_CUTOFF_ISO).getTime()
-}
-
-export type CreateOrderInput = {
-  customer_name: string
-  phone: string
-  delivery_mode?: "normal" | "buzz" | "bolt"
-  items: OrderItem[]
-  subtotal: number
-  maps_url?: string
-  user_id?: string | null
-  customer_email?: string | null
-  doorstep_address?: string | null
-  carrier_tracking_url?: string | null
-  notes?: string | null
-  status?: OrderStatus
-  payment_status?: "pending" | "paid" | "failed" | "refunded"
-}
-
-export interface OrderNotesPayload {
-  userId?: string | null
-  customerEmail?: string | null
-  doorstepAddress?: string | null
-  carrierTrackingUrl?: string | null
-  customNote?: string | null
-  source?: string
-  [key: string]: any
-}
-
-export function parseOrderNotes(notes: string | null | undefined): {
-  user_id: string | null
-  customer_email: string | null
-  doorstep_address: string | null
-  carrier_tracking_url: string | null
-  display_notes: string | null
-} {
-  if (!notes) {
-    return { user_id: null, customer_email: null, doorstep_address: null, carrier_tracking_url: null, display_notes: null }
-  }
-  try {
-    const trimmed = notes.trim()
-    if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
-      const parsed: OrderNotesPayload = JSON.parse(trimmed)
-      return {
-        user_id: parsed.userId || null,
-        customer_email: parsed.customerEmail || null,
-        doorstep_address: parsed.doorstepAddress || null,
-        carrier_tracking_url: parsed.carrierTrackingUrl || null,
-        display_notes: parsed.customNote || null,
-      }
-    }
-  } catch {
-    // Non-JSON plain string
-  }
-  return { user_id: null, customer_email: null, doorstep_address: null, carrier_tracking_url: null, display_notes: notes }
-}
-
-export function formatOrderNotes(input: {
-  userId?: string | null
-  customerEmail?: string | null
-  doorstepAddress?: string | null
-  carrierTrackingUrl?: string | null
-  notes?: string | null
-}): string {
-  const payload: OrderNotesPayload = {
-    userId: input.userId || null,
-    customerEmail: input.customerEmail || null,
-    doorstepAddress: input.doorstepAddress || null,
-    carrierTrackingUrl: input.carrierTrackingUrl || null,
-    customNote: input.notes || null,
-    source: input.userId ? "authenticated_user" : "guest",
-  }
-  return JSON.stringify(payload)
-}
+// Shared domain types & note formatters live in ./orders-local and are re-exported above.
 
 // Server-side in-memory cache fallback if disk writes fail on read-only filesystems
 let serverMemoryOrders: Order[] = []
@@ -247,8 +151,8 @@ export async function checkSupabaseStatus(): Promise<{ connected: boolean; table
 // ── CRUD Operations ─────────────────────────────────────────────────────────
 
 export class OrderStorageUnavailableError extends Error {
-  constructor() {
-    super("Shared order storage is unavailable")
+  constructor(message = "Shared order storage is unavailable") {
+    super(message)
     this.name = "OrderStorageUnavailableError"
   }
 }
@@ -334,6 +238,8 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
           user_id: parsed.user_id || localOrder.user_id,
           customer_email: parsed.customer_email || localOrder.customer_email,
           doorstep_address: parsed.doorstep_address || localOrder.doorstep_address,
+          estimated_delivery: parsed.estimated_delivery ?? null,
+          estimated_delivery_updated_at: parsed.estimated_delivery_updated_at ?? null,
           notes: parsed.display_notes || localOrder.notes,
         }
         saveSingleLocalOrder(mergedCloud)
@@ -429,6 +335,8 @@ export async function fetchAllOrders(): Promise<Order[]> {
           customer_email: parsed.customer_email || row.customer_email || null,
           doorstep_address: parsed.doorstep_address || row.doorstep_address || null,
           carrier_tracking_url: parsed.carrier_tracking_url || row.carrier_tracking_url || null,
+          estimated_delivery: parsed.estimated_delivery ?? null,
+          estimated_delivery_updated_at: parsed.estimated_delivery_updated_at ?? null,
           notes: parsed.display_notes !== undefined ? parsed.display_notes : row.notes,
           is_historical: isHistorical,
         }
@@ -489,7 +397,23 @@ export async function fetchOrdersForUser(filters: {
 /** Update an order (admin: change status, add tracking, notes, etc.) */
 export async function updateOrder(
   id: string,
-  patch: Partial<Pick<Order, "status" | "payment_status" | "tracking_number" | "carrier" | "notes" | "invoice_number" | "invoice_generated_at" | "delivered_at" | "invoice_url" | "carrier_tracking_url">>,
+  patch: Partial<
+    Pick<
+      Order,
+      | "status"
+      | "payment_status"
+      | "tracking_number"
+      | "carrier"
+      | "notes"
+      | "invoice_number"
+      | "invoice_generated_at"
+      | "delivered_at"
+      | "invoice_url"
+      | "carrier_tracking_url"
+      | "estimated_delivery"
+      | "estimated_delivery_updated_at"
+    >
+  >,
 ): Promise<Order | null> {
   const requiresSharedStorage = requiresSharedOrderStorage()
   let sharedOrderNotFound = false
@@ -508,8 +432,26 @@ export async function updateOrder(
     patch.carrier_tracking_url !== undefined
       ? patch.carrier_tracking_url
       : existing?.carrier_tracking_url ?? null
+  const estimatedDelivery =
+    patch.estimated_delivery !== undefined
+      ? patch.estimated_delivery
+      : existing?.estimated_delivery ?? null
+  const estimatedDeliveryUpdatedAt =
+    patch.estimated_delivery !== undefined
+      ? patch.estimated_delivery
+        ? patch.estimated_delivery_updated_at || new Date().toISOString()
+        : null
+      : existing?.estimated_delivery_updated_at ?? null
+
+  if (patch.estimated_delivery !== undefined) {
+    finalPatch.estimated_delivery = estimatedDelivery
+    finalPatch.estimated_delivery_updated_at = estimatedDeliveryUpdatedAt
+  }
+
   if (
     trackingUrl ||
+    estimatedDelivery ||
+    patch.estimated_delivery !== undefined ||
     existing?.user_id ||
     existing?.customer_email ||
     existing?.doorstep_address ||
@@ -520,6 +462,8 @@ export async function updateOrder(
       customerEmail: existing?.customer_email,
       doorstepAddress: existing?.doorstep_address,
       carrierTrackingUrl: trackingUrl,
+      estimatedDelivery,
+      estimatedDeliveryUpdatedAt,
       notes: patch.notes !== undefined ? patch.notes : existing?.notes,
     })
   }
@@ -561,6 +505,9 @@ export async function updateOrder(
       }
       sharedOrderNotFound = true
     } catch (err) {
+      if (requiresSharedStorage && !(await canQuerySupabase().catch(() => false))) {
+        throw new OrderStorageUnavailableError("Order update failed in shared database.")
+      }
       console.warn("[updateOrder] Neon Postgres update notice (falling back):", err)
     }
   }
@@ -573,6 +520,8 @@ export async function updateOrder(
         supabasePatch.courier_tracking_url = supabasePatch.carrier_tracking_url
         delete supabasePatch.carrier_tracking_url
       }
+      delete supabasePatch.estimated_delivery
+      delete supabasePatch.estimated_delivery_updated_at
       const { data, error } = await supabase
         .from("orders")
         .update(supabasePatch)
@@ -592,6 +541,14 @@ export async function updateOrder(
             patch.carrier_tracking_url !== undefined
               ? patch.carrier_tracking_url
               : data.courier_tracking_url || parsed.carrier_tracking_url || null,
+          estimated_delivery:
+            patch.estimated_delivery !== undefined
+              ? patch.estimated_delivery
+              : parsed.estimated_delivery ?? existing?.estimated_delivery ?? null,
+          estimated_delivery_updated_at:
+            patch.estimated_delivery !== undefined
+              ? estimatedDeliveryUpdatedAt
+              : parsed.estimated_delivery_updated_at ?? existing?.estimated_delivery_updated_at ?? null,
           notes:
             patch.notes !== undefined
               ? patch.notes
@@ -753,12 +710,18 @@ export async function syncLocalOrdersToCloud(): Promise<{ syncedCount: number; e
     let errs = 0
     for (const order of toUpload) {
       const notesPayload =
-        order.user_id || order.customer_email || order.doorstep_address || order.carrier_tracking_url
+        order.user_id ||
+        order.customer_email ||
+        order.doorstep_address ||
+        order.carrier_tracking_url ||
+        order.estimated_delivery
           ? formatOrderNotes({
               userId: order.user_id,
               customerEmail: order.customer_email,
               doorstepAddress: order.doorstep_address,
               carrierTrackingUrl: order.carrier_tracking_url,
+              estimatedDelivery: order.estimated_delivery,
+              estimatedDeliveryUpdatedAt: order.estimated_delivery_updated_at,
               notes: order.notes,
             })
           : order.notes
@@ -887,6 +850,8 @@ export async function findOrderByTracking(
             customer_email: parsed.customer_email || matched.customer_email || null,
             doorstep_address: parsed.doorstep_address || matched.doorstep_address || null,
             carrier_tracking_url: parsed.carrier_tracking_url || matched.carrier_tracking_url || null,
+            estimated_delivery: parsed.estimated_delivery ?? null,
+            estimated_delivery_updated_at: parsed.estimated_delivery_updated_at ?? null,
             notes: parsed.display_notes !== undefined ? parsed.display_notes : matched.notes,
           } as Order
         }

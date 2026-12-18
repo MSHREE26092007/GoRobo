@@ -342,11 +342,11 @@ export function ChatBotWidget() {
             setIsOpen(true)
             setIsMinimized(false)
           }}
-          className="fixed bottom-20 right-4 md:bottom-5 md:right-5 z-40 flex h-12 w-12 items-center justify-center md:w-auto md:gap-2 md:px-4 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-xl shadow-blue-500/25 transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-blue-500/40 active:scale-95"
+          className="fixed bottom-20 right-4 md:bottom-5 md:right-5 z-40 flex h-12 w-12 items-center justify-center md:w-auto md:gap-2 md:px-3.5 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-xl shadow-blue-500/25 transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-blue-500/40 active:scale-95"
           aria-label="Open Go RoBo AI Assistant"
         >
           <Bot className="h-6 w-6" />
-          <span className="max-w-0 overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 group-hover:max-w-xs md:max-w-xs md:pr-2">
+          <span className="max-w-0 overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 group-hover:max-w-xs md:max-w-xs">
             Ask AI &amp; Get Quote
           </span>
           <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">

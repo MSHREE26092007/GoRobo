@@ -38,6 +38,8 @@ export type Order = {
   delivered_at?: string | null
   invoice_url?: string | null
   carrier_tracking_url?: string | null
+  estimated_delivery?: string | null
+  estimated_delivery_updated_at?: string | null
   is_historical?: boolean
   payment_status?: "pending" | "paid" | "failed" | "refunded" | null
 }
@@ -98,6 +100,8 @@ export interface OrderNotesPayload {
   customerEmail?: string | null
   doorstepAddress?: string | null
   carrierTrackingUrl?: string | null
+  estimatedDelivery?: string | null
+  estimatedDeliveryUpdatedAt?: string | null
   customNote?: string | null
   source?: string
   [key: string]: unknown
@@ -108,6 +112,8 @@ export function parseOrderNotes(notes: string | null | undefined): {
   customer_email: string | null
   doorstep_address: string | null
   carrier_tracking_url: string | null
+  estimated_delivery: string | null
+  estimated_delivery_updated_at: string | null
   display_notes: string | null
 } {
   if (!notes) {
@@ -116,6 +122,8 @@ export function parseOrderNotes(notes: string | null | undefined): {
       customer_email: null,
       doorstep_address: null,
       carrier_tracking_url: null,
+      estimated_delivery: null,
+      estimated_delivery_updated_at: null,
       display_notes: null,
     }
   }
@@ -129,6 +137,8 @@ export function parseOrderNotes(notes: string | null | undefined): {
         customer_email: parsed.customerEmail || null,
         doorstep_address: parsed.doorstepAddress || null,
         carrier_tracking_url: parsed.carrierTrackingUrl || null,
+        estimated_delivery: parsed.estimatedDelivery || null,
+        estimated_delivery_updated_at: parsed.estimatedDeliveryUpdatedAt || null,
         display_notes: parsed.customNote || null,
       }
     }
@@ -141,6 +151,8 @@ export function parseOrderNotes(notes: string | null | undefined): {
     customer_email: null,
     doorstep_address: null,
     carrier_tracking_url: null,
+    estimated_delivery: null,
+    estimated_delivery_updated_at: null,
     display_notes: notes,
   }
 }
@@ -150,6 +162,8 @@ export function formatOrderNotes(input: {
   customerEmail?: string | null
   doorstepAddress?: string | null
   carrierTrackingUrl?: string | null
+  estimatedDelivery?: string | null
+  estimatedDeliveryUpdatedAt?: string | null
   notes?: string | null
 }): string {
   const payload: OrderNotesPayload = {
@@ -157,6 +171,8 @@ export function formatOrderNotes(input: {
     customerEmail: input.customerEmail || null,
     doorstepAddress: input.doorstepAddress || null,
     carrierTrackingUrl: input.carrierTrackingUrl || null,
+    estimatedDelivery: input.estimatedDelivery || null,
+    estimatedDeliveryUpdatedAt: input.estimatedDeliveryUpdatedAt || null,
     customNote: input.notes || null,
   }
   return JSON.stringify(payload)

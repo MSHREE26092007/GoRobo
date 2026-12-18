@@ -615,7 +615,7 @@ export default function ProjectsHubPage() {
 
       {/* ── Toast Notification ────────────────────────────────────────────── */}
       {addedToast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-2xl border border-emerald-500/40 bg-zinc-900/95 px-4 py-3 text-sm font-semibold text-emerald-400 shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-bottom-3 duration-300">
+        <div className="fixed top-20 right-4 sm:right-6 z-50 flex items-center gap-2.5 rounded-2xl border border-emerald-500/40 bg-zinc-900/95 px-4 py-3 text-sm font-semibold text-emerald-400 shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-top-3 duration-300">
           <CheckCircle2 className="size-4 shrink-0 text-emerald-400" />
           <span>{addedToast}</span>
           <Link

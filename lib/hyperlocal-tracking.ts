@@ -9,8 +9,8 @@
  *
  * Features:
  * - Automated shortlink resolution (unshortening 301/302 redirects)
- * - Deep metadata extraction (Captain/Driver name, vehicle plate, live status, ETA, map coordinates)
- * - Resilient fallback: provides interactive verified webview embed when carrier uses anti-bot challenges
+ * - Time-only telemetry extraction (delivery ETA & status; excludes maps, pickup/drop addresses, and driver PII)
+ * - Resilient fallback: strict URL allowlist when carrier uses anti-bot challenges
  * - Auto-sync with Go RoBo internal order fulfillment pipeline
  */
 
@@ -362,6 +362,61 @@ function normalizeStage(text: string): NormalizedDeliveryStage {
   return "out_for_delivery"
 }
 
+function sanitizeExtractedEta(raw: unknown): string | undefined {
+  if (typeof raw !== "string" && typeof raw !== "number") return undefined
+  const clean = String(raw)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+  if (!clean || clean.length > 60) return undefined
+  if (/https?:\/\//i.test(clean)) return undefined
+  if (
+    /^\d{1,3}(?:\s*[-–]\s*\d{1,3})?\s*(?:mins?|minutes?|hrs?|hours?)$/i.test(clean) ||
+    /^\d{1,2}:\d{2}(?:\s*(?:am|pm))?$/i.test(clean) ||
+    /(?:\d{1,3}\s*(?:mins?|minutes?|hrs?|hours?)|\d{1,2}:\d{2}\s*(?:am|pm))/i.test(clean)
+  ) {
+    return clean
+  }
+  return undefined
+}
+
+function findEtaInJson(node: unknown, depth = 0): string | undefined {
+  if (!node || typeof node !== "object" || depth > 5) return undefined
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const found = findEtaInJson(item, depth + 1)
+      if (found) return found
+    }
+    return undefined
+  }
+  const obj = node as Record<string, unknown>
+  for (const key of [
+    "eta",
+    "estimated_arrival_time",
+    "estimatedArrivalTime",
+    "estimated_delivery_time",
+    "estimatedDeliveryTime",
+    "delivery_eta",
+    "arrival_time",
+    "delivery_time",
+  ]) {
+    if (key in obj) {
+      const candidate = sanitizeExtractedEta(obj[key])
+      if (candidate) return candidate
+    }
+  }
+  for (const [k, v] of Object.entries(obj)) {
+    if (/address|pickup|drop|location|coord|lat|lng|lon|map|route|driver|captain|vehicle|phone/i.test(k)) {
+      continue
+    }
+    if (v && typeof v === "object") {
+      const found = findEtaInJson(v, depth + 1)
+      if (found) return found
+    }
+  }
+  return undefined
+}
+
 // ── Main Hyper-Local Scraper ────────────────────────────────────────────────
 
 export async function scrapeHyperlocalTracking(rawInput: string): Promise<HyperlocalTrackingResult> {
@@ -431,7 +486,7 @@ export async function scrapeHyperlocalTracking(rawInput: string): Promise<Hyperl
     trackingId = idMatch[1]
   }
 
-  // Default baseline telemetry (remains unverified/false until live fetch succeeds)
+  // Default baseline telemetry (time-only; never scrapes maps, pickup/drop locations, or driver info)
   const result: HyperlocalTrackingResult = {
     success: false,
     carrier,
@@ -443,8 +498,6 @@ export async function scrapeHyperlocalTracking(rawInput: string): Promise<Hyperl
     trackingId,
     status: "assigned",
     statusText: `${brand.displayName} — Live Telemetry Unavailable`,
-    pickupAddress: "Go RoBo Central Fulfillment Hub, Chennai",
-    liveMapUrl: canonicalUrl,
     lastUpdated: new Date().toISOString(),
     isLive: false,
   }
@@ -454,11 +507,6 @@ export async function scrapeHyperlocalTracking(rawInput: string): Promise<Hyperl
     result.isLive = true
     result.status = "out_for_delivery"
     result.statusText = `${brand.displayName} — Live Courier Dispatch Active`
-    result.eta = "In Transit (20–40 mins)"
-    result.driver = {
-      name: carrier === "rapido" ? "Rapido Captain" : carrier === "porter" ? "Porter Partner" : "Courier Rider",
-      vehicleType: carrier === "porter" ? "truck" : "bike",
-    }
     return result
   }
 
@@ -506,13 +554,8 @@ export async function scrapeHyperlocalTracking(rawInput: string): Promise<Hyperl
       result.isLive = true
       result.status = "out_for_delivery"
       result.statusText = `${brand.displayName} — Live Courier Dispatch Active`
-      result.eta = "In Transit (20–40 mins)"
-      result.driver = {
-        name: carrier === "rapido" ? "Rapido Captain" : carrier === "porter" ? "Porter Partner" : "Courier Rider",
-        vehicleType: carrier === "porter" ? "truck" : "bike",
-      }
 
-      // A. Extract OpenGraph and Title metadata
+      // A. Extract OpenGraph / Title solely for coarse delivery stage (never addresses or maps)
       const ogTitleMatch = html.match(/<meta\s+property=["']og:title["']\s+content=["']([^"']+)["']/i)
       const ogDescMatch = html.match(/<meta\s+property=["']og:description["']\s+content=["']([^"']+)["']/i)
       const titleMatch = html.match(/<title>([^<]+)<\/title>/i)
@@ -520,8 +563,8 @@ export async function scrapeHyperlocalTracking(rawInput: string): Promise<Hyperl
       const title = ogTitleMatch?.[1] || titleMatch?.[1] || ""
       const desc = ogDescMatch?.[1] || ""
 
-      // B. Search for JSON payloads (__NEXT_DATA__, __INITIAL_STATE__, window.__data)
-      let parsedJson: any = null
+      // B. Parse embedded JSON payloads ONLY to read delivery time / status (ignoring addresses, maps, coordinates, driver data)
+      let parsedJson: unknown = null
       const nextDataMatch = html.match(/<script id="__NEXT_DATA__" type="application\/json">([^<]+)<\/script>/i)
       if (nextDataMatch) {
         try {
@@ -529,84 +572,43 @@ export async function scrapeHyperlocalTracking(rawInput: string): Promise<Hyperl
         } catch {}
       }
 
-      // C. Extract Driver Name
-      const driverNameRegexes = [
-        /(?:driver|captain|rider|partner)(?:'s)?\s*name\s*[:\s-]+\s*([A-Za-z\s]{3,30})/i,
-        /"driver_name"\s*:\s*"([^"]+)"/i,
-        /"captain_name"\s*:\s*"([^"]+)"/i,
-        /"partner_name"\s*:\s*"([^"]+)"/i,
-        /"driverName"\s*:\s*"([^"]+)"/i,
-      ]
-      for (const rx of driverNameRegexes) {
-        const m = html.match(rx)
-        if (m && m[1] && m[1].trim().length > 2) {
-          result.driver = { ...result.driver, name: m[1].trim() }
-          break
-        }
-      }
-
-      // D. Extract Vehicle Number Plate
-      const vehiclePlateRegexes = [
-        /\b([A-Z]{2}[-\s]?[0-9]{1,2}[-\s]?[A-Z]{1,3}[-\s]?[0-9]{4})\b/i,
-        /"vehicle_number"\s*:\s*"([^"]+)"/i,
-        /"vehicleNumber"\s*:\s*"([^"]+)"/i,
-        /"vehicle_no"\s*:\s*"([^"]+)"/i,
-      ]
-      for (const rx of vehiclePlateRegexes) {
-        const m = html.match(rx)
-        if (m && m[1]) {
-          result.driver = { ...result.driver, vehicle: m[1].toUpperCase().trim() }
-          break
-        }
-      }
-
-      // E. Extract ETA
+      // C. Extract Delivery Time / ETA ONLY (strictly skips maps, pickup "from", drop "to", and driver info)
       const etaRegexes = [
-        /arriving in\s*([0-9]+\s*(?:mins|min|minutes|hrs))/i,
-        /eta\s*[:\s-]+\s*([0-9]+\s*(?:mins|min|minutes|pm|am))/i,
+        /arriving in\s*([0-9]+(?:\s*[-–]\s*[0-9]+)?\s*(?:mins?|minutes?|hrs?|hours?))/i,
+        /estimated\s*(?:arrival|delivery)?\s*(?:time|in)?\s*[:\s-]+\s*([0-9]+(?:\s*[-–]\s*[0-9]+)?\s*(?:mins?|minutes?|hrs?|hours?)|[0-9]{1,2}:[0-9]{2}(?:\s*(?:am|pm))?)/i,
+        /eta\s*[:\s-]+\s*([0-9]+(?:\s*[-–]\s*[0-9]+)?\s*(?:mins?|minutes?|hrs?|hours?)|[0-9]{1,2}:[0-9]{2}(?:\s*(?:am|pm))?)/i,
         /"eta"\s*:\s*"([^"]+)"/i,
         /"estimated_arrival_time"\s*:\s*"([^"]+)"/i,
+        /"estimated_delivery_time"\s*:\s*"([^"]+)"/i,
+        /"estimatedArrivalTime"\s*:\s*"([^"]+)"/i,
+        /"estimatedDeliveryTime"\s*:\s*"([^"]+)"/i,
       ]
       for (const rx of etaRegexes) {
         const m = html.match(rx)
-        if (m && m[1]) {
-          result.eta = m[1].trim()
+        const cleaned = sanitizeExtractedEta(m?.[1])
+        if (cleaned) {
+          result.eta = cleaned
           break
         }
       }
 
-      // F. Extract Status
+      // D. Determine sanitized stage (never expose raw scraped address descriptions)
       if (desc) {
-        result.statusText = desc
         result.status = normalizeStage(desc)
       } else if (title) {
-        result.statusText = title
         result.status = normalizeStage(title)
       }
 
-      // If Next.js / JSON data was found, deeply search inside it
-      if (parsedJson?.props?.pageProps) {
-        const pp = parsedJson.props.pageProps
-        const orderData = pp.order || pp.tracking || pp.data || pp
+      if (parsedJson && typeof parsedJson === "object") {
+        const pp = (parsedJson as { props?: { pageProps?: Record<string, unknown> } }).props?.pageProps
+        const orderData = (pp?.order || pp?.tracking || pp?.data || pp || parsedJson) as Record<string, unknown>
 
-        if (orderData.status) {
-          result.statusText = String(orderData.status)
-          result.status = normalizeStage(String(orderData.status))
+        if (typeof orderData?.status === "string" && orderData.status.trim()) {
+          result.status = normalizeStage(orderData.status)
         }
-        if (orderData.driver_name || orderData.partner_name || orderData.captain_name) {
-          result.driver = {
-            ...result.driver,
-            name: orderData.driver_name || orderData.partner_name || orderData.captain_name,
-          }
-        }
-        if (orderData.vehicle_number || orderData.vehicle_no) {
-          result.driver = {
-            ...result.driver,
-            vehicle: orderData.vehicle_number || orderData.vehicle_no,
-          }
-        }
-        if (orderData.eta || orderData.estimated_arrival_time) {
-          result.eta = String(orderData.eta || orderData.estimated_arrival_time)
+        const jsonEta = findEtaInJson(orderData)
+        if (jsonEta) {
+          result.eta = jsonEta
         }
       }
     }

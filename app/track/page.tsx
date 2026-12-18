@@ -65,7 +65,9 @@ interface TrackingData {
   is_completed: boolean
   is_cancelled: boolean
   delivery_mode: "normal" | "buzz" | "bolt"
-  delivery_estimate: string
+  estimated_delivery?: string | null
+  estimated_delivery_updated_at?: string | null
+  delivery_estimate: string | null
   carrier: string | null
   carrier_tracking_url: string | null
   notes: string | null
@@ -517,35 +519,9 @@ function TrackContent() {
 
   const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  const [showEmbedMap, setShowEmbedMap] = useState(false)
   const [isScrapingLive, setIsScrapingLive] = useState(false)
 
   const carrierTrackingUrl = order?.carrier_tracking_url
-
-  const handleRefreshHyperlocal = useCallback(async () => {
-    if (!carrierTrackingUrl) return
-    setIsScrapingLive(true)
-    try {
-      const res = await fetch(`/api/track?url=${encodeURIComponent(carrierTrackingUrl)}`)
-      const data = await res.json()
-      if (data.success && data.tracking) {
-        setOrder((prev) =>
-          prev
-            ? {
-                ...prev,
-                carrier: data.tracking.carrierDisplayName || prev.carrier,
-                status_label: data.tracking.statusText || prev.status_label,
-                hyperlocal_tracking: data.tracking,
-              }
-            : null
-        )
-      }
-    } catch (err) {
-      console.warn("Live scrape refresh failed:", err)
-    } finally {
-      setIsScrapingLive(false)
-    }
-  }, [carrierTrackingUrl])
 
   // Fetch tracking data with radar scan animation transition
   const executeSearch = useCallback(async (query: string, isSilent = false) => {
@@ -600,6 +576,42 @@ function TrackContent() {
       setErrorMessage(err.message || "Failed to query tracking network.")
     }
   }, [])
+
+  const orderLookupCode = order?.tracking_number || order?.id
+
+  const handleRefreshHyperlocal = useCallback(async () => {
+    if (!carrierTrackingUrl) {
+      if (orderLookupCode) {
+        setIsScrapingLive(true)
+        await executeSearch(orderLookupCode, true)
+        setIsScrapingLive(false)
+      }
+      return
+    }
+    setIsScrapingLive(true)
+    try {
+      const res = await fetch(`/api/track?url=${encodeURIComponent(carrierTrackingUrl)}`)
+      const data = await res.json()
+      if (data.success && data.tracking) {
+        setOrder((prev) =>
+          prev
+            ? {
+                ...prev,
+                carrier: data.tracking.carrierDisplayName || prev.carrier,
+                status_label: data.tracking.statusText || prev.status_label,
+                estimated_delivery: data.tracking.eta || prev.estimated_delivery,
+                delivery_estimate: data.tracking.eta || prev.delivery_estimate,
+                hyperlocal_tracking: data.tracking,
+              }
+            : null
+        )
+      }
+    } catch (err) {
+      console.warn("Live scrape refresh failed:", err)
+    } finally {
+      setIsScrapingLive(false)
+    }
+  }, [carrierTrackingUrl, orderLookupCode, executeSearch])
 
   // Auto-search on mount if URL parameter provided
   useEffect(() => {
@@ -730,7 +742,7 @@ function TrackContent() {
       </nav>
 
       {/* ── Hero Search Area ── */}
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:py-12">
+      <main className="mx-auto max-w-4xl px-4 py-8 pb-28 sm:py-12 sm:pb-28">
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-gradient-to-b from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 shadow-[0_0_30px_rgba(16,185,129,0.2)]">
             <Truck className="size-7 text-emerald-300" />
@@ -906,6 +918,8 @@ function TrackContent() {
                 status: order.status,
                 status_label: order.status_label,
                 delivery_estimate: order.delivery_estimate,
+                estimated_delivery: order.estimated_delivery,
+                estimated_delivery_updated_at: order.estimated_delivery_updated_at,
                 items: order.items,
                 doorstep_address: order.address,
                 created_at: order.created_at,
@@ -984,17 +998,30 @@ function TrackContent() {
                     Order for {order.customer_name}
                   </h2>
 
-                  {/* Estimated Delivery / Transit ETA */}
-                  <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-white/60">
+                  {/* Estimated Delivery / Transit ETA & Price */}
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-white/60">
                     <div className="flex items-center gap-1.5">
                       <Clock className="size-4 text-emerald-400" />
-                      <span>{order.delivery_estimate}</span>
+                      <span>
+                        {order.estimated_delivery ||
+                          order.hyperlocal_tracking?.eta ||
+                          order.delivery_estimate ||
+                          "Awaiting estimated delivery time"}
+                      </span>
                     </div>
                     <span>·</span>
                     <div className="flex items-center gap-1.5">
                       <Phone className="size-4 text-white/40" />
                       <span>+91 {order.phone}</span>
                     </div>
+                    {order.subtotal > 0 && (
+                      <>
+                        <span>·</span>
+                        <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-300">
+                          Total: {formatINR(order.subtotal)}
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -1045,9 +1072,10 @@ function TrackContent() {
               deliveryMode={order.delivery_mode}
               status={order.status}
               statusLabel={order.status_label}
-              rawEta={order.hyperlocal_tracking?.eta || order.delivery_estimate}
+              rawEta={order.estimated_delivery || order.hyperlocal_tracking?.eta || order.delivery_estimate}
               destinationAddress={order.address || (order.notes && order.notes.includes("Address:") ? order.notes : null)}
               customerName={order.customer_name}
+              orderTotal={order.subtotal}
               createdAt={order.created_at}
               onRefresh={handleRefreshHyperlocal}
               isRefreshing={isScrapingLive}

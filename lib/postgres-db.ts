@@ -141,6 +141,11 @@ export function mapPostgresOrderRow(row: Record<string, unknown>): Order {
       (row.courier_tracking_url || row.carrier_tracking_url
         ? String(row.courier_tracking_url || row.carrier_tracking_url)
         : null),
+    estimated_delivery:
+      parsedNotes.estimated_delivery ||
+      (row.estimated_delivery ? String(row.estimated_delivery) : null),
+    estimated_delivery_updated_at:
+      parsedNotes.estimated_delivery_updated_at || null,
     is_historical: isHistorical,
     payment_status: (row.payment_status
       ? String(row.payment_status)

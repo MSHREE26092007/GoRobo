@@ -47,7 +47,7 @@ export function AnimatedFab({
   }
 
   return (
-    <div className={`fixed bottom-36 right-4 md:bottom-20 md:right-5 z-40 flex flex-col items-end gap-3 ${className}`}>
+    <div className={`fixed bottom-36 right-4 md:bottom-[136px] md:right-5 z-40 flex flex-col items-end gap-3 ${className}`}>
       {/* Actions Speed-dial list */}
       <AnimatePresence>
         {isOpen && (

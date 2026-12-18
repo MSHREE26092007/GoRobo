@@ -523,6 +523,15 @@ Track online: ${originUrl}/track?q=${order.tracking_number ?? order.id}`
               <span className="text-white">{order.carrier}</span>
             </div>
           )}
+          {order.estimated_delivery && (
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-2 text-white/60">
+                <Clock className="size-3.5 text-emerald-400" />
+                Est. Delivery Time:
+              </span>
+              <span className="font-mono font-semibold text-emerald-400">{order.estimated_delivery}</span>
+            </div>
+          )}
           {order.maps_url && (
             <div className="flex items-center justify-between pt-1">
               <span className="flex items-center gap-2 text-white/60">
@@ -700,6 +709,7 @@ function EditModal({
   const [tracking, setTracking] = useState(order.tracking_number ?? "")
   const [carrier, setCarrier] = useState(order.carrier ?? "")
   const [trackingUrl, setTrackingUrl] = useState((order as any).carrier_tracking_url ?? "")
+  const [estimatedDelivery, setEstimatedDelivery] = useState(order.estimated_delivery ?? "")
   const [notes, setNotes] = useState(order.notes ?? "")
   const [saving, setSaving] = useState(false)
   const [scraping, setScraping] = useState(false)
@@ -708,26 +718,34 @@ function EditModal({
   const [copiedSafeLink, setCopiedSafeLink] = useState(false)
 
   async function handleVerifyTrackingLink() {
-    const url = trackingUrl.trim()
-    if (!url) return
+    const normalizedUrl = normalizeTrackingUrlInput(trackingUrl)
+    if (!normalizedUrl) return
+    setTrackingUrl(normalizedUrl)
     setScraping(true)
+    setErr("")
     try {
-      const res = await fetch(`/api/track?url=${encodeURIComponent(url)}`)
+      const res = await fetch(`/api/track?url=${encodeURIComponent(normalizedUrl)}`)
       const data = await res.json()
-      if (data.success && data.tracking) {
-        setScrapedInfo(data.tracking)
-        if (data.tracking.carrierDisplayName) {
-          setCarrier(data.tracking.carrierDisplayName)
-        }
-        if (data.tracking.trackingId && !tracking) {
-          setTracking(data.tracking.trackingId)
-        }
-        if (data.tracking.status === "delivered" && status !== "delivered") {
-          setStatus("delivered")
-        }
+      if (!res.ok || !data.success || !data.tracking) {
+        setErr(data?.error || "Could not verify courier link.")
+        return
+      }
+      setScrapedInfo(data.tracking)
+      if (data.tracking.carrierDisplayName) {
+        setCarrier(data.tracking.carrierDisplayName)
+      }
+      if (data.tracking.trackingId && !tracking) {
+        setTracking(data.tracking.trackingId)
+      }
+      if (data.tracking.eta) {
+        setEstimatedDelivery(data.tracking.eta)
+      }
+      if (data.tracking.status === "delivered" && status !== "delivered") {
+        setStatus("delivered")
       }
     } catch (e) {
       console.warn("Tracking scrape error:", e)
+      setErr("Network error while verifying courier link.")
     } finally {
       setScraping(false)
     }
@@ -749,6 +767,7 @@ function EditModal({
       carrier: carrier.trim() || null,
       notes: trimmedNotes || null,
       carrier_tracking_url: normalizedTrackingUrl,
+      estimated_delivery: estimatedDelivery.trim() || null,
     })
     setSaving(false)
     if (!result.ok) {
@@ -832,18 +851,17 @@ function EditModal({
             className="w-full rounded-lg border border-white/15 bg-black/50 px-3 py-2 text-xs font-mono text-white placeholder-white/25 outline-none focus:border-emerald-400/60 focus:ring-1 focus:ring-emerald-400/40 transition"
           />
           {scrapedInfo && (
-            <div className="mt-2 rounded-lg border border-emerald-500/40 bg-emerald-950/50 p-2 text-xs text-emerald-300 flex items-center justify-between">
+            <div className="mt-2 rounded-lg border border-emerald-500/40 bg-emerald-950/50 p-2 text-xs text-emerald-300 flex items-center justify-between gap-2">
               <div>
-                <span className="font-semibold">{scrapedInfo.carrierDisplayName}:</span>{" "}
-                <span>{scrapedInfo.statusText}</span>
-                {scrapedInfo.driver?.name && (
-                  <span className="block text-[11px] text-white/70">
-                    Captain: {scrapedInfo.driver.name} {scrapedInfo.driver.vehicle ? `(${scrapedInfo.driver.vehicle})` : ""}
-                  </span>
-                )}
+                <span className="font-semibold">{scrapedInfo.carrierDisplayName}</span>
+                <span className="block text-[11px] text-white/80">
+                  {scrapedInfo.eta
+                    ? `Scraped Delivery Time: ${scrapedInfo.eta}`
+                    : "Link verified — enter Estimated Delivery Time below (map & addresses are excluded)"}
+                </span>
               </div>
-              <span className="rounded bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-[10px] font-mono uppercase text-emerald-400">
-                Verified
+              <span className="shrink-0 rounded bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-[10px] font-mono uppercase text-emerald-400">
+                Time Only
               </span>
             </div>
           )}
@@ -870,7 +888,7 @@ function EditModal({
               </button>
             </div>
             <p className="mt-1 text-[10px] text-white/50 leading-relaxed">
-              🔒 <strong>Business Protected:</strong> When the customer opens this link, Porter/Rapido URLs and your warehouse/pickup address are 100% hidden. Customer will only see delivery time, packing stages, and point-to-point journey.
+              🔒 <strong>Business Protected:</strong> Only delivery time is scraped from Porter/Rapido links (never maps or pickup/drop locations). Customers see delivery time, order price, and packing stages.
             </p>
           </div>
         </div>
@@ -892,6 +910,18 @@ function EditModal({
               onChange={(e) => setCarrier(e.target.value)}
               placeholder="e.g. Porter, DTDC, India Post"
               className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white placeholder-white/25 outline-none focus:border-[oklch(0.58_0.16_155)]/60 focus:ring-1 focus:ring-[oklch(0.58_0.16_155)]/40 transition"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="mb-1.5 block text-xs font-medium text-emerald-300/90">
+              Estimated Delivery Time (starts customer countdown timer)
+            </label>
+            <input
+              value={estimatedDelivery}
+              onChange={(e) => setEstimatedDelivery(e.target.value)}
+              maxLength={120}
+              placeholder="Leave blank until ready — e.g. 25 mins, 15-20 mins, or 4:30 PM"
+              className="w-full rounded-xl border border-emerald-500/30 bg-white/5 px-3 py-2.5 text-sm font-mono text-white placeholder-white/30 outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/40 transition"
             />
           </div>
         </div>

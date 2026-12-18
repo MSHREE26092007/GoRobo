@@ -1117,7 +1117,7 @@ export default function CartPage() {
                 })),
                 doorstep_address: doorstepAddress,
                 created_at: createdOrder.created_at,
-                delivery_estimate: etaFormatted,
+                estimated_delivery: null,
               }}
               onClose={() => {
                 setConfirmModalOpen(false)

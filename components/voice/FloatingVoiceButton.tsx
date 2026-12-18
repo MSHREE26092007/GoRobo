@@ -10,7 +10,7 @@ export function FloatingVoiceButton() {
   if (isOpen) return null
 
   return (
-    <div className="fixed bottom-6 right-24 z-40 hidden sm:flex items-center">
+    <div className="fixed bottom-[76px] right-5 z-40 hidden md:flex items-center">
       <button
         onClick={() => openVoiceAgent()}
         className="group relative flex items-center gap-2.5 rounded-full border border-cyan-400/50 bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 px-4 py-3 text-xs font-bold text-white shadow-[0_0_25px_rgba(6,182,212,0.45)] backdrop-blur-xl transition-all duration-300 hover:scale-105 hover:shadow-[0_0_35px_rgba(6,182,212,0.7)] active:scale-95 cursor-pointer"

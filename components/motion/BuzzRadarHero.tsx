@@ -326,8 +326,8 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
             {/* Ambient Glow */}
             <div className="absolute -right-10 -top-10 w-40 h-40 bg-amber-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-amber-500/20 transition-all" />
 
-            <div className="flex items-start justify-between relative z-10 gap-3">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between relative z-10 gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shadow-inner shrink-0">
                   <Zap className="w-6 h-6 animate-pulse" />
                 </div>
@@ -359,7 +359,7 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
               </div>
 
               {/* ACTION BUTTONS (GPS LOCATE + RADAR TOGGLE) */}
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={openLocationModal}

@@ -8,6 +8,7 @@ import {
 } from "@/lib/orders-db"
 import { maskCustomerName, maskPhone, isSafeOutboundUrl } from "@/lib/security"
 import { normalizeTrackingUrlInput } from "@/lib/orders-local"
+import { buildAllowlistedCourierUrl, scrapeHyperlocalTracking } from "@/lib/hyperlocal-tracking"
 import { getAuthenticatedSession, isAuthorizedAdminRequest, isOrderOwnedBySession } from "@/lib/auth-server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
@@ -127,12 +128,16 @@ export async function PATCH(
       courier_name,
       carrier_tracking_url,
       courier_url,
+      estimated_delivery,
       notes,
+      admin_notes,
     } = parsed.data
     const nextTrackingNumber = tracking_number !== undefined ? tracking_number : tracking_id
     const nextCarrier = carrier !== undefined ? carrier : courier_name
     const rawTrackingUrl = carrier_tracking_url !== undefined ? carrier_tracking_url : courier_url
     const nextTrackingUrl = rawTrackingUrl !== undefined ? normalizeTrackingUrlInput(rawTrackingUrl) : undefined
+    const nextNotes = notes !== undefined ? notes : admin_notes
+    let nextEstimatedDelivery = estimated_delivery
 
     if (nextTrackingUrl && !isSafeOutboundUrl(nextTrackingUrl)) {
       return jsonWithCors(
@@ -142,13 +147,29 @@ export async function PATCH(
       )
     }
 
+    // If admin saved a Porter/courier link without manually filling an ETA, scrape delivery time only
+    if (
+      nextTrackingUrl &&
+      buildAllowlistedCourierUrl(nextTrackingUrl) &&
+      (nextEstimatedDelivery === undefined || nextEstimatedDelivery === null || nextEstimatedDelivery === "")
+    ) {
+      const scraped = await Promise.race([
+        scrapeHyperlocalTracking(nextTrackingUrl).catch(() => null),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500)),
+      ])
+      if (scraped?.eta) {
+        nextEstimatedDelivery = scraped.eta
+      }
+    }
+
     const updated = await updateOrder(id, {
       status: status as OrderStatus | undefined,
       payment_status,
       ...(nextTrackingNumber !== undefined ? { tracking_number: nextTrackingNumber } : {}),
       ...(nextCarrier !== undefined ? { carrier: nextCarrier } : {}),
       ...(nextTrackingUrl !== undefined ? { carrier_tracking_url: nextTrackingUrl } : {}),
-      ...(notes !== undefined ? { notes } : {}),
+      ...(nextEstimatedDelivery !== undefined ? { estimated_delivery: nextEstimatedDelivery } : {}),
+      ...(nextNotes !== undefined ? { notes: nextNotes } : {}),
     })
 
     if (!updated) {

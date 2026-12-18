@@ -37,7 +37,9 @@ export interface CustomerOrderTrackingProps {
     total?: number
     status?: string
     status_label?: string
-    delivery_estimate?: string
+    estimated_delivery?: string | null
+    estimated_delivery_updated_at?: string | null
+    delivery_estimate?: string | null
     items?: Array<{
       name?: string
       quantity?: number
@@ -168,7 +170,11 @@ export function CustomerOrderTrackingView({
               ...prev,
               status: data.tracking.status,
               status_label: data.tracking.status_label,
-              delivery_estimate: data.tracking.delivery_estimate || prev.delivery_estimate,
+              estimated_delivery: data.tracking.estimated_delivery ?? prev.estimated_delivery,
+              estimated_delivery_updated_at:
+                data.tracking.estimated_delivery_updated_at ?? prev.estimated_delivery_updated_at,
+              delivery_estimate: data.tracking.delivery_estimate ?? prev.delivery_estimate,
+              subtotal: typeof data.tracking.subtotal === "number" ? data.tracking.subtotal : prev.subtotal,
               hyperlocal_tracking: data.tracking.hyperlocal_tracking,
             }))
           }
@@ -195,38 +201,86 @@ export function CustomerOrderTrackingView({
     return 10
   }, [activeStage])
 
-  // Clean ETA string (strictly time alone, no raw carrier details)
-  const displayEta = useMemo(() => {
-    const raw = order.hyperlocal_tracking?.eta || order.delivery_estimate
-    if (!raw) {
-      return order.delivery_mode === "buzz" ? "15–25 mins" : "1–2 days"
-    }
-    const clean = raw.trim()
-    // Extract minute values if present
-    const minsMatch = clean.match(/([0-9]+(?:\s*[-–]\s*[0-9]+)?\s*(?:mins|min|minutes|hrs|hours))/i)
-    if (minsMatch) return `${minsMatch[1]}`
-    const timeMatch = clean.match(/([0-9]{1,2}:[0-9]{2}\s*(?:am|pm)?)/i)
-    if (timeMatch) return `By ${timeMatch[1]}`
-    return clean.replace(/^(?:arriving in|eta\s*[:\s-]*)/i, "").trim()
-  }, [order.hyperlocal_tracking?.eta, order.delivery_estimate, order.delivery_mode])
+  // Strictly use admin-fed or live scraped courier ETA; never invent a demo countdown timer
+  const rawEstimatedEta = useMemo(() => {
+    const explicit =
+      order.estimated_delivery ||
+      order.hyperlocal_tracking?.eta ||
+      (order.delivery_estimate &&
+      !/same-day express|ultra-fast priority|standard courier|hyper-local express live/i.test(
+        order.delivery_estimate
+      )
+        ? order.delivery_estimate
+        : "")
+    return explicit ? explicit.trim() : ""
+  }, [order.estimated_delivery, order.hyperlocal_tracking?.eta, order.delivery_estimate])
 
-  // Parse countdown seconds from ETA
-  const [remainingSeconds, setRemainingSeconds] = useState<number>(() => {
-    const match = displayEta.match(/(\d+)/)
-    return match ? Math.max(parseInt(match[1], 10) * 60, 300) : 1080 // default 18 mins
-  })
+  const displayEta = useMemo(() => {
+    if (!rawEstimatedEta) return ""
+    const minsMatch = rawEstimatedEta.match(/([0-9]+(?:\s*[-–]\s*[0-9]+)?\s*(?:mins?|minutes?|hrs?|hours?))/i)
+    if (minsMatch) return minsMatch[1]
+    const timeMatch = rawEstimatedEta.match(/([0-9]{1,2}:[0-9]{2}\s*(?:am|pm)?)/i)
+    if (timeMatch) return `By ${timeMatch[1]}`
+    return rawEstimatedEta.replace(/^(?:arriving in|eta\s*[:\s-]*)/i, "").trim()
+  }, [rawEstimatedEta])
+
+  const orderTotalPrice = useMemo(() => {
+    if (typeof order.total === "number" && order.total > 0) return order.total
+    if (typeof order.subtotal === "number" && order.subtotal > 0) return order.subtotal
+    const itemsSum = (order.items || []).reduce(
+      (sum, it) => sum + (Number(it.total_price) || (Number(it.price) || 0) * (Number(it.quantity) || 1)),
+      0
+    )
+    return itemsSum
+  }, [order.total, order.subtotal, order.items])
+
+  const formattedOrderPrice = useMemo(
+    () =>
+      new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 0,
+      }).format(orderTotalPrice),
+    [orderTotalPrice]
+  )
+
+  // Parse countdown base seconds purely ONLY when an actual duration ETA has been fed by Admin/Porter
+  const baseCountdownSeconds = useMemo<number | null>(() => {
+    if (!rawEstimatedEta || activeStage === 5) return null
+    const durationMatch = rawEstimatedEta.match(/(\d+(?:\.\d+)?)\s*(hrs?|hours?|mins?|minutes?)/i)
+    if (!durationMatch) return null
+    const numeric = parseFloat(durationMatch[1])
+    if (!Number.isFinite(numeric) || numeric <= 0) return null
+    const isHours = /^h/i.test(durationMatch[2])
+    return Math.round(numeric * (isHours ? 3600 : 60))
+  }, [rawEstimatedEta, activeStage])
+
+  const [mountTimeMs] = useState<number>(() => Date.now())
+  const [tickNow, setTickNow] = useState<number>(() => Date.now())
 
   useEffect(() => {
-    if (activeStage === 5) return
+    if (baseCountdownSeconds === null || activeStage === 5) return
     const timer = setInterval(() => {
-      setRemainingSeconds((prev) => (prev > 0 ? prev - 1 : 0))
+      setTickNow(Date.now())
     }, 1000)
     return () => clearInterval(timer)
-  }, [activeStage])
+  }, [baseCountdownSeconds, activeStage])
+
+  const remainingSeconds = useMemo<number | null>(() => {
+    if (baseCountdownSeconds === null || activeStage === 5) return null
+    const parsedUpdatedMs = order.estimated_delivery_updated_at
+      ? Date.parse(order.estimated_delivery_updated_at)
+      : Number.NaN
+    const anchorMs = Number.isNaN(parsedUpdatedMs) ? mountTimeMs : parsedUpdatedMs
+    const elapsedSec = Math.max(0, Math.floor((tickNow - anchorMs) / 1000))
+    return Math.max(0, baseCountdownSeconds - elapsedSec)
+  }, [baseCountdownSeconds, activeStage, order.estimated_delivery_updated_at, mountTimeMs, tickNow])
 
   const formatCountdown = useCallback((sec: number) => {
-    const m = Math.floor(sec / 60)
+    const h = Math.floor(sec / 3600)
+    const m = Math.floor((sec % 3600) / 60)
     const s = sec % 60
+    if (h > 0) return `${h}h ${m < 10 ? "0" : ""}${m}m`
     return `${m}m ${s < 10 ? "0" : ""}${s}s`
   }, [])
 
@@ -251,7 +305,11 @@ export function CustomerOrderTrackingView({
             ...prev,
             status: data.tracking.status,
             status_label: data.tracking.status_label,
-            delivery_estimate: data.tracking.delivery_estimate || prev.delivery_estimate,
+            estimated_delivery: data.tracking.estimated_delivery ?? prev.estimated_delivery,
+            estimated_delivery_updated_at:
+              data.tracking.estimated_delivery_updated_at ?? prev.estimated_delivery_updated_at,
+            delivery_estimate: data.tracking.delivery_estimate ?? prev.delivery_estimate,
+            subtotal: typeof data.tracking.subtotal === "number" ? data.tracking.subtotal : prev.subtotal,
             hyperlocal_tracking: data.tracking.hyperlocal_tracking,
           }))
         }
@@ -355,38 +413,55 @@ export function CustomerOrderTrackingView({
               <Clock className="size-4 animate-spin text-emerald-400" style={{ animationDuration: "10s" }} />
               <span>Estimated Delivery Time</span>
               <span className="rounded-md bg-emerald-500/25 border border-emerald-400/50 px-2 py-0.5 text-[10px] text-emerald-300 font-bold">
-                LIVE TELEMETRY
+                {displayEta ? "LIVE TELEMETRY" : "AWAITING DISPATCH"}
               </span>
             </div>
 
             <div className="flex items-baseline gap-3">
-              <h1 className="text-3xl sm:text-5xl font-black text-white font-mono tracking-tight drop-shadow-sm">
-                {activeStage === 5 ? "Delivered 🎉" : `⚡ ${displayEta}`}
+              <h1 className="text-2xl sm:text-4xl font-black text-white font-mono tracking-tight drop-shadow-sm">
+                {activeStage === 5
+                  ? "Delivered 🎉"
+                  : displayEta
+                  ? `⚡ ${displayEta}`
+                  : "Awaiting Estimated Time"}
               </h1>
             </div>
 
             <p className="text-xs sm:text-sm text-slate-300">
               {activeStage === 5
                 ? "Your order has been safely delivered to your doorstep."
+                : !displayEta
+                ? "Dispatch has received your order. Live arrival time will appear once updated by Go RoBo."
                 : activeStage === 4
                 ? "Rider is currently on the direct corridor route to your doorstep."
                 : activeStage === 3
                 ? "Assigning nearest hyperlocal courier rider to the dark store."
                 : activeStage === 2
                 ? "Components are undergoing ESD anti-static packaging and safety inspection."
-                : "Order received in Go RoBo automated dispatch system. Preparing fulfillment."}
+                : "Order confirmed with scheduled delivery time."}
             </p>
           </div>
 
-          {/* Right: Live Countdown Clock & Transit Mode */}
+          {/* Right: Live Countdown Clock (only after ETA is fed) + Order Price + Transit Mode */}
           <div className="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-3 shrink-0">
-            {activeStage < 5 && (
+            {activeStage < 5 && remainingSeconds !== null && (
               <div className="flex flex-col sm:items-end rounded-2xl border border-emerald-500/40 bg-black/60 px-4 py-2.5 backdrop-blur-md">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
                   Countdown to Arrival
                 </span>
                 <span className="font-mono text-xl sm:text-2xl font-black text-emerald-400 tabular-nums">
                   {formatCountdown(remainingSeconds)}
+                </span>
+              </div>
+            )}
+
+            {orderTotalPrice > 0 && (
+              <div className="flex flex-col sm:items-end rounded-2xl border border-white/15 bg-black/50 px-4 py-2 backdrop-blur-md">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                  Order Total Price
+                </span>
+                <span className="font-mono text-lg sm:text-xl font-black text-white tabular-nums">
+                  {formattedOrderPrice}
                 </span>
               </div>
             )}

@@ -92,7 +92,9 @@ async function handleTrack(searchQuery: string, req?: NextRequest) {
             is_completed: liveTelemetry.status === "delivered",
             is_cancelled: liveTelemetry.status === "cancelled",
             delivery_mode: "buzz",
-            delivery_estimate: liveTelemetry.eta || "⚡ Hyper-Local Express Live Dispatch",
+            estimated_delivery: liveTelemetry.eta || null,
+            estimated_delivery_updated_at: liveTelemetry.eta ? liveTelemetry.lastUpdated : null,
+            delivery_estimate: liveTelemetry.eta || null,
             carrier: "Go RoBo Express Dispatch",
             carrier_tracking_url: null,
             notes: "Direct hyperlocal dispatch in transit",
@@ -116,10 +118,7 @@ async function handleTrack(searchQuery: string, req?: NextRequest) {
               isLive: liveTelemetry.isLive,
               rawUrl: undefined,
               canonicalUrl: undefined,
-              liveMapUrl: undefined,
               trackingId: undefined,
-              driver: undefined,
-              pickupAddress: "Go RoBo Central Fulfillment Hub, Chennai",
             },
           },
         })
@@ -191,15 +190,13 @@ async function handleTrack(searchQuery: string, req?: NextRequest) {
     eta: liveTelemetry.eta || undefined,
     lastUpdated: liveTelemetry.lastUpdated,
     isLive: liveTelemetry.isLive,
-    // Admin-only fields strictly omitted for customer privacy:
+    // Admin-only fields strictly omitted for customer privacy (never exposes maps, from/to locations, or driver PII):
     rawUrl: isAdmin ? liveTelemetry.rawUrl : undefined,
     canonicalUrl: isAdmin ? liveTelemetry.canonicalUrl : undefined,
-    liveMapUrl: isAdmin ? liveTelemetry.liveMapUrl : undefined,
     trackingId: isAdmin ? liveTelemetry.trackingId : undefined,
-    driver: isAdmin ? liveTelemetry.driver : undefined,
-    pickupAddress: isAdmin ? liveTelemetry.pickupAddress : "Go RoBo Central Fulfillment Hub, Chennai",
-    dropAddress: isAdmin ? liveTelemetry.dropAddress : undefined,
   } : null
+
+  const resolvedEstimatedDelivery = order.estimated_delivery || liveTelemetry?.eta || null
 
   const trackingResponse = {
     id: order.id,
@@ -215,7 +212,11 @@ async function handleTrack(searchQuery: string, req?: NextRequest) {
     is_completed: status === "delivered",
     is_cancelled: isCancelled,
     delivery_mode: order.delivery_mode,
-    delivery_estimate: liveTelemetry?.eta || getDeliveryEstimate(order.delivery_mode),
+    estimated_delivery: resolvedEstimatedDelivery,
+    estimated_delivery_updated_at:
+      order.estimated_delivery_updated_at || (liveTelemetry?.eta ? liveTelemetry.lastUpdated : null),
+    delivery_estimate: resolvedEstimatedDelivery,
+    delivery_mode_label: getDeliveryEstimate(order.delivery_mode),
     carrier: "Go RoBo Express Dispatch",
     carrier_tracking_url: isAdmin ? carrierUrl : null,
     notes: isAdmin ? order.notes : null,
@@ -320,9 +321,15 @@ export async function POST(req: NextRequest) {
       if (body.orderId && tracking.success) {
         const order = await findOrderByTracking(String(body.orderId))
         if (order) {
-          const patch: any = {
+          const patch: {
+            carrier?: string
+            carrier_tracking_url?: string
+            estimated_delivery?: string
+            status?: "delivered"
+          } = {
             carrier: tracking.carrierDisplayName,
             carrier_tracking_url: tracking.canonicalUrl,
+            ...(tracking.eta ? { estimated_delivery: tracking.eta } : {}),
           }
           if (tracking.status === "delivered" && order.status !== "delivered") {
             patch.status = "delivered"

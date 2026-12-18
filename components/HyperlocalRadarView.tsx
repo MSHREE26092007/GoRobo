@@ -26,6 +26,7 @@ export interface HyperlocalRadarViewProps {
   rawEta?: string | null
   destinationAddress?: string | null
   customerName?: string
+  orderTotal?: number | null
   createdAt?: string
   onRefresh?: () => void
   isRefreshing?: boolean
@@ -40,6 +41,7 @@ export function HyperlocalRadarView({
   rawEta,
   destinationAddress,
   customerName,
+  orderTotal,
   createdAt,
   onRefresh,
   isRefreshing = false,
@@ -47,21 +49,28 @@ export function HyperlocalRadarView({
   const [showPackingDetails, setShowPackingDetails] = useState(false)
   const [progressPercent, setProgressPercent] = useState(65)
 
-  // Clean and normalize ETA to show time alone (e.g. "~20 mins", "15–25 mins")
+  // Normalize ETA ONLY when admin or courier link supplies an actual time; never invent a demo window
   const displayEta = React.useMemo(() => {
-    if (!rawEta) {
-      if (deliveryMode === "bolt") return "~30–45 mins"
-      if (deliveryMode === "buzz") return "~25–35 mins"
-      return "~2–4 hours"
-    }
+    if (!rawEta) return ""
     const clean = rawEta.trim()
-    // Extract minute/hour numbers if present
-    const minsMatch = clean.match(/([0-9]+(?:\s*[-–]\s*[0-9]+)?\s*(?:mins|min|minutes|hrs|hours))/i)
-    if (minsMatch) return `~${minsMatch[1]}`
+    if (/same-day express|standard courier|ultra-fast priority|hyper-local express live/i.test(clean)) {
+      return ""
+    }
+    const minsMatch = clean.match(/([0-9]+(?:\s*[-–]\s*[0-9]+)?\s*(?:mins?|minutes?|hrs?|hours?))/i)
+    if (minsMatch) return minsMatch[1]
     const timeMatch = clean.match(/([0-9]{1,2}:[0-9]{2}\s*(?:am|pm)?)/i)
     if (timeMatch) return `By ${timeMatch[1]}`
-    return clean.replace(/^(?:arriving in|eta\s*[:\s-]*)/i, "~").trim()
-  }, [rawEta, deliveryMode])
+    return clean.replace(/^(?:arriving in|eta\s*[:\s-]*)/i, "").trim()
+  }, [rawEta])
+
+  const formattedOrderPrice = React.useMemo(() => {
+    if (typeof orderTotal !== "number" || orderTotal <= 0) return null
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(orderTotal)
+  }, [orderTotal])
 
   const isCancelled = status === "cancelled"
   const isDelivered = status === "delivered"
@@ -153,12 +162,12 @@ export function HyperlocalRadarView({
               {isCancelled ? "Order Status" : "Estimated Delivery Time"}
             </span>
             <div className="flex items-baseline gap-2">
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight font-mono">
-                {isCancelled ? "Cancelled" : isDelivered ? "Delivered" : displayEta}
+              <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight font-mono">
+                {isCancelled ? "Cancelled" : isDelivered ? "Delivered" : displayEta || "Awaiting ETA"}
               </h2>
               {!isDelivered && !isCancelled && (
                 <span className="rounded-md bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
-                  {isInTransit ? "Live Transit Estimate" : "Estimated Window"}
+                  {displayEta ? (isInTransit ? "Live Delivery Time" : "Scheduled Time") : "Pending Admin Update"}
                 </span>
               )}
             </div>
@@ -167,17 +176,25 @@ export function HyperlocalRadarView({
                 ? "This order was cancelled and will not be dispatched."
                 : isDelivered
                   ? "Your order has been safely handed over at your doorstep."
-                  : isInTransit
-                    ? "Express courier partner is en route to your delivery location."
-                    : isPacked
-                      ? "Your components are packed and awaiting courier handover."
-                      : isConfirmed
-                        ? "Order confirmed. Components are queued for ESD inspection and packing."
-                        : "Order received. Waiting for store confirmation before packing begins."}
+                  : !displayEta
+                    ? "Delivery time will appear as soon as dispatch feeds an estimated arrival time."
+                    : isInTransit
+                      ? "Express courier partner is en route to your delivery location."
+                      : isPacked
+                        ? "Your components are packed and awaiting courier handover."
+                        : isConfirmed
+                          ? "Order confirmed. Components are queued for ESD inspection and packing."
+                          : "Order received. Scheduled for dispatch."}
             </p>
           </div>
 
           <div className="flex flex-col sm:items-end justify-center rounded-xl border border-white/10 bg-black/40 px-4 py-3">
+            {formattedOrderPrice && (
+              <div className="mb-1.5 flex items-baseline gap-2 border-b border-white/10 pb-1.5 w-full sm:justify-end">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">Price</span>
+                <span className="text-base font-black font-mono text-emerald-300">{formattedOrderPrice}</span>
+              </div>
+            )}
             <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
               Current Transit Mode
             </span>
@@ -242,7 +259,7 @@ export function HyperlocalRadarView({
           {/* Center: Live Transit Track with Moving Indicator */}
           <div className="relative flex flex-col items-center justify-center py-2 px-3">
             <div className="mb-2 flex items-center gap-2 text-xs font-mono text-slate-300">
-              <span>{isCancelled ? "Cancelled" : isDelivered ? "Delivered" : displayEta}</span>
+              <span>{isCancelled ? "Cancelled" : isDelivered ? "Delivered" : displayEta || "Awaiting ETA"}</span>
               <span className="text-slate-500">•</span>
               <span className={`font-semibold ${isCancelled ? "text-rose-400" : isInTransit || isDelivered ? "text-emerald-400" : "text-amber-300"}`}>
                 {isCancelled

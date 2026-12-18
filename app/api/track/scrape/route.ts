@@ -111,10 +111,12 @@ export async function POST(req: NextRequest) {
         const patch: {
           carrier?: string
           carrier_tracking_url?: string
+          estimated_delivery?: string
           status?: "shipped" | "delivered"
         } = {
           carrier: tracking.carrierDisplayName,
           carrier_tracking_url: tracking.canonicalUrl,
+          ...(tracking.eta ? { estimated_delivery: tracking.eta } : {}),
         }
 
         if (tracking.status === "delivered" && order.status !== "delivered") {
