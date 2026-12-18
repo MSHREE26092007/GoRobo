@@ -22,7 +22,6 @@ const PATCH_COLUMN_MAP: Record<string, string> = {
   invoice_generated_at: "invoice_generated_at",
   delivered_at: "delivered_at",
   invoice_url: "invoice_url",
-  carrier_tracking_url: "carrier_tracking_url",
   courier_tracking_url: "courier_tracking_url",
 }
 

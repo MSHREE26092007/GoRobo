@@ -633,6 +633,67 @@ describe("CodeRabbit audit regression coverage", () => {
       expect(postJson.tracking.hyperlocal_tracking).not.toHaveProperty("pickupAddress")
       expect(postJson.tracking.hyperlocal_tracking).not.toHaveProperty("dropAddress")
       expect(postJson.tracking.hyperlocal_tracking).not.toHaveProperty("driver")
+
+      const followupPatchReq = new NextRequest(`http://localhost:3000/api/orders/${seeded.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json", cookie: adminCookie },
+        body: JSON.stringify({ notes: "Ring doorbell twice" }),
+      })
+      const followupRes = await patchOrderById(followupPatchReq, { params: Promise.resolve({ id: seeded.id }) })
+      expect(followupRes.status).toBe(200)
+      const followupJson = await followupRes.json()
+      expect(followupJson.order.notes).toBe("Ring doorbell twice")
+      expect(followupJson.order.carrier_tracking_url).toBe("https://prtr.in/testorder99")
+      expect(followupJson.order.estimated_delivery).toBe("22 mins")
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it("never writes non-existent carrier_tracking_url column to Neon Postgres in pgUpdateOrder", async () => {
+    vi.doUnmock("./postgres-db")
+    vi.resetModules()
+    process.env.DATABASE_URL = "postgres://user:pass@ep-test.neon.tech/neondb"
+    const capturedQueries: string[] = []
+    const orderId = "11111111-1111-4111-8111-111111111111"
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body || "{}"))
+        capturedQueries.push(String(body.query || ""))
+        return new Response(
+          JSON.stringify({
+            rows: [
+              {
+                id: orderId,
+                created_at: new Date().toISOString(),
+                customer_name: "PG Guard",
+                phone: "9876543210",
+                delivery_mode: "buzz",
+                items: [],
+                subtotal: 500,
+                status: "shipped",
+                tracking_number: "GRB-PG01",
+                carrier: "Go RoBo",
+                notes: "{}",
+                maps_url: null,
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        )
+      })
+    )
+    try {
+      const { pgUpdateOrder } = await import("./postgres-db")
+      const res = await pgUpdateOrder(orderId, {
+        status: "shipped",
+        carrier_tracking_url: "https://prtr.in/should-stay-in-notes",
+        notes: "{}",
+      })
+      expect(res?.status).toBe("shipped")
+      expect(capturedQueries).toHaveLength(1)
+      expect(capturedQueries[0]).not.toContain("carrier_tracking_url")
     } finally {
       vi.unstubAllGlobals()
     }

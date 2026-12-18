@@ -447,27 +447,33 @@ export async function updatePrivateOrder(
   const postgres = isPostgresConfigured()
   const supabaseReady = !postgres ? await canQuerySupabase().catch(() => false) : false
   const localOnly = !postgres && !supabaseReady && !requiresShared
-  let existing: Order | undefined
+  let rawRow: (Order & { courier_tracking_url?: string | null }) | undefined
   if (postgres) {
-    const rows = await queryNeon<Order>("SELECT * FROM public.orders WHERE id = $1::uuid", [id])
-    existing = rows[0] ? hydrateOrderFromNotes(rows[0]) : undefined
+    const rows = await queryNeon<Order & { courier_tracking_url?: string | null }>(
+      "SELECT * FROM public.orders WHERE id = $1::uuid",
+      [id]
+    )
+    rawRow = rows[0]
   } else if (localOnly) {
-    existing = getLocalOrders().find((order) => order.id === id)
+    rawRow = getLocalOrders().find((order) => order.id === id)
   } else if (supabaseReady) {
     const { data, error } = await getSupabase().from("orders").select("*").eq("id", id).maybeSingle()
     if (error) throw error
-    existing = (data as Order) || undefined
+    rawRow = (data as (Order & { courier_tracking_url?: string | null })) || undefined
   } else {
     throw new OrderStorageUnavailableError()
   }
-  if (!existing) return null
+  if (!rawRow) return null
 
-  const finalPatch: Partial<Order> = { ...patch }
+  const rawNotes = rawRow.notes
+  const existing = hydrateOrderFromNotes(rawRow)
+
+  const finalPatch: Partial<Order> & { courier_tracking_url?: string | null } = { ...patch }
   for (const key of Object.keys(finalPatch) as (keyof typeof finalPatch)[]) {
     if (finalPatch[key] === undefined) delete finalPatch[key]
   }
 
-  const previous = parseOrderNotes(existing.notes)
+  const previous = parseOrderNotes(rawNotes)
   const nextEstimatedDelivery =
     patch.estimated_delivery !== undefined
       ? patch.estimated_delivery || null
@@ -493,19 +499,21 @@ export async function updatePrivateOrder(
   ) {
     let metadata: Record<string, unknown> = {}
     try {
-      const parsed = JSON.parse(existing.notes || "null")
+      const parsed = JSON.parse(rawNotes || "null")
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) metadata = parsed
     } catch { /* plain text note */ }
-    // Keep private links out of shared storefront fields, including the legacy notes key.
+    // Keep private links encrypted inside notes.privateDelivery and never write carrier_tracking_url directly to Postgres.
     if (patch.carrier_tracking_url !== undefined) {
       metadata.privateDelivery = patch.carrier_tracking_url ? sealDelivery(id, patch.carrier_tracking_url) : null
-      if ("courier_tracking_url" in existing) Object.assign(finalPatch, { courier_tracking_url: null })
-      if ("carrier_tracking_url" in existing) finalPatch.carrier_tracking_url = null
-      else delete finalPatch.carrier_tracking_url
+      if ("courier_tracking_url" in rawRow) finalPatch.courier_tracking_url = null
     }
-    const url = patch.carrier_tracking_url === undefined
-      ? previous.carrier_tracking_url ?? existing.carrier_tracking_url
-      : null
+    delete finalPatch.carrier_tracking_url
+    const url =
+      patch.carrier_tracking_url === undefined
+        ? metadata.privateDelivery
+          ? null
+          : previous.carrier_tracking_url ?? existing.carrier_tracking_url
+        : null
     if (
       Object.keys(metadata).length ||
       url ||
@@ -529,7 +537,7 @@ export async function updatePrivateOrder(
     }
   }
 
-  let invoicePatch = { ...finalPatch }
+  let invoicePatch: Record<string, unknown> = { ...finalPatch }
   // Auto-generate certified invoice if marked as delivered
   if (patch.status === "delivered") {
     const rawCode = patch.tracking_number || existing?.tracking_number || ""
@@ -552,7 +560,7 @@ export async function updatePrivateOrder(
   if (postgres) {
     saved = await pgUpdateOrder(id, invoicePatch)
   } else if (localOnly) {
-    saved = { ...existing, ...invoicePatch }
+    saved = { ...rawRow, ...(invoicePatch as Partial<Order>) }
   } else {
     const supabasePatch: Record<string, unknown> = { ...invoicePatch }
     delete supabasePatch.estimated_delivery
