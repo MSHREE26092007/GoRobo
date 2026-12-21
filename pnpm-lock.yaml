@@ -42,6 +42,12 @@ importers:
 
   .:
     dependencies:
+      'js-md5':
+        specifier: 0.8.3
+        version: 0.8.3
+      'esptool-js':
+        specifier: 0.7.1
+        version: 0.7.1
       '@amazecontinuityprojects/amazeui':
         specifier: ^1.6.1
         version: 1.6.1(@babel/core@7.29.7)(@expo/metro-config@57.0.8(typescript@5.7.3))(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(lightningcss@1.32.0)(react-native-svg@15.15.5(react-native@0.86.2(@babel/core@7.29.7)(@types/react@19.2.14)(react@19.2.8))(react@19.2.4))(tailwindcss@4.3.3)
@@ -127,6 +133,9 @@ importers:
         specifier: ^4.6.6
         version: 4.6.7
     devDependencies:
+      '@types/w3c-web-serial':
+        specifier: 1.0.8
+        version: 1.0.8
       '@tailwindcss/postcss':
         specifier: ^4.3.3
         version: 4.3.3
@@ -159,6 +168,21 @@ importers:
         version: 4.1.12(@types/node@24.10.4)(msw@2.14.6(@types/node@24.10.4)(typescript@5.7.3))(vite@7.3.8(@types/node@24.10.4)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.0))
 
 packages:
+
+  pako@2.2.0:
+    resolution: {integrity: sha512-zJq6RP/5q+TO2OpFV3FHzlPnFjmkb7Nc99a5SNjJE+uu/PkpChs+NIZSSzbBoD+6kjiISXjfYdwj1ZRQ81dz/w==}
+
+  js-md5@0.8.3:
+    resolution: {integrity: sha512-qR0HB5uP6wCuRMrWPTrkMaev7MJZwJuuw4fnwAzRgP4J4/F8RwtodOKpGp4XpqsLBFzzgqIO42efFAyz2Et6KQ==}
+
+  esptool-js@0.7.1:
+    resolution: {integrity: sha512-vw1isT5ROHgpRmMG3y6B81dceeZ7O1WhF1x05qFbAlH8N0N/pOQqODzJLA+36lCbOXCw06iA4CWctyrQQ7VeSA==}
+
+  atob-lite@2.0.0:
+    resolution: {integrity: sha512-LEeSAWeh2Gfa2FtlQE1shxQ8zi5F9GHarrGKz08TMdODD5T4eH6BMsvtnhbWZ+XQn+Gb6om/917ucvRu7l7ukw==}
+
+  '@types/w3c-web-serial@1.0.8':
+    resolution: {integrity: sha512-QQOT+bxQJhRGXoZDZGLs3ksLud1dMNnMiSQtBA0w8KXvLpXX4oM4TZb6J0GgJ8UbCaHo5s9/4VQT8uXy9JER2A==}
 
   '@alloc/quick-lru@5.2.0':
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
@@ -5103,6 +5127,19 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+
+  pako@2.2.0: {}
+
+  js-md5@0.8.3: {}
+
+  esptool-js@0.7.1:
+    dependencies:
+      atob-lite: 2.0.0
+      pako: 2.2.0
+
+  atob-lite@2.0.0: {}
+
+  '@types/w3c-web-serial@1.0.8': {}
 
   '@alloc/quick-lru@5.2.0': {}
 
