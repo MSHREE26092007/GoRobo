@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="case">
+      <stop stop-color="#06382c"/><stop offset=".35" stop-color="#47ebae"/><stop offset="1" stop-color="#036650"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".38" cy=".32" r=".72">
+      <stop stop-color="white"/><stop offset=".35" stop-color="#65fbd3"/><stop offset="1" stop-color="#028765"/>
+    </radialGradient>
+    <radialGradient id="halo"><stop stop-color="#00ffb7"/><stop offset="1" stop-color="#00ffb7" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle cx="20" cy="21" r="11" fill="url(#halo)" opacity="0.38"/>
+  <g transform="translate(2 2) rotate(-43)">
+    <path d="M0 0 -2 13H2Z" fill="#ffcc60" stroke="#041315" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M0 3V12" stroke="#fff5c5"/>
+    <rect x="-4" y="10" width="8" height="7" rx="2" fill="#efad38" stroke="#051f1f" stroke-width="1.5"/>
+    <path d="M-3 12H3" stroke="#fff1a8"/>
+    <rect x="-5.5" y="14" width="11" height="12" rx="2" fill="url(#case)" stroke="#031b19" stroke-width="1.5"/>
+    <path d="M-4 17H4M-4 20H4" stroke="#073a30" stroke-width="1.5"/>
+    <circle cy="25" r="5.7" fill="url(#light)" stroke="#09231d" stroke-width="1.4"/>
+    <circle cy="25" r="4.4" fill="none" stroke="#cdfff3" stroke-opacity=".8"/>
+    
+  </g>
+</svg>

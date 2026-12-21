@@ -33,7 +33,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <div
-      className={`min-h-screen bg-background pb-24 md:pb-24 transition-[padding] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
+      className={`gorobo-store min-h-screen bg-background pb-24 md:pb-24 transition-[padding] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
         isSidebarOpen ? "md:pl-[312px]" : "md:pl-[104px]"
       }`}
     >
