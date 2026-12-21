@@ -7,6 +7,7 @@ import {
   BrainCircuit,
   Camera,
   CircuitBoard,
+  CodeXml,
   Info,
   LayoutGrid,
   Mail,
@@ -216,6 +217,12 @@ export function SiteSidebar({
               </span>
             }
             onClick={() => router.push("/simulator")}
+          />
+          <SidebarItem
+            icon={<CodeXml className="size-5 text-emerald-400" aria-hidden="true" />}
+            label="Arduino IDE"
+            isActive={pathname === "/arduino"}
+            onClick={() => router.push("/arduino")}
           />
           <SidebarItem
             icon={<ShoppingCart className="size-5" aria-hidden="true" />}

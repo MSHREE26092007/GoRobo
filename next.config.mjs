@@ -72,7 +72,15 @@ const nextConfig = {
   async headers() {
     return [
       {
-        source: '/:path*',
+        source: '/uno-worker.js',
+        headers: [
+          { key: 'Content-Security-Policy', value: "default-src 'none'; script-src blob: 'wasm-unsafe-eval'; connect-src https://registry.npmjs.org" },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+        ],
+      },
+      {
+        source: '/:path((?!uno-worker\\.js$).*)',
         headers: [
           {
             key: 'Content-Security-Policy',

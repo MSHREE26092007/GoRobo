@@ -63,6 +63,12 @@ export const SHOP_NAV_ITEMS: ShopNavItem[] = [
       "rounded-full bg-cyan-500/20 px-1.5 py-0.5 text-[9px] font-bold text-cyan-600 dark:text-cyan-400",
   },
   {
+    href: "/arduino",
+    label: "Arduino IDE",
+    icon: Microchip,
+    iconClassName: "text-emerald-400",
+  },
+  {
     href: "/cart",
     label: "Shopping Cart",
     icon: ShoppingCart,
