@@ -7,6 +7,7 @@ import { AuthProvider } from "@/components/auth-context"
 import { FlyToCartProvider } from "@/components/motion/FlyToCartContext"
 import { HoveredProductProvider } from "@/components/motion/HoveredProductContext"
 import { ExpressModeProvider } from "@/components/motion/ExpressModeContext"
+import { ElectricPinTrail } from "@/components/motion/ElectricPinTrail"
 import { HardwareAssemblyCanvas } from "@/components/motion/HardwareAssemblyCanvas"
 import { SiteSidebar } from "@/components/site-sidebar"
 import { MobileNavigation } from "@/components/mobile-nav"
@@ -37,6 +38,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
         isSidebarOpen ? "md:pl-[312px]" : "md:pl-[104px]"
       }`}
     >
+      <ElectricPinTrail />
       <SiteSidebar
         activeCategory={activeCategory}
         onSelectCategory={setActiveCategory}
