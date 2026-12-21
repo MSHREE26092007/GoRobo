@@ -561,3 +561,23 @@ aside[data-state="collapsed"] .gorobo-sidebar-scroll::-webkit-scrollbar {
 .animate-vertical-scan {
   animation: astraVerticalScan 1.4s ease-in-out infinite;
 }
+
+/* Native pointer bitmaps keep the contact point at the gold tip without a JS tracking loop. */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .gorobo-store {
+    cursor: url("/electric-pin.svg") 2 2, auto;
+  }
+
+  .gorobo-store :is(a[href], button, [role="button"], [role="link"], summary, label[for], .cursor-pointer):not(:disabled, [aria-disabled="true"], .cursor-not-allowed) {
+    cursor: url("/electric-pin-lit.svg") 2 2, pointer;
+  }
+
+  .gorobo-store :is(textarea, input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="password"], input[type="number"], [contenteditable="true"]):not(:disabled) {
+    cursor: text;
+  }
+
+  .gorobo-store :is(button, input, textarea, select):disabled,
+  .gorobo-store [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
