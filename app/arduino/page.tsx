@@ -1,9 +1,15 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useRef, useState } from "react"
 
 import Device from "./Device"
 import { espSegments } from "./flash"
+
+import { download } from "./download"
+import Coach from "./Coach"
+import { diagnostics, hint } from "./diagnostics"
+
+const UnoDebugger = lazy(() => import("./UnoDebugger"))
 
 const unoExamples = {
   Blink: `// Blink the built-in LED once a second.
@@ -66,17 +72,6 @@ void loop() {
 }
 const button =
   "rounded-lg border border-white/20 px-3 py-2 text-sm font-semibold hover:bg-white/10 disabled:opacity-40"
-function download(text: BlobPart, extension: string) {
-  const url = URL.createObjectURL(
-    new Blob([text], { type: extension === "bin" ? "application/octet-stream" : "text/plain" }),
-  )
-  const link = document.createElement("a")
-  link.href = url
-  link.download = extension === "bin" ? "Sketch.ino.merged.bin" : "Sketch." + extension
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 export default function ArduinoLab() {
   const [esp, setEsp] = useState(false)
   return <Studio key={String(esp)} esp={esp} onBoard={setEsp} />
@@ -99,6 +94,31 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
   const timer = useRef<number | undefined>(undefined)
   const gutter = useRef<HTMLPreElement>(null)
 
+  const editor = useRef<HTMLTextAreaElement>(null)
+  const panel = useRef<HTMLElement>(null)
+  const [debug, setDebug] = useState(false)
+  const [backup, setBackup] = useState<{ before: string; after: string } | null>(null)
+  const errors = failed ? diagnostics(status) : []
+  const canCompile = !locked && !busy && !!code.trim() && (!esp || !!token)
+
+  function jump(line: number) {
+    const el = editor.current
+    if (!el) return
+    const lines = code.split("\n")
+    const index = Math.max(0, Math.min(line - 1, lines.length - 1))
+    const pos = lines.slice(0, index).reduce((n, s) => n + s.length + 1, 0)
+    el.focus({ preventScroll: true })
+    el.setSelectionRange(pos, pos + lines[index].length)
+    el.scrollTop = Math.max(0, index * 24 - 64)
+    el.scrollIntoView({ block: "center" })
+  }
+  function apply(sketch: string) {
+    edit(sketch)
+    setBackup({ before: code, after: sketch })
+    setDebug(false)
+    requestAnimationFrame(() => editor.current?.scrollIntoView({ block: "center" }))
+  }
+
   function stop() {
     request.current?.abort()
     request.current = null
@@ -114,6 +134,7 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
   }, [key, start])
 
   function edit(value: string) {
+    setBackup(null)
     setCode(value)
     setHex("")
     setBin(null)
@@ -131,6 +152,7 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
     setBusy(false)
     setStatus(message)
     setFailed(error)
+    if (error && (diagnostics(message).length || /undefined reference/.test(message))) setDebug(true)
   }
 
   async function buildEsp() {
@@ -237,8 +259,9 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
         <p className="my-4 text-sm text-slate-300">
           {esp
             ? "Classic ESP32 only · Default 4 MB partition scheme. Use the local helper to compile or import trusted merged firmware."
-            : "Compile in your browser. The first build downloads about 11 MB from npm. Your sketch stays on this device."}
+            : "Compile in your browser. The first build downloads about 11 MB from npm. Compilation runs locally."}
         </p>
+        <Coach esp={esp} disabled={busy || locked} apply={apply} />
         {esp && (
           <section className="mb-4 rounded-xl border border-white/15 p-3 text-sm">
             <details>
@@ -333,22 +356,33 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
               <option key={name}>{name}</option>
             ))}
           </select>
-          <button className={button} onClick={() => download(code, "ino")}>
-            Save .ino
+          <button className={button} onClick={() => download(code, "Sketch.ino")}>
+            Download .ino
           </button>
           {esp ? (
             <button
               className={button}
               disabled={!bin}
-              onClick={() => bin && download(new Uint8Array(bin), "bin")}
+              onClick={() => bin && download(new Uint8Array(bin), "Sketch.ino.merged.bin")}
             >
-              Save .bin
+              Download .bin
             </button>
           ) : (
-            <button className={button} disabled={!hex} onClick={() => download(hex, "hex")}>
-              Save .hex
+            <button className={button} disabled={!hex} onClick={() => download(hex, "Sketch.hex")}>
+              Download .hex
             </button>
           )}
+          <button
+            className={button + " text-emerald-200"}
+            aria-expanded={debug}
+            aria-controls="debugger"
+            onClick={() => {
+              setDebug(!debug)
+              if (!debug) requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "nearest" }))
+            }}
+          >
+            Debugger
+          </button>
           <button
             className="rounded-lg bg-emerald-300 px-5 py-2 font-bold text-slate-950 hover:bg-emerald-200 disabled:opacity-50 sm:ml-auto"
             disabled={locked || (!busy && (!code.trim() || (esp && !token)))}
@@ -357,6 +391,83 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
             {busy ? "Cancel" : "Compile"}
           </button>
         </div>
+        {backup && backup.after === code && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-3 py-2 text-sm">
+            <span>Suggestion loaded. Compile to check it.</span>
+            <button className={button} disabled={busy || locked} onClick={() => edit(backup.before)}>
+              Undo replacement
+            </button>
+          </div>
+        )}
+        {debug && (
+          <section
+            id="debugger"
+            ref={panel}
+            className="mb-3 space-y-3 rounded-xl border border-emerald-300/25 bg-[#0b2020] p-4 text-sm"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-bold text-emerald-200">{esp ? "ESP32" : "Uno"} debugger</h2>
+              <button className={button} onClick={() => setDebug(false)}>
+                Close debugger
+              </button>
+            </div>
+            {failed ? (
+              <>
+                {errors.length > 0 ? (
+                  <>
+                    <p className="text-amber-200">{hint(errors[0].message)}</p>
+                    <div className="max-h-44 space-y-2 overflow-auto">
+                      {errors.map((item, i) => (
+                        <button
+                          className="block w-full rounded-lg bg-black/30 p-2 text-left font-mono text-rose-200 hover:bg-white/10 [overflow-wrap:anywhere]"
+                          key={i}
+                          onClick={() => jump(item.line)}
+                        >
+                          <span className="font-semibold underline">Line {item.line}</span> · {item.message}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p className="break-words text-amber-200">
+                    {/undefined reference/.test(status) ? hint(status) : status.slice(0, 350)}
+                  </p>
+                )}
+                {(errors.length > 0 || /undefined reference/.test(status)) && (
+                  <Coach
+                    esp={esp}
+                    disabled={busy || locked}
+                    apply={apply}
+                    repair={{
+                      sketch: code,
+                      errors: (errors.length
+                        ? errors.map((item) => "Line " + item.line + " " + item.message).join("\n")
+                        : status.match(/undefined reference[^\n]*/g)?.join("\n") || ""
+                      ).slice(0, 2500),
+                    }}
+                  />
+                )}
+              </>
+            ) : busy ? (
+              <p>{status}</p>
+            ) : hex ? (
+              <Suspense fallback={<p>Starting simulator…</p>}>
+                <UnoDebugger hex={hex} />
+              </Suspense>
+            ) : (
+              <p className="text-slate-300">
+                {esp
+                  ? "Compile with the ESP32 helper to find errors. For runtime debugging, print values with Serial.println() and open Serial Monitor after uploading."
+                  : "Compile your sketch to see errors or run the Uno simulator. Try Blink and pause on a change to pin 13."}
+              </p>
+            )}
+            {!busy && !hex && (
+              <button className={button} disabled={!canCompile} onClick={compile}>
+                Compile and check
+              </button>
+            )}
+          </section>
+        )}
         <section className="overflow-hidden rounded-xl border border-white/15 bg-[#060e11]">
           <h2 className="border-b border-white/10 bg-white/5 px-4 py-2 font-mono text-sm text-emerald-200">
             Sketch.ino
@@ -373,6 +484,7 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
                 .join("\n") + "\n "}
             </pre>
             <textarea
+              ref={editor}
               aria-label="Arduino sketch"
               className="min-w-0 flex-1 resize-none bg-transparent p-4 font-mono leading-6 text-emerald-50 caret-emerald-300 focus:outline-emerald-400"
               spellCheck={false}
@@ -388,7 +500,16 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
             />
           </div>
           <div className="border-t border-white/15 p-4">
-            <h2 className="mb-2 text-xs font-bold tracking-widest text-slate-400">BUILD OUTPUT</h2>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xs font-bold tracking-widest text-slate-400">BUILD OUTPUT</h2>
+              <button
+                className="text-sm text-emerald-200 underline disabled:opacity-40"
+                disabled={busy || !(failed || hex || bin)}
+                onClick={() => download(status, "Build.txt")}
+              >
+                Download log
+              </button>
+            </div>
             <pre
               role="status"
               className={

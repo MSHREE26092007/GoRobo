@@ -42,6 +42,9 @@ importers:
 
   .:
     dependencies:
+      avr8js:
+        specifier: 0.21.0
+        version: 0.21.0
       'js-md5':
         specifier: 0.8.3
         version: 0.8.3
@@ -168,6 +171,10 @@ importers:
         version: 4.1.12(@types/node@24.10.4)(msw@2.14.6(@types/node@24.10.4)(typescript@5.7.3))(vite@7.3.8(@types/node@24.10.4)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.51.4)(yaml@2.9.0))
 
 packages:
+
+  avr8js@0.21.0:
+    resolution: {integrity: sha512-kjFzxorERow5YFFV25ElhscG57TJqpT6M0m5GDDbXiMYoBmG6K99MQcq6AU1Ly4L+uB1g1o79dMmBNb5O+toxQ==}
+    engines: {node: '>= 20.19.0', npm: '>= 10.0.0'}
 
   pako@2.2.0:
     resolution: {integrity: sha512-zJq6RP/5q+TO2OpFV3FHzlPnFjmkb7Nc99a5SNjJE+uu/PkpChs+NIZSSzbBoD+6kjiISXjfYdwj1ZRQ81dz/w==}
@@ -5127,6 +5134,8 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+
+  avr8js@0.21.0: {}
 
   pako@2.2.0: {}
 

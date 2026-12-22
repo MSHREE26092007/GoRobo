@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import { flashEsp, flashUno } from "./flash"
+import { download } from "./download"
 
 const button =
   "rounded-lg border border-white/20 px-3 py-2 text-sm font-semibold hover:bg-white/10 disabled:opacity-40"
@@ -192,6 +193,9 @@ export default function Device({
           }}
         >
           Clear
+        </button>
+        <button className={button} onClick={() => download(output.current?.textContent || "", "Serial.txt")}>
+          Download serial log
         </button>
       </div>
       <p aria-live="polite" className="my-2 break-words text-sm text-emerald-200">
