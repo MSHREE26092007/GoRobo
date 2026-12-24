@@ -16,10 +16,13 @@ import {
   Scan,
   Mic,
 } from "lucide-react";
-import { AstraGalaxyCanvas } from "./AstraGalaxyCanvas";
 import { AstraCinematicPlayer } from "./AstraCinematicPlayer";
 import { useVoiceAgent } from "@/components/voice/VoiceAgentContext";
 
+const AstraGalaxyCanvas = dynamic(
+  () => import("./AstraGalaxyCanvas").then((m) => m.AstraGalaxyCanvas),
+  { ssr: true }
+);
 const AstraResearchUpdateSection = dynamic(
   () => import("./AstraResearchUpdateSection").then((m) => m.AstraResearchUpdateSection),
   { ssr: true }
@@ -29,7 +32,8 @@ const RoboticsStackSimulator = dynamic(
   { ssr: true }
 );
 
-export function OpenAIAstraHero() {
+/** `showHeroStage` controls the galaxy banner; the sections below it always render. */
+export function OpenAIAstraHero({ showHeroStage = true }: { showHeroStage?: boolean }) {
   const [activeChip, setActiveChip] = useState<string | null>(null);
   const { openVoiceAgent } = useVoiceAgent();
 
@@ -55,7 +59,7 @@ export function OpenAIAstraHero() {
       />
 
       {/* ── Hero Stage with 3D Spiral Galaxy Canvas ── */}
-      <section className="relative min-h-[92vh] flex flex-col justify-between items-center px-4 sm:px-8 pt-8 pb-12 overflow-hidden">
+      {showHeroStage && <section className="relative min-h-[92vh] flex flex-col justify-between items-center px-4 sm:px-8 pt-8 pb-12 overflow-hidden">
         {/* 3D Rotating Galaxy Canvas Backdrop */}
         <AstraGalaxyCanvas />
 
@@ -142,7 +146,7 @@ export function OpenAIAstraHero() {
             </Link>
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* ── Section 2: OpenAI-Style Widescreen Cinematic Player ── */}
       <section id="cinematic-showcase" className="relative z-20 px-4 sm:px-6 py-12 border-t border-white/10 scroll-mt-6">

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import {
   ArrowUp,
@@ -46,7 +46,7 @@ import { GoRoboLogo } from "@/components/gorobo-logo"
 import { useCatalog } from "@/components/catalog-context"
 import { useDeliveryLocation } from "@/components/location/DeliveryLocationContext"
 import { type Product } from "@/lib/products"
-import dynamic from "next/dynamic"
+import { MotionHomePage } from "@/components/motion-home/MotionHomePage"
 import {
   CONTACT_EMAIL,
   CONTACT_PHONE,
@@ -55,17 +55,6 @@ import {
   buildGeneralInquiryUrl,
 } from "@/lib/contact"
 
-const MotionHomePage = dynamic(
-  () => import("@/components/motion-home/MotionHomePage").then((mod) => mod.MotionHomePage),
-  {
-    ssr: true,
-    loading: () => (
-      <div className="w-full min-h-[240px] flex items-center justify-center bg-black/30">
-        <div className="size-6 rounded-full border-2 border-emerald-500/30 border-t-emerald-500 animate-spin" />
-      </div>
-    ),
-  }
-)
 import { motion, AnimatePresence } from "framer-motion"
 import { PcbBackground } from "@/components/motion/PcbBackground"
 import { SlotCounter } from "@/components/motion/SlotCounter"
@@ -246,10 +235,10 @@ export function Catalog() {
 
   const countFor = (category: string) => categoryCounts.get(category) ?? 0
 
-  const openProduct = (p: Product) => {
+  const openProduct = useCallback((p: Product) => {
     setSelected(p)
     setDialogOpen(true)
-  }
+  }, [])
 
   const resetFilters = () => {
     setQuery("")
@@ -325,7 +314,7 @@ export function Catalog() {
       </header>
 
       {/* High-Impact Motion Home Page & Connected Robotics Stack */}
-      <MotionHomePage />
+      <MotionHomePage onOpenProduct={openProduct} />
 
       <main id="catalog-section" className="relative px-4 pt-6 pb-6 sm:px-6 sm:mr-8 scroll-mt-6">
         <div className="relative z-10">
