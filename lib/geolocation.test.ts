@@ -85,7 +85,7 @@ describe("Geolocation accuracy & Web Mercator map helpers", () => {
     const mod = await import("../next.config.mjs")
     const config = mod.default
     const headerRules = await config.headers()
-    const rootRule = headerRules.find((r: { source: string }) => r.source === "/:path*")
+    const rootRule = headerRules.find((r: { source: string }) => r.source.startsWith("/:path"))
     const cspHeader = rootRule?.headers?.find(
       (h: { key: string; value: string }) => h.key === "Content-Security-Policy"
     )

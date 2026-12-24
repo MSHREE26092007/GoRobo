@@ -51,7 +51,7 @@ describe("Live Hardware AI defaults", () => {
     const mod = await import("../next.config.mjs")
     const config = mod.default
     const headerRules = await config.headers()
-    const rootRule = headerRules.find((r: { source: string }) => r.source === "/:path*")
+    const rootRule = headerRules.find((r: { source: string }) => r.source.startsWith("/:path"))
     const policyHeader = rootRule?.headers?.find(
       (h: { key: string; value: string }) => h.key === "Permissions-Policy"
     )

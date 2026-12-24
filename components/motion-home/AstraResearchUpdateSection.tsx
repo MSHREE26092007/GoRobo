@@ -23,8 +23,8 @@ export function AstraResearchUpdateSection() {
   };
 
   return (
-    <section className="relative overflow-hidden py-16 sm:py-24 bg-black text-white">
-      <div className="relative mx-auto max-w-4xl px-4 sm:px-6">
+    <section className="relative overflow-hidden py-16 text-white">
+      <div className="relative mx-auto max-w-4xl bg-black px-4 sm:px-6">
         {/* OpenAI-Style Italic Updates List */}
         <div className="space-y-6 text-sm sm:text-base text-white/90">
           <div className="border-t border-white/15 pt-6">

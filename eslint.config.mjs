@@ -13,6 +13,12 @@ const eslintConfig = defineConfig([
       "react-hooks/set-state-in-effect": "warn",
     },
   },
+  {
+    // three.js objects are meant to be mutated every frame inside useFrame;
+    // going through React state would re-render the scene 60 times a second.
+    files: ["components/3d/**/*.{ts,tsx}"],
+    rules: { "react-hooks/immutability": "off" },
+  },
   globalIgnores([
     "node_modules/**",
     ".next/**",
