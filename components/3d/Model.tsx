@@ -23,9 +23,8 @@ export function useModel(id: ModelId): { root: THREE.Group; nodes: ModelNodes } 
     root.traverse((o) => {
       nodes[o.name] = o
       if (o instanceof THREE.Mesh) {
-        const src = o.material as THREE.Material
-        o.material = materials.get(src.name)
-        o.castShadow = o.receiveShadow = !/^(led_|screen|hole)/.test(src.name)
+        o.material = materials.get((o.material as THREE.Material).name)
+        o.castShadow = o.receiveShadow = true
       }
     })
     return { root, nodes }

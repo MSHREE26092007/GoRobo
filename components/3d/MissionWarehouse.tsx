@@ -6,6 +6,7 @@ import * as THREE from "three"
 import { Backdrop, Ground } from "./Environment"
 import { Fixed, Quadcopter, Rover, useSceneTime, type Spot } from "./Machines"
 import { useModel } from "./Model"
+import { lookIndex, SOLID } from "./materials"
 import { Camera, type Shot } from "./MissionsScene"
 import { useStage } from "./Stage"
 
@@ -64,15 +65,16 @@ export function WarehouseMission() {
 /** Painted lane markings, worn like the floor they are on. */
 function AisleLines() {
   const { materials } = useStage()
-  const yellow = materials.get("yellow")
+  const paint = materials.get(SOLID)
   const lines = useMemo(() => {
     const g = new THREE.PlaneGeometry(0.1, 40, 1, 1)
     const n = g.attributes.position.count
-    // The wear shader reads occlusion and edge wear from vertex colours.
-    g.setAttribute("color", new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [1, 0.35, 0, 1]).flat(), 4))
+    // The shader reads occlusion, edge wear and the look from vertex colours.
+    const look = lookIndex("yellow") / 255
+    g.setAttribute("color", new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [1, 0.35, look, 1]).flat(), 4))
     return g
   }, [])
-  return [-1.72, 0, 1.72].map((x) => <mesh key={x} geometry={lines} material={yellow} position={[x, 0.006, -9]} rotation-x={-Math.PI / 2} receiveShadow />)
+  return [-1.72, 0, 1.72].map((x) => <mesh key={x} geometry={lines} material={paint} position={[x, 0.006, -9]} rotation-x={-Math.PI / 2} receiveShadow />)
 }
 
 function LoadedCarrier({ lane, speed, from, start, load }: { lane: number; speed: number; from: number; start: number; load: "cartons" | "totes" }) {

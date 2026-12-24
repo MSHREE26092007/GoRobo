@@ -2,6 +2,8 @@ import fs from "fs"
 import path from "path"
 import { describe, expect, it } from "vitest"
 import { products, type Product } from "./products"
+import looks from "@/components/3d/looks.json"
+import { lookTable } from "@/components/3d/materials"
 import { PARTS } from "@/components/3d/sequence-state"
 import { SIMULATOR_PRESETS } from "./project-simulator"
 import { LAB_ZONES, MISSIONS, pickBeltProducts, SHOWCASE, modelUrl, posterUrl, resolveShowcaseProduct, resolveZoneCategory } from "./homepage-experience"
@@ -85,5 +87,40 @@ describe("3D homepage content", () => {
   it("has a still image for every scene, for browsers without 3D", () => {
     const names = ["hero", "hero-mobile", "sequence", "lab", "simulator", "finale", "lift-left", "lift-right", ...MISSIONS.map((m) => `mission-${m.id}`), ...SHOWCASE.flatMap((s) => [`product-${s.id}`, `thumb-${s.id}`])]
     for (const name of names) expect(fs.existsSync(path.join(pub, posterUrl(name))), name).toBe(true)
+  })
+})
+
+describe("3D models draw in few calls", () => {
+  const files = fs.readdirSync(path.join(pub, "models")).filter((f) => f.endsWith(".glb"))
+  const read = (file: string) => {
+    const bytes = fs.readFileSync(path.join(pub, "models", file))
+    const json = bytes.readUInt32LE(12)
+    return { gltf: JSON.parse(bytes.toString("utf8", 20, 20 + json)), bin: bytes.subarray(28 + json) }
+  }
+
+  it.each(files)("%s joins its plain surfaces, and every look it uses exists", (file) => {
+    const { gltf, bin } = read(file)
+    const name = (p: { material: number }) => gltf.materials[p.material].name as string
+    for (const mesh of gltf.meshes) {
+      const plain = mesh.primitives.filter((p: { material: number }) => !name(p).startsWith("tex_"))
+      expect(plain.length).toBeLessThanOrEqual(1)
+      for (const p of plain) {
+        expect(name(p)).toBe("solid")
+        const a = gltf.accessors[p.attributes.COLOR_0]
+        const v = gltf.bufferViews[a.bufferView]
+        const start = (v.byteOffset ?? 0) + (a.byteOffset ?? 0)
+        let highest = 0
+        for (let i = 0; i < a.count; i++) highest = Math.max(highest, bin[start + i * (v.byteStride ?? 4) + 2])
+        expect(highest).toBeLessThan(looks.length)
+      }
+    }
+  })
+
+  it("has a full set of values for every look", () => {
+    for (const fresh of [true, false]) {
+      const table = lookTable(fresh)
+      expect(table.length).toBe(looks.length * 16)
+      expect(table.every(Number.isFinite)).toBe(true)
+    }
   })
 })
