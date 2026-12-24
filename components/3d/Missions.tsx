@@ -40,7 +40,7 @@ export function Missions() {
   return (
     <section ref={section} className={styles.missions} aria-labelledby="missions-title" data-running={(auto && visible) || undefined}>
       <SceneLoader
-        scene={MissionsScene} sceneProps={sceneProps} posterClass={styles.posterMissions}
+        scene={MissionsScene} sceneProps={sceneProps} view={mission.id} posterClass={styles.posterMissions}
         posterStyle={{ "--poster": `url(${posterUrl(`mission-${mission.id}`)})` } as CSSProperties} label={mission.label}
       />
       {/* Covers the change of location. */}

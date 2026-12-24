@@ -34,16 +34,16 @@
 .live {
   position: absolute;
   inset: 0;
-  transition: opacity 700ms ease;
 }
 .poster {
   background-color: var(--bg);
   background-position: center;
   background-size: cover;
 }
-.posterHidden { opacity: 0; }
+/* Only the reveal fades. Going back to the still image is immediate. */
+.posterHidden { opacity: 0; transition: opacity 700ms ease; }
 .live { opacity: 0; }
-.liveReady { opacity: 1; }
+.liveReady { opacity: 1; transition: opacity 700ms ease; }
 
 /* ── Buttons ── */
 .actions {
@@ -244,6 +244,9 @@
 @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .missionPause { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line-strong); border-radius: 0.6rem; background: rgba(9, 16, 28, 0.8); cursor: pointer; }
 .missionPause:hover { border-color: var(--cyan); }
+@media (max-width: 1240px) {
+  .missionTabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 1rem; }
+}
 @media (max-width: 820px) {
   .missions { min-height: 100svh; }
   .missionBody { padding-bottom: 9rem; }

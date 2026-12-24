@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react"
 import { useGLTF } from "@react-three/drei"
 import { useFrame, useLoader, useThree } from "@react-three/fiber"
 import * as THREE from "three"
-import { MISSIONS, modelUrl, type Mission, type ModelId } from "@/lib/homepage-experience"
+import { MISSIONS, modelUrl, posterUrl, type Mission, type ModelId } from "@/lib/homepage-experience"
 import { LineMission } from "./MissionLine"
 import { WarehouseMission } from "./MissionWarehouse"
 import { SolarMission, TerrainMission } from "./MissionsOutdoor"
@@ -71,6 +71,7 @@ const NEEDS: Record<MissionId, { models: ModelId[]; images: string[] }> = {
 }
 
 function preload(id: MissionId) {
+  new Image().src = posterUrl(`mission-${id}`)
   NEEDS[id].models.forEach((m) => useGLTF.preload(modelUrl(m), false, false))
   NEEDS[id].images.forEach((n) => useLoader.preload(THREE.TextureLoader, surfaceUrl(n)))
 }

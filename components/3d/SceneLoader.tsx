@@ -39,6 +39,8 @@ type SceneLoaderProps<P extends object> = {
   stillWhenReduced?: boolean
   /** Keep the still image whatever the visitor's settings. */
   still?: boolean
+  /** Names what the scene shows. A new value brings the still image back until that is drawn. */
+  view?: string
   /** Above the fold: start once the page has loaded instead of on first scroll. */
   afterLoad?: boolean
   className?: string
@@ -50,14 +52,15 @@ type SceneLoaderProps<P extends object> = {
  * Any failure (no WebGL, chunk error, lost context) just leaves the still image.
  */
 export function SceneLoader<P extends object>({
-  scene: Scene, sceneProps, posterClass, posterStyle, label, stillWhenReduced = false, still = false, afterLoad = false, className = "",
+  scene: Scene, sceneProps, posterClass, posterStyle, label, stillWhenReduced = false, still = false, view = "", afterLoad = false, className = "",
 }: SceneLoaderProps<P>) {
   const host = useRef<HTMLDivElement>(null)
   const tier = useSceneTier()
   const reducedMotion = useReducedMotion()
   const [near, setNear] = useState(false)
   const [active, setActive] = useState(false)
-  const [ready, setReady] = useState(false)
+  const [drawn, setDrawn] = useState<string | null>(null)
+  const ready = drawn === view
   const [failed, setFailed] = useState(false)
   const [settled, setSettled] = useState(false)
   const scrolled = useHasScrolled()
@@ -90,12 +93,12 @@ export function SceneLoader<P extends object>({
     }
   }, [])
 
-  const onReady = useCallback(() => setReady(true), [])
+  const onReady = useCallback(() => setDrawn(view), [view])
   const onFail = useCallback(() => setFailed(true), [])
 
   const live = (tier === "low" || tier === "high") && (afterLoad ? settled : scrolled) && near && !failed && !still && !(stillWhenReduced && reducedMotion)
   useEffect(() => {
-    if (!live) setReady(false)
+    if (!live) setDrawn(null)
   }, [live])
 
   return (
