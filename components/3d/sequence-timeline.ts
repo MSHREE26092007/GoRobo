@@ -46,7 +46,7 @@ export function bindSequence(section: HTMLElement, state: SequenceState, onStep:
     trigger: section,
     start: "top top",
     end: "bottom bottom",
-    scrub: 0.7,
+    scrub: 0.3,
     animation: tl,
     onUpdate: (self) => onStep(Math.min(4, Math.floor(self.progress * 5)), self.progress),
   })

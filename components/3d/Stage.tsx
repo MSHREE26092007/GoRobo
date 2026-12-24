@@ -4,13 +4,38 @@ import { createContext, Suspense, useContext, useEffect, useCallback, useMemo, u
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { PerformanceMonitor } from "@react-three/drei"
 import * as THREE from "three"
+import { PlaceLight, type Place } from "./Environment"
 import { MaterialLibrary } from "./materials"
 import type { SceneProps } from "./SceneLoader"
 import type { LiveTier } from "./scene-tier"
 
 export const BACKDROP = "#060b14"
 
-type StageInfo = { materials: MaterialLibrary; tier: LiveTier; reducedMotion: boolean }
+const KEY_LIGHT = "key-light"
+
+/** Keeps the shadowed area centred on something that travels. */
+export function useShadowAt(where: () => readonly [x: number, z: number]) {
+  const offset = useRef<THREE.Vector3 | null>(null)
+  useFrame(({ scene }) => {
+    const light = scene.getObjectByName(KEY_LIGHT) as THREE.DirectionalLight | undefined
+    if (!light) return
+    offset.current ??= light.position.clone()
+    const [x, z] = where()
+    light.target.position.set(x, 0, z)
+    light.target.updateMatrixWorld()
+    light.position.copy(offset.current).add(light.target.position)
+  })
+  const scene = useThree((s) => s.scene)
+  useEffect(() => () => {
+    const light = scene.getObjectByName(KEY_LIGHT) as THREE.DirectionalLight | undefined
+    if (!light || !offset.current) return
+    light.target.position.set(0, 0, 0)
+    light.target.updateMatrixWorld()
+    light.position.copy(offset.current)
+  }, [scene])
+}
+
+type StageInfo = { materials: MaterialLibrary; tier: LiveTier; reducedMotion: boolean; onReady: () => void }
 const StageContext = createContext<StageInfo | null>(null)
 
 export function useStage() {
@@ -34,47 +59,9 @@ function usePointerTracking() {
   }, [])
 }
 
-/**
- * Studio reflections built from a few light panels and rendered once.
- * Replaces HDR environment files, which are large and which the site's
- * Content-Security-Policy would block from the usual CDNs.
- */
-function StudioReflections() {
-  const { gl, scene } = useThree()
-  useEffect(() => {
-    const room = new THREE.Scene()
-    const box = new THREE.BoxGeometry()
-    const made: THREE.Material[] = []
-    const add = (color: string, power: number, pos: [number, number, number], size: [number, number, number]) => {
-      const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide })
-      made.push(m)
-      const mesh = new THREE.Mesh(box, m)
-      mesh.position.set(...pos)
-      mesh.scale.set(...size)
-      room.add(mesh)
-    }
-    add("#1a2638", 0.55, [0, 0, 0], [22, 14, 22])
-    add("#ffffff", 9, [0, 6.6, 0], [9, 0.1, 3.2])
-    add("#dbe9ff", 6, [-9, 2.5, 3], [0.1, 6, 2.4])
-    add("#8fc4ff", 5, [9.5, 1.5, -4], [0.1, 7, 1.4])
-    add("#ffb27a", 3, [6, 0.5, 9.5], [3, 2.4, 0.1])
-    add("#e8f1ff", 3.5, [-3, 4, -10], [7, 1.1, 0.1])
-    const pmrem = new THREE.PMREMGenerator(gl)
-    const target = pmrem.fromScene(room, 0.035)
-    scene.environment = target.texture
-    pmrem.dispose()
-    box.dispose()
-    made.forEach((m) => m.dispose())
-    return () => {
-      scene.environment = null
-      target.dispose()
-    }
-  }, [gl, scene])
-  return null
-}
-
-/** Signals ready once models have loaded and a couple of frames have drawn. */
-function ReadySignal({ onReady }: { onReady: () => void }) {
+/** Signals ready once everything beside it has loaded and a couple of frames have drawn. */
+export function ReadySignal() {
+  const { onReady } = useStage()
   const frames = useRef(0)
   useFrame(() => {
     if (++frames.current === 3) onReady()
@@ -106,15 +93,27 @@ type StageProps = SceneProps & {
   shadowSize?: number
   fog?: [near: number, far: number]
   keyLight?: [number, number, number]
+  /** Real place whose photographed light fills the scene. */
+  place?: Place
+  /** Change it to get onReady again when the stage shows something new. */
+  sceneKey?: string
+  /** The scene places its own <ReadySignal>, inside its own Suspense boundary. */
+  ownReady?: boolean
+  /** Show parts as new instead of used. */
+  fresh?: boolean
+  /** Turns that light around the scene, in radians. */
+  placeTurn?: number
+  /** Brightness of the photographed light, the key light and the coloured rim lights. */
+  light?: { place?: number; key?: number; rim?: number; keyColor?: string }
 }
 
 export function Stage({
   tier, active, reducedMotion, onReady, onFail, children, camera, shadowSize = 5, fog, keyLight = [4.5, 7, 4],
+  place = "indoor", sceneKey, ownReady = false, fresh = false, placeTurn = 0, light,
 }: StageProps) {
   usePointerTracking()
-  const materials = useMemo(() => new MaterialLibrary(tier === "high"), [tier])
+  const materials = useMemo(() => new MaterialLibrary(tier === "high", fresh), [tier, fresh])
   useEffect(() => () => materials.dispose(), [materials])
-  const info = useMemo(() => ({ materials, tier, reducedMotion }), [materials, tier, reducedMotion])
   const high = tier === "high"
   // Draws until the first frames are up, even just off screen, so the scene is
   // ready by the time it scrolls into view. After that it only runs on screen.
@@ -123,6 +122,7 @@ export function Stage({
     setWarm(true)
     onReady()
   }, [onReady])
+  const info = useMemo(() => ({ materials, tier, reducedMotion, onReady: ready }), [materials, tier, reducedMotion, ready])
 
   return (
     <Canvas
@@ -132,7 +132,7 @@ export function Stage({
       dpr={high ? [1, 1.75] : [1, 1.4]}
       shadows={high ? "percentage" : false}
       gl={{ antialias: true, alpha: false, powerPreference: "high-performance", stencil: false }}
-      camera={{ position: camera?.position ?? [0, 2, 8], fov: camera?.fov ?? 35, near: 0.1, far: 80 }}
+      camera={{ position: camera?.position ?? [0, 2, 8], fov: camera?.fov ?? 35, near: 0.1, far: 140 }}
       style={{ touchAction: "pan-y" }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping
@@ -143,19 +143,19 @@ export function Stage({
       {fog && <fog attach="fog" args={[BACKDROP, fog[0], fog[1]]} />}
       <StageContext.Provider value={info}>
         <AdaptiveResolution high={high} />
-        <StudioReflections />
         <ContextGuard onFail={onFail} />
         <directionalLight
-          position={keyLight} intensity={2.6} color="#fff4e8" castShadow={high}
-          shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} shadow-normalBias={0.03}
+          name={KEY_LIGHT} position={keyLight} intensity={light?.key ?? 2.4} color={light?.keyColor ?? "#fff1e0"} castShadow={high}
+          shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.03}
         >
-          <orthographicCamera attach="shadow-camera" args={[-shadowSize, shadowSize, shadowSize, -shadowSize, 0.5, 24]} />
+          <orthographicCamera attach="shadow-camera" args={[-shadowSize, shadowSize, shadowSize, -shadowSize, 0.5, 40]} />
         </directionalLight>
-        <directionalLight position={[-6, 3.5, -5]} intensity={2.2} color="#4d9bff" />
-        <directionalLight position={[5, 1.5, -6]} intensity={0.9} color="#ff9a5c" />
+        <directionalLight position={[-6, 3.5, -5]} intensity={light?.rim ?? 1} color="#6aa8ff" />
+        <directionalLight position={[5, 1.5, -6]} intensity={(light?.rim ?? 1) * 0.45} color="#ffa56e" />
         <Suspense fallback={null}>
+          <PlaceLight place={place} turn={placeTurn} intensity={light?.place ?? 1} />
           {children}
-          <ReadySignal onReady={ready} />
+          {!ownReady && <ReadySignal key={sceneKey} />}
         </Suspense>
       </StageContext.Provider>
     </Canvas>

@@ -9,7 +9,7 @@ import type { Product } from "@/lib/products"
 
 export type ModelId =
   | "robot-arm" | "esp32" | "arduino-uno" | "gear-motor" | "servo"
-  | "ultrasonic" | "bldc" | "drone" | "rover" | "components" | "lab"
+  | "ultrasonic" | "bldc" | "drone" | "rover" | "components" | "lab" | "factory" | "outdoor"
 
 export const modelUrl = (id: ModelId) => `/models/${id}.glb`
 export const posterUrl = (name: string) => `/models/posters/${name}.webp`
@@ -113,13 +113,54 @@ export const LAB_ZONES: LabZone[] = [
 ]
 
 /** First preferred category that the loaded catalogue actually contains. */
-export function resolveZoneCategory(items: Product[], zone: LabZone): { category: string; count: number } | null {
+export function resolveZoneCategory(items: Product[], zone: Pick<LabZone, "categories">): { category: string; count: number } | null {
   for (const category of zone.categories) {
     const count = items.reduce((n, p) => (p.category === category ? n + 1 : n), 0)
     if (count > 0) return { category, count }
   }
   return null
 }
+
+export type Mission = {
+  id: "line" | "warehouse" | "terrain" | "solar"
+  tab: string
+  title: string
+  body: string
+  /** Text alternative for the animated scene. */
+  label: string
+  /** Catalogue categories in order of preference. */
+  categories: string[]
+  /** Simulator preset id from lib/project-simulator.ts. */
+  preset: string
+  presetLabel: string
+}
+
+export const MISSIONS: Mission[] = [
+  {
+    id: "line", tab: "Assembly line", title: "Three arms, one controller at a time",
+    body: "Board in, sensor on, housing closed. Every arm repeats its move while the belt feeds the next one.",
+    label: "Three industrial robot arms assembling electronic controllers on a moving roller conveyor in a factory",
+    categories: ["Motors & Actuators", "Motor Driver & Shield"], preset: "custom-sandbox", presetLabel: "Design your own machine",
+  },
+  {
+    id: "warehouse", tab: "Warehouse", title: "Carriers below, drones above",
+    body: "Mobile robots move pallets down the aisle while drones read the shelves on the way past.",
+    label: "Mobile robots carrying pallets along a warehouse aisle while drones scan the shelves",
+    categories: ["Sensors & Modules", "Ultrasonic Sensors and Modules"], preset: "ultrasonic-radar", presetLabel: "Simulate a sonar radar",
+  },
+  {
+    id: "terrain", tab: "Rough terrain", title: "A rover that finds its own way",
+    body: "Four driven wheels, one sonar head. It feels the ground, sees the rocks and steers around them.",
+    label: "A four-wheel rover driving across rocky ground at dawn, scanning ahead with an ultrasonic sensor",
+    categories: ["Robotic Kits", "Robotics & DIY Kits", "Robot Chassis"], preset: "autonomous-rover", presetLabel: "Simulate a 4WD rover",
+  },
+  {
+    id: "solar", tab: "Solar inspection", title: "Checking a solar field from the air",
+    body: "The quadcopter follows each row at a steady height and looks for damaged or dirty panels.",
+    label: "A quadcopter flying along rows of solar panels in a field at sunrise",
+    categories: ["Quadcopter & Drones", "Drone Kit", "Drone Accessories"], preset: "fpv-drone", presetLabel: "Simulate a quadcopter",
+  },
+]
 
 export const SEQUENCE_STEPS = [
   { title: "Every robot starts as parts", body: "Boards, motors, sensors and power. Pick them one at a time from the catalogue." },
@@ -128,3 +169,22 @@ export const SEQUENCE_STEPS = [
   { title: "Layer by layer", body: "Motors bolt on, the battery slides in, the controller takes its place." },
   { title: "And it drives", body: "A four-wheel rover that sees where it is going. You can build this one." },
 ] as const
+
+/** Categories shown on the moving parts belt, one real product from each. */
+export const BELT_CATEGORIES = [
+  "ARM Microcontroller Boards", "LIDAR Sensors", "Multi-Brands Drone Motors", "Educational Robot Kits and Accessories", "FPV Cameras", "Motors & Actuators",
+  "Rotary Encoder", "IoT Development Boards", "Fingerprint Sensors", "Drone GPS GNSS Modules and Antennas", "Batteries & Power", "Sensors & Modules",
+  "LORA Module", "Linear Motion Bearings", "Temperature and Humidity Sensor", "Bluetooth and NRF Modules", "RADAR Sensors", "Drone Frame and Parts",
+  "Robotics & DIY Kits", "Electronic Components",
+]
+
+/** Up to `limit` in-stock products with a photo: one per belt category, then other categories. */
+export function pickBeltProducts(items: Product[], limit = 14): Product[] {
+  const first = new Map<string, Product>()
+  for (const p of items) {
+    if (!first.has(p.category) && p.inStock && p.image && !p.image.includes("_placeholder")) first.set(p.category, p)
+  }
+  const preferred = BELT_CATEGORIES.filter((c) => first.has(c))
+  const rest = [...first.keys()].filter((c) => !BELT_CATEGORIES.includes(c))
+  return [...preferred, ...rest].slice(0, limit).map((c) => first.get(c)!)
+}

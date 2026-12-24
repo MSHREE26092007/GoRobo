@@ -3,6 +3,7 @@
 import React from "react";
 import dynamic from "next/dynamic";
 import { HomeExperience } from "@/components/3d/HomeExperience";
+import { SideLifts } from "@/components/3d/SideLifts";
 import { FinalCallToAction } from "@/components/3d/FinalCallToAction";
 import type { Product } from "@/lib/products";
 import { OpenAIAstraHero } from "./OpenAIAstraHero";
@@ -27,7 +28,9 @@ export function MotionHomePage({ onOpenProduct }: { onOpenProduct: (product: Pro
       <HomeExperience onOpenProduct={onOpenProduct} />
 
       {/* Hardware scanner, research matrix and connected stack builder */}
-      <OpenAIAstraHero showHeroStage={false} />
+      <SideLifts>
+        <OpenAIAstraHero showHeroStage={false} />
+      </SideLifts>
 
       {/* Interactive Hardware Subsystems Explorer */}
       <CategoryMotionExplorer />

@@ -48,12 +48,12 @@ export function OpenAIAstraHero({ showHeroStage = true }: { showHeroStage?: bool
   };
 
   return (
-    <div className="relative bg-black text-white w-full overflow-hidden select-none">
+    <div className={`relative text-white w-full overflow-hidden select-none ${showHeroStage ? "bg-black" : ""}`}>
       {/* ── Outer Sapphire Edge Glow Vignette (Exact OpenAI GPT-6 Astra Effect) ── */}
       <div
         className="pointer-events-none absolute inset-0 z-10"
         style={{
-          boxShadow: "inset 0 0 140px 30px rgba(10, 50, 160, 0.45), inset 0 0 40px 10px rgba(6, 182, 212, 0.25)",
+          boxShadow: showHeroStage ? "inset 0 0 140px 30px rgba(10, 50, 160, 0.45), inset 0 0 40px 10px rgba(6, 182, 212, 0.25)" : undefined,
         }}
         aria-hidden="true"
       />

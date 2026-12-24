@@ -2,6 +2,8 @@
 
 import type { Product } from "@/lib/products"
 import { AutomationSequence } from "./AutomationSequence"
+import { Missions } from "./Missions"
+import { PartsBelt } from "./PartsBelt"
 import { ProductShowcase } from "./ProductShowcase"
 import { RoboticsHero } from "./RoboticsHero"
 import { SimulatorPreview } from "./SimulatorPreview"
@@ -17,7 +19,9 @@ export function HomeExperience({ onOpenProduct }: { onOpenProduct: (product: Pro
     <div className={styles.experience}>
       <RoboticsHero />
       <AutomationSequence />
+      <Missions />
       <ProductShowcase onOpenProduct={onOpenProduct} />
+      <PartsBelt onOpenProduct={onOpenProduct} />
       <VirtualLab />
       <SimulatorPreview />
     </div>

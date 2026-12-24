@@ -4,9 +4,11 @@ Every primitive is authored in node-local coordinates, Z up. The glTF exporter
 converts to Y up, so Blender (x, y, z) becomes three.js (x, z, -y).
 """
 import math
+import random
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
 
 # Preview colours only. The site swaps every material by name for a shared,
 # tuned three.js material (components/3d/materials.ts).
@@ -27,6 +29,9 @@ MATS = {
     "tex_esp32": ((0.02, 0.03, 0.04), 0, 0.5), "tex_uno": ((0.01, 0.12, 0.33), 0, 0.5),
     "tex_sensor": ((0.01, 0.12, 0.33), 0, 0.5), "tex_driver": ((0.4, 0.02, 0.02), 0, 0.5),
     "tex_marks": ((0.5, 0.5, 0.5), 0, 0.5),
+    "paint": ((0.8, 0.2, 0.03), 0.0, 0.45), "yellow": ((0.85, 0.5, 0.02), 0.0, 0.5), "steelblue": ((0.05, 0.16, 0.35), 0.0, 0.5),
+    "wood": ((0.5, 0.36, 0.22), 0.0, 0.8), "card": ((0.5, 0.34, 0.2), 0.0, 0.85), "tape": ((0.6, 0.5, 0.36), 0.0, 0.4),
+    "rock": ((0.35, 0.26, 0.21), 0.0, 0.9), "tex_solar": ((0.02, 0.04, 0.12), 0.3, 0.2), "lamp": ((1, 1, 1), 0.0, 0.4),
 }
 
 
@@ -342,7 +347,91 @@ def bolts(r, n, z, size=0.035, h=0.03, material="darkmetal", start=0.0):
                 material, size * 0.25, seg=6) for i in range(n)]
 
 
+def rock(seed, squash):
+    """Weathered boulder: a sphere pushed about by noise, with a few flat broken faces."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1)
+    off = Vector([rng.uniform(-50, 50) for _ in range(3)])
+    cuts = [(Vector([rng.uniform(-1, 1) for _ in range(3)]).normalized(), rng.uniform(0.62, 0.86)) for _ in range(9)]
+    for v in bm.verts:
+        d = v.co.normalized()
+        p = d * (1 + 0.32 * noise.noise(d * 1.3 + off) + 0.1 * noise.noise(d * 4 + off) + 0.035 * noise.noise(d * 11 + off))
+        for n, k in cuts:
+            over = p.dot(n) - k
+            if over > 0:
+                p -= n * over * 0.9
+        v.co = Vector((p.x * squash[0], p.y * squash[1], p.z * squash[2]))
+    return _obj(bm, "rock")
+
+
+def _is_bevel(face, limit):
+    """True for the thin rounded strips along convex edges, where paint wears first."""
+    longest = max(e.calc_length() for e in face.edges)
+    if longest < 1e-9 or face.calc_area() / longest > limit:
+        return False
+    turned = [e for e in face.edges if len(e.link_faces) == 2 and e.is_convex and e.calc_face_angle(0) > math.radians(13)]
+    return any(abs((a.verts[0].co - a.verts[1].co).normalized().dot((b.verts[0].co - b.verts[1].co).normalized())) > 0.9
+               for i, a in enumerate(turned) for b in turned[i + 1:])
+
+
+COATED = {"paint", "shell", "yellow", "steelblue", "graphite", "white", "carbon", "red"}
+
+
+def bake_surface(rays=28):
+    """Stores ambient occlusion (red) and edge wear (green) as vertex colours.
+
+    This is what stops the parts looking like clean plastic: joints and undersides
+    darken, and the site's shader uses the edge channel to chip paint to bare metal.
+    """
+    bpy.context.view_layer.update()
+    obs = [o for o in bpy.data.objects if o.type == "MESH"]
+    verts, polys = [], []
+    for o in obs:
+        k = len(verts)
+        verts += [o.matrix_world @ v.co for v in o.data.vertices]
+        polys += [[k + i for i in p.vertices] for p in o.data.polygons]
+    tree = BVHTree.FromPolygons(verts, polys)
+    dirs = []
+    for i in range(rays):  # cosine-weighted hemisphere
+        u, a = (i + 0.5) / rays, i * 2.399963
+        dirs.append(Vector((math.sqrt(u) * math.cos(a), math.sqrt(u) * math.sin(a), math.sqrt(1 - u))))
+    done = set()
+    for o in obs:
+        me = o.data
+        if me.name in done:
+            continue
+        done.add(me.name)
+        size = max((max(v.co[i] for v in me.vertices) - min(v.co[i] for v in me.vertices)) for i in range(3)) * o.matrix_world.median_scale
+        reach, eps = size * 0.28, size * 0.0012
+        rot = o.matrix_world.to_3x3().normalized()
+        ao = []
+        for v in me.vertices:
+            n = (rot @ v.normal).normalized()
+            q = n.to_track_quat("Z", "Y")
+            at = o.matrix_world @ v.co + n * eps
+            blocked = 0.0
+            for d in dirs:
+                hit = tree.ray_cast(at, q @ d, reach)
+                if hit[0] is not None:
+                    blocked += 1 - hit[3] / reach
+            ao.append(1 - blocked / rays)
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bm.faces.ensure_lookup_table()
+        local = size / max(o.matrix_world.median_scale, 1e-9)
+        worn = [bool(me.materials) and me.materials[f.material_index].name in COATED and _is_bevel(f, local * 0.03) for f in bm.faces]
+        bm.free()
+        layer = me.color_attributes.new("Surface", "FLOAT_COLOR", "CORNER")
+        for p in me.polygons:
+            for li in p.loop_indices:
+                layer.data[li].color = (ao[me.loops[li].vertex_index], 1.0 if worn[p.index] else 0.0, 0, 1)
+        me.color_attributes.active_color = layer
+        me.color_attributes.render_color_index = 0
+
+
 def export(path):
+    bake_surface()
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True,
                               export_materials="EXPORT", export_texcoords=True, export_normals=True,
-                              export_animations=False, export_extras=False, export_cameras=False, export_lights=False)
+                              export_animations=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_extras=False, export_cameras=False, export_lights=False)

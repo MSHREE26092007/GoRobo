@@ -36,7 +36,7 @@ export function VirtualLab() {
       <div className={styles.lab}>
         <SceneLoader
           scene={VirtualLabScene} sceneProps={sceneProps} posterClass={styles.posterLab}
-          label="Miniature robotics laboratory with a robot arm, a drone pad, a connected house, an electronics bench and a conveyor belt"
+          label="Miniature robotics laboratory with a robot arm, a drone pad, a monitored pump station, an electronics bench, a conveyor belt and mobile robots driving between them"
         />
         {/* Pointer shortcuts that track the 3D zones. The list below is the accessible equivalent. */}
         <div className={styles.labLabels} aria-hidden="true">

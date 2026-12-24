@@ -3,17 +3,19 @@
 import { useRef } from "react"
 import { useFrame } from "@react-three/fiber"
 import * as THREE from "three"
+import { useStage } from "./Stage"
 
 const COUNT = 3
 
 /** Arcs that travel out from an ultrasonic sensor along +X. */
 export function SonarPings({ strength, reach = 1.7, ...props }: { strength: () => number; reach?: number; position?: [number, number, number] }) {
   const group = useRef<THREE.Group>(null)
+  const { reducedMotion } = useStage()
   useFrame(({ clock }) => {
-    const s = strength()
+    const s = reducedMotion ? 0 : strength()
     group.current!.visible = s > 0.02
     group.current!.children.forEach((o, i) => {
-      const t = (clock.elapsedTime * 0.55 + i / COUNT) % 1
+      const t = (clock.elapsedTime * 1.3 + i / COUNT) % 1
       o.scale.setScalar(0.15 + t * reach)
       const m = (o as THREE.Mesh).material as THREE.MeshBasicMaterial
       m.opacity = Math.sin(Math.PI * t) * 0.55 * s

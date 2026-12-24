@@ -37,6 +37,8 @@ type SceneLoaderProps<P extends object> = {
   label: string
   /** Keep the still image for visitors who prefer reduced motion. */
   stillWhenReduced?: boolean
+  /** Keep the still image whatever the visitor's settings. */
+  still?: boolean
   /** Above the fold: start once the page has loaded instead of on first scroll. */
   afterLoad?: boolean
   className?: string
@@ -48,7 +50,7 @@ type SceneLoaderProps<P extends object> = {
  * Any failure (no WebGL, chunk error, lost context) just leaves the still image.
  */
 export function SceneLoader<P extends object>({
-  scene: Scene, sceneProps, posterClass, posterStyle, label, stillWhenReduced = false, afterLoad = false, className = "",
+  scene: Scene, sceneProps, posterClass, posterStyle, label, stillWhenReduced = false, still = false, afterLoad = false, className = "",
 }: SceneLoaderProps<P>) {
   const host = useRef<HTMLDivElement>(null)
   const tier = useSceneTier()
@@ -91,7 +93,7 @@ export function SceneLoader<P extends object>({
   const onReady = useCallback(() => setReady(true), [])
   const onFail = useCallback(() => setFailed(true), [])
 
-  const live = (tier === "low" || tier === "high") && (afterLoad ? settled : scrolled) && near && !failed && !(stillWhenReduced && reducedMotion)
+  const live = (tier === "low" || tier === "high") && (afterLoad ? settled : scrolled) && near && !failed && !still && !(stillWhenReduced && reducedMotion)
   useEffect(() => {
     if (!live) setReady(false)
   }, [live])

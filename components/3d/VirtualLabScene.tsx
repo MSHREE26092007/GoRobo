@@ -5,6 +5,8 @@ import { useFrame, useThree } from "@react-three/fiber"
 import * as THREE from "three"
 import { LAB_ZONES, type LabZone } from "@/lib/homepage-experience"
 import { armRest, RoboticArm, type ArmControl } from "./RoboticArm"
+import { LabFloor, Workshop } from "./LabBackdrop"
+import { Fixed, Quadcopter, Rover, useSceneTime, type Spot } from "./Machines"
 import { damp, step, useModel } from "./Model"
 import { pointer, Stage, useStage } from "./Stage"
 import type { SceneProps } from "./SceneLoader"
@@ -42,14 +44,14 @@ function Diorama({ selected, onSelect, labels }: { selected: ZoneId | null; onSe
 
   useFrame((_, delta) => {
     const dt = step(delta)
-    if (!reducedMotion) time.current += dt
+    if (!reducedMotion) time.current += dt * 1.9
     const t = time.current
 
     crates.current!.children.forEach((c, i) => { c.position.x = 0.95 + ((t * 0.42 + i * 1.42) % 5.7) })
     sweep.current!.rotation.z = t * 1.5
 
     // Arm: pick from one side, place on the other.
-    const phase = (t * 0.16) % 1
+    const phase = (t * 0.3) % 1
     const side = phase < 0.5 ? 1 : -1
     const local = (phase % 0.5) * 2
     const dip = Math.sin(Math.PI * THREE.MathUtils.clamp((local - 0.3) / 0.5, 0, 1))
@@ -70,7 +72,7 @@ function Diorama({ selected, onSelect, labels }: { selected: ZoneId | null; onSe
       goal.to.set(0, 0.1, aspect < 1.1 ? 0 : -0.55)
       goal.from.sub(goal.to).multiplyScalar(Math.max(1, 1.42 / aspect)).add(goal.to)
     }
-    const k = reducedMotion ? 60 : 2.6
+    const k = reducedMotion ? 60 : 4.5
     camera.position.set(damp(camera.position.x, goal.from.x, k, dt), damp(camera.position.y, goal.from.y, k, dt), damp(camera.position.z, goal.from.z, k, dt))
     const l = look.current
     l.set(damp(l.x, goal.to.x, k, dt), damp(l.y, goal.to.y, k, dt), damp(l.z, goal.to.z, k, dt))
@@ -96,9 +98,9 @@ function Diorama({ selected, onSelect, labels }: { selected: ZoneId | null; onSe
   return (
     <>
       <primitive object={lab.root} dispose={null} />
-      <RoboticArm control={arm} position={[0, 0.06, -0.1]} rotation={[0, -Math.PI / 2, 0]} scale={0.82} response={7} />
-      <Quadcopter time={time} />
-      <PatrolRover time={time} />
+      <RoboticArm control={arm} position={[0, 0.06, -0.1]} rotation={[0, -Math.PI / 2, 0]} scale={0.82} response={14} />
+      <LabFleet />
+      <SortingArm time={time} />
       <group ref={crates} position={[0, 0.86, 3.2]}>
         {crateParts.map((c, i) => <primitive key={i} object={c} dispose={null} />)}
       </group>
@@ -130,28 +132,97 @@ function Diorama({ selected, onSelect, labels }: { selected: ZoneId | null; onSe
   )
 }
 
-function Quadcopter({ time }: { time: RefObject<number> }) {
-  const { root, nodes } = useModel("drone")
-  const ref = useRef<THREE.Group>(null)
+/** Second arm: sorts cartons at the end of the conveyor. */
+function SortingArm({ time }: { time: RefObject<number> }) {
+  const control = useRef<ArmControl>(armRest())
   useFrame(() => {
-    const t = time.current
-    for (let i = 0; i < 4; i++) nodes[`prop_${i}`].rotation.y = t * 26 * (i % 2 ? 1 : -1)
-    ref.current!.position.set(-4.9 + Math.sin(t * 0.7) * 0.28, 1.35 + Math.sin(t * 1.1) * 0.16, -2.7 + Math.cos(t * 0.55) * 0.24)
-    ref.current!.rotation.set(Math.sin(t * 0.55) * 0.06, -0.7 + Math.sin(t * 0.3) * 0.25, Math.cos(t * 0.7) * 0.06)
+    const beat = (time.current * 0.42) % 2
+    const over = THREE.MathUtils.smoothstep(beat, 0.2, 0.7) - THREE.MathUtils.smoothstep(beat, 1.2, 1.7)
+    const low = Math.max(0, Math.cos(Math.PI * beat)) ** 6 + Math.max(0, -Math.cos(Math.PI * beat)) ** 6
+    const swing = -0.2 + over * 1.7
+    control.current.target = [Math.cos(swing) * 2.1, 2.5 - low * 0.9, Math.sin(swing) * 2.1]
+    control.current.pitch = -Math.PI / 2 + (1 - low) * 0.25
+    control.current.grip = beat < 1 ? 0.2 : 1
   })
-  return <group ref={ref} scale={0.075}><primitive object={root} dispose={null} /></group>
+  return <RoboticArm control={control} position={[6.75, 0.04, 1.55]} rotation={[0, -Math.PI / 2 - 0.25, 0]} scale={0.55} response={16} />
 }
 
-function PatrolRover({ time }: { time: RefObject<number> }) {
-  const { root, nodes } = useModel("rover")
-  const ref = useRef<THREE.Group>(null)
+const pallets: Spot[] = [{ at: [6.6, 0.02, 0.35], scale: 0.62 }, { at: [-1.9, 0.02, 4.55], turn: 0.05, scale: 0.62 }, { at: [2.3, 0.02, -4.5], turn: 1.57, scale: 0.62 }]
+const cartons: Spot[] = pallets.flatMap((p, i) => [[-0.2, 0.09], [0.2, 0.09], [0.02, 0.36]].slice(0, 3 - (i % 2)).map(([x, y]) => ({ at: [p.at[0] + x, p.at[1] + y, p.at[2]], turn: (x + i) * 0.2, scale: 0.6 }) as Spot))
+const cabinets: Spot[] = [{ at: [2.3, 0.02, -2.4], turn: -0.3, scale: 0.75 }, { at: [-2.45, 0.02, -4.6], scale: 0.75 }]
+
+/** Machines that keep moving between the zones. */
+function LabFleet() {
+  const factory = useModel("factory")
+  const { tier } = useStage()
+  const time = useSceneTime()
+  const carriers = useRef<THREE.Group>(null)
+  const loads = useMemo(() => [0, 1].map(() => {
+    const g = new THREE.Group()
+    const put = (name: string, x: number, y: number) => {
+      const o = factory.nodes[name].clone(true)
+      o.position.set(x, y, 0)
+      g.add(o)
+    }
+    put("amr", 0, 0)
+    put("carton", -0.33, 0.37)
+    put("carton", 0.33, 0.37)
+    return g
+  }), [factory])
   useFrame(() => {
-    const a = time.current * 0.22 + 2.4
-    ref.current!.position.set(Math.cos(a) * 2.35, 0.23, Math.sin(a) * 2.05 - 0.1)
-    ref.current!.rotation.y = -a - Math.PI / 2
-    for (let i = 0; i < 4; i++) nodes[`wheel_${i}`].rotation.z = -time.current * 2.6
+    // Laps of the main aisle around the centre station, corners rounded.
+    carriers.current!.children.forEach((c, i) => {
+      const a = -time.current * 0.55 + i * Math.PI
+      const p = (v: number, k: number) => Math.sign(v) * Math.abs(v) ** 0.55 * k
+      const at = (q: number) => [p(Math.cos(q), 2.45), p(Math.sin(q), 1.0)] as const
+      const [x, z] = at(a)
+      const [x2, z2] = at(a - 0.03)
+      c.position.set(x, 0.02, z * 4.35 - 0.1)
+      c.rotation.y = -Math.atan2((z2 - z) * 4.35, x2 - x)
+    })
   })
-  return <group ref={ref} scale={0.047}><primitive object={root} dispose={null} /></group>
+  const carrying = useMemo(() => {
+    const o = factory.nodes.carton.clone(true)
+    o.position.set(0, 0, 0)
+    return o
+  }, [factory])
+  return (
+    <>
+      <group ref={carriers}>{loads.map((o, i) => <primitive key={i} object={o} dispose={null} scale={0.62} />)}</group>
+      <Fixed model="factory" part="pallet" spots={pallets} />
+      <Fixed model="factory" part="carton" spots={cartons} />
+      <Fixed model="factory" part="cabinet" spots={cabinets} />
+      <Rover scale={0.043} move={(b, t, dt) => {
+        const a = t * 0.62 + 2.4
+        b.position.set(Math.cos(a) * 1.72, 0.2, Math.sin(a) * 1.72 - 0.1)
+        b.rotation.y = -a - Math.PI / 2
+        return dt * 0.62 * 1.72
+      }} />
+      <Rover scale={0.04} move={(b, t, dt) => {
+        const x = -7 + ((t * 1.25) % 14)
+        b.position.set(x, 0.19, 4.95)
+        b.rotation.y = Math.sin(t * 2) * 0.05
+        return dt * 1.25
+      }} />
+      <Quadcopter move={(b, t) => {
+        b.position.set(-4.9 + Math.sin(t * 1.3) * 0.4, 1.45 + Math.sin(t * 2) * 0.2, -2.7 + Math.cos(t * 1.05) * 0.34)
+        b.rotation.set(Math.sin(t * 1.05) * 0.1, -0.7 + Math.sin(t * 0.6) * 0.4, Math.cos(t * 1.3) * 0.1)
+      }} />
+      {/* Flies cartons from the conveyor to the drone pad and back for more. */}
+      {(tier === "high" ? [0, 1] : [0]).map((i) => (
+        <Quadcopter key={i} scale={0.048} move={(b, t) => {
+          const u = (t * 0.13 + i * 0.5) % 1
+          const k = u < 0.5 ? u * 2 : 2 - u * 2
+          const s = k * k * (3 - 2 * k)
+          b.position.set(6.2 - s * 10.4, 2.7 + Math.sin(Math.PI * s) * 1.1 + i * 0.35, 3.1 - s * 5.4)
+          b.rotation.set(0, u < 0.5 ? Math.PI - 0.48 : -0.48, -Math.sin(Math.PI * k) * 0.24, "YXZ")
+          b.children[1].visible = u < 0.5
+        }}>
+          <primitive object={i ? carrying.clone(true) : carrying} dispose={null} scale={0.62} position={[0, -0.4, 0]} />
+        </Quadcopter>
+      ))}
+    </>
+  )
 }
 
 /** Pulses running from the IoT gateway to every other zone. */
@@ -171,7 +242,7 @@ function DataLinks({ time }: { time: RefObject<number> }) {
   useFrame(() => {
     curves.forEach((c, i) => {
       for (let k = 0; k < per; k++) {
-        const u = (time.current * 0.22 + k / per + i * 0.11) % 1
+        const u = (time.current * 0.4 + k / per + i * 0.11) % 1
         c.getPoint(u, m.v)
         const s = Math.sin(Math.PI * u)
         dots.current!.setMatrixAt(i * per + k, m.matrix.makeScale(s, s, s).setPosition(m.v))
@@ -197,6 +268,8 @@ export default function VirtualLabScene({ selected, onSelect, labels, ...props }
 }) {
   return (
     <Stage {...props} camera={{ position: [0, 10.2, 15.2], fov: 34 }} shadowSize={9} keyLight={[6, 11, 7]}>
+      <Workshop turn={0.2} color="#3d4a5e" />
+      <LabFloor y={-0.56} size={70} color="#6f7b8c" />
       <Diorama selected={selected} onSelect={onSelect} labels={labels} />
     </Stage>
   )

@@ -21,7 +21,8 @@ export function AutomationSequence() {
   const tier = useSceneTier()
   const reduced = useReducedMotion()
   const scrolled = useHasScrolled()
-  const still = tier === "off" || reduced
+  const [broken, setBroken] = useState(false)
+  const still = tier === "off" || reduced || broken
 
   useEffect(() => {
     const el = section.current
@@ -34,7 +35,10 @@ export function AutomationSequence() {
         setCurrent(index)
         bar.current?.style.setProperty("transform", `scaleY(${progress})`)
       })
-    }).catch(() => { /* Captions and the still image remain usable. */ })
+    }).catch(() => {
+      // Without the timeline, show every step at once instead of a long empty scroll.
+      if (!cancelled) setBroken(true)
+    })
     return () => {
       cancelled = true
       release?.()
@@ -45,7 +49,7 @@ export function AutomationSequence() {
     <section ref={section} className={still ? styles.sequenceStill : styles.sequence} aria-labelledby="sequence-title">
       <div className={styles.sequenceStage}>
         <SceneLoader
-          scene={SequenceScene} sceneProps={sceneProps} posterClass={styles.posterSequence} stillWhenReduced
+          scene={SequenceScene} sceneProps={sceneProps} posterClass={styles.posterSequence} stillWhenReduced still={broken}
           label="A four-wheel robot rover being assembled from separate parts by a robot arm"
         />
         <div className={styles.sequenceShade} aria-hidden="true" />

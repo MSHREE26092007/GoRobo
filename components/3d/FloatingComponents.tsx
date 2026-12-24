@@ -44,16 +44,16 @@ function FloatingPart({ model, part, position, rotation = [0, 0, 0], scale, spin
     const dt = step(delta)
     age.current += dt
     const t = age.current
-    const grow = reducedMotion ? 1 : easeOut(THREE.MathUtils.clamp((t - delay) / 1.1, 0, 1))
+    const grow = reducedMotion ? 1 : easeOut(THREE.MathUtils.clamp((t - delay) / 0.7, 0, 1))
     g.scale.setScalar(Math.max(scale * grow, 1e-4))
     if (reducedMotion) return
     const phase = index * 1.9
     g.position.set(
-      position[0] + Math.sin(t * 0.31 + phase) * drift * 0.6,
-      position[1] + Math.sin(t * 0.52 + phase) * drift - (1 - grow) * 0.6,
-      position[2] + Math.cos(t * 0.27 + phase) * drift * 0.6,
+      position[0] + Math.sin(t * 0.7 + phase) * drift * 0.6,
+      position[1] + Math.sin(t * 1.15 + phase) * drift - (1 - grow) * 0.6,
+      position[2] + Math.cos(t * 0.6 + phase) * drift * 0.6,
     )
-    g.rotation.set(rotation[0] + Math.sin(t * 0.4 + phase) * 0.09, rotation[1] + t * spin, rotation[2] + Math.cos(t * 0.35 + phase) * 0.08)
+    g.rotation.set(rotation[0] + Math.sin(t * 0.9 + phase) * 0.09, rotation[1] + t * spin, rotation[2] + Math.cos(t * 0.8 + phase) * 0.08)
   })
 
   return (

@@ -4,7 +4,7 @@ import { useMemo, useRef, type RefObject } from "react"
 import { useFrame, useThree } from "@react-three/fiber"
 import * as THREE from "three"
 import { armRest, RoboticArm, type ArmControl } from "./RoboticArm"
-import { Dust, GroundShade, LabFloor, LightWall } from "./LabBackdrop"
+import { Dust, GroundShade, LabFloor, Workshop } from "./LabBackdrop"
 import { damp, step, useModel } from "./Model"
 import { Stage, useStage } from "./Stage"
 import { SonarPings } from "./SonarPings"
@@ -80,7 +80,7 @@ function Assembly({ state }: { state: RefObject<SequenceState> }) {
       }
       const p = tmp.p.copy(part.far).lerp(part.cloud, a).lerp(part.apart, b).lerp(part.home, join)
       const loose = (1 - b) * 0.9 + (1 - join) * 0.12
-      p.y += Math.sin(t * 0.9 + part.phase) * loose
+      p.y += Math.sin(t * 1.8 + part.phase) * loose
       part.node.position.copy(p)
       const turn = 1 - b
       part.node.rotation.set(
@@ -93,7 +93,7 @@ function Assembly({ state }: { state: RefObject<SequenceState> }) {
     rover.current.position.set(drive * 0.55, RIDE_HEIGHT, drive * 0.25)
     rover.current.rotation.y = -drive * 0.16 + (1 - s.enter.deck_lower) * 0.35
     // Scrolling back rolls the wheels back, then they idle forward once driving.
-    wheelTurn.current -= (drive - lastDrive.current) * (0.9 / WHEEL_RADIUS) + (drive > 0.98 ? dt * 1.6 : 0)
+    wheelTurn.current -= (drive - lastDrive.current) * (0.9 / WHEEL_RADIUS) + (drive > 0.98 ? dt * 5 : 0)
     lastDrive.current = drive
     if (s.join.wheel_0 > 0.99) for (let i = 0; i < 4; i++) nodes[`wheel_${i}`].rotation.z += wheelTurn.current
 
@@ -112,9 +112,9 @@ function Assembly({ state }: { state: RefObject<SequenceState> }) {
 
     const c = s.camera
     const pull = wide ? 1 : 1.62
-    camera.position.x = damp(camera.position.x, c.x * pull * 0.92, 5, dt)
-    camera.position.y = damp(camera.position.y, c.y * (wide ? 1 : 1.35), 5, dt)
-    camera.position.z = damp(camera.position.z, c.z * pull, 5, dt)
+    camera.position.x = damp(camera.position.x, c.x * pull * 0.92, 9, dt)
+    camera.position.y = damp(camera.position.y, c.y * (wide ? 1 : 1.35), 9, dt)
+    camera.position.z = damp(camera.position.z, c.z * pull, 9, dt)
     // Shift the subject clear of the captions: right on wide screens, up on tall ones.
     // The shift shrinks with distance so close-ups keep the whole rover in frame.
     const near = c.z / 8.6
@@ -137,9 +137,9 @@ function Assembly({ state }: { state: RefObject<SequenceState> }) {
 
 export default function SequenceScene({ state, ...props }: SceneProps & { state: RefObject<SequenceState> }) {
   return (
-    <Stage {...props} camera={{ position: [2.2, 2.6, 8.6], fov: 34 }} fog={[8, 20]} shadowSize={4}>
-      <LightWall z={-8} count={13} />
-      <LabFloor size={24} />
+    <Stage {...props} camera={{ position: [2.2, 2.6, 8.6], fov: 34 }} shadowSize={4}>
+      <Workshop turn={-0.35} color="#3a4659" />
+      <LabFloor />
       <Dust count={110} />
       <Assembly state={state} />
     </Stage>

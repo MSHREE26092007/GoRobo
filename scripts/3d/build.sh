@@ -10,3 +10,6 @@ trap 'rm -rf "$tmp"' EXIT
 python "$here/build_models.py" "$tmp"
 node "$here/optimize.mjs" "$tmp" "$out"
 python "$here/build_textures.py" "$out"
+# Light, backdrops and ground. Set PANORAMAS to a folder with the Poly Haven files
+# listed in build_environments.py to rebuild public/models/env as well.
+if [ -n "${PANORAMAS:-}" ]; then python "$here/build_environments.py" "$PANORAMAS" "$out/env"; fi

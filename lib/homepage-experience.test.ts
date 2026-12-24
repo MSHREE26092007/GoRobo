@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 import { products, type Product } from "./products"
 import { PARTS } from "@/components/3d/sequence-state"
 import { SIMULATOR_PRESETS } from "./project-simulator"
-import { LAB_ZONES, SHOWCASE, modelUrl, posterUrl, resolveShowcaseProduct, resolveZoneCategory } from "./homepage-experience"
+import { LAB_ZONES, MISSIONS, pickBeltProducts, SHOWCASE, modelUrl, posterUrl, resolveShowcaseProduct, resolveZoneCategory } from "./homepage-experience"
 
 const pub = path.join(process.cwd(), "public")
 const manifest = JSON.parse(fs.readFileSync(path.join(pub, "data/catalog/manifest.json"), "utf8"))
@@ -19,6 +19,20 @@ describe.each([["bundled list", products], ["catalogue snapshot", snapshot]])("3
 
   it.each(LAB_ZONES)("links the $id zone to a category with products", (zone) => {
     expect(resolveZoneCategory(items, zone)?.count).toBeGreaterThan(0)
+  })
+
+  it.each(MISSIONS)("links the $id mission to a category with products", (mission) => {
+    expect(resolveZoneCategory(items, mission)?.count).toBeGreaterThan(0)
+  })
+
+  it("puts only real, in-stock products with a photo on the belt, one per category", () => {
+    const belt = pickBeltProducts(items)
+    expect(belt.length).toBeGreaterThanOrEqual(6)
+    expect(new Set(belt.map((p) => p.category)).size).toBe(belt.length)
+    for (const p of belt) {
+      expect(items).toContain(p)
+      expect(p.inStock && p.image).toBeTruthy()
+    }
   })
 })
 
@@ -38,11 +52,11 @@ describe("3D homepage content", () => {
 
   it("only links to simulator presets that exist", () => {
     const ids = SIMULATOR_PRESETS.map((p) => p.id)
-    for (const zone of LAB_ZONES) expect(ids).toContain(zone.preset)
+    for (const zone of [...LAB_ZONES, ...MISSIONS]) expect(ids).toContain(zone.preset)
   })
 
   it("ships every model without extensions the CSP would block", () => {
-    for (const id of ["robot-arm", "components", "drone", "lab", ...SHOWCASE.map((s) => s.model)] as const) {
+    for (const id of ["robot-arm", "components", "drone", "lab", "factory", "outdoor", ...SHOWCASE.map((s) => s.model)] as const) {
       const file = fs.readFileSync(path.join(pub, modelUrl(id)))
       const json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString())
       // Draco and Meshopt need WebAssembly; embedded images need blob: fetches.
@@ -59,8 +73,17 @@ describe("3D homepage content", () => {
     for (const part of PARTS) expect(names).toContain(part)
   })
 
+  it("bakes shading and wear into every model", () => {
+    for (const id of ["robot-arm", "drone", "rover", "lab", "factory", "outdoor", ...SHOWCASE.map((s) => s.model)] as const) {
+      const file = fs.readFileSync(path.join(pub, modelUrl(id)))
+      const json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString())
+      // Without vertex colours the wear shader would paint the whole model black.
+      for (const mesh of json.meshes) for (const p of mesh.primitives) expect(p.attributes, id).toHaveProperty("COLOR_0")
+    }
+  })
+
   it("has a still image for every scene, for browsers without 3D", () => {
-    const names = ["hero", "hero-mobile", "sequence", "lab", "simulator", "finale", ...SHOWCASE.flatMap((s) => [`product-${s.id}`, `thumb-${s.id}`])]
+    const names = ["hero", "hero-mobile", "sequence", "lab", "simulator", "finale", "lift-left", "lift-right", ...MISSIONS.map((m) => `mission-${m.id}`), ...SHOWCASE.flatMap((s) => [`product-${s.id}`, `thumb-${s.id}`])]
     for (const name of names) expect(fs.existsSync(path.join(pub, posterUrl(name))), name).toBe(true)
   })
 })
