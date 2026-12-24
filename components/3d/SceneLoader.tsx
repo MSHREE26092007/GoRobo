@@ -1,7 +1,9 @@
 "use client"
 
 import { Component, useCallback, useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react"
+import { quality, queueScene, useQualityLevel } from "./pacing"
 import { useHasScrolled, useReducedMotion, useSceneTier, type LiveTier } from "./scene-tier"
+import { STILLS } from "@/lib/scene-pacing"
 import styles from "./experience.module.css"
 
 export type SceneProps = {
@@ -48,7 +50,8 @@ type SceneLoaderProps<P extends object> = {
 
 /**
  * Shows a still image, then swaps in a live scene when it is close to the
- * viewport. Scenes far off screen unmount, which frees their WebGL context.
+ * viewport and the visitor has stopped scrolling. It stays up while they read
+ * around it and unmounts far off screen, which frees its WebGL context.
  * Any failure (no WebGL, chunk error, lost context) just leaves the still image.
  */
 export function SceneLoader<P extends object>({
@@ -64,6 +67,10 @@ export function SceneLoader<P extends object>({
   const [failed, setFailed] = useState(false)
   const [settled, setSettled] = useState(false)
   const scrolled = useHasScrolled()
+  const level = useQualityLevel()
+  /** Set when the scene's turn comes, and kept for as long as it is up. */
+  const [granted, setGranted] = useState<LiveTier | null>(null)
+  const finish = useRef<() => void>(undefined)
 
   useEffect(() => {
     if (settled || !afterLoad) return
@@ -83,31 +90,49 @@ export function SceneLoader<P extends object>({
   useEffect(() => {
     const el = host.current
     if (!el) return
-    const mount = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: "70% 0px" })
+    const mount = new IntersectionObserver(([e]) => { if (e.isIntersecting) setNear(true) }, { rootMargin: "70% 0px" })
+    // Kept well past the point where it starts, so scrolling back and forth does not start it again.
+    const keep = new IntersectionObserver(([e]) => { if (!e.isIntersecting) setNear(false) }, { rootMargin: tier === "high" ? "220% 0px" : "130% 0px" })
     const run = new IntersectionObserver(([e]) => setActive(e.isIntersecting), { rootMargin: "4% 0px" })
     mount.observe(el)
+    keep.observe(el)
     run.observe(el)
     return () => {
       mount.disconnect()
+      keep.disconnect()
       run.disconnect()
     }
+  }, [tier])
+
+  const onReady = useCallback(() => {
+    setDrawn(view)
+    finish.current?.()
+  }, [view])
+  const onFail = useCallback(() => {
+    setFailed(true)
+    finish.current?.()
   }, [])
 
-  const onReady = useCallback(() => setDrawn(view), [view])
-  const onFail = useCallback(() => setFailed(true), [])
-
-  const live = (tier === "low" || tier === "high") && (afterLoad ? settled : scrolled) && near && !failed && !still && !(stillWhenReduced && reducedMotion)
+  const wanted = level < STILLS && (tier === "low" || tier === "high") && (afterLoad ? settled : scrolled) && near && !failed && !still && !(stillWhenReduced && reducedMotion)
+  const live = wanted && granted !== null
   useEffect(() => {
-    if (!live) setDrawn(null)
-  }, [live])
+    if (!wanted || !host.current) return
+    const done = queueScene(host.current, () => setGranted(tier === "high" && quality().rich ? "high" : "low"))
+    finish.current = done
+    return () => {
+      done()
+      setGranted(null)
+      setDrawn(null)
+    }
+  }, [wanted, tier])
 
   return (
     <div ref={host} role="img" aria-label={label} data-live={live || undefined} className={`absolute inset-0 ${className}`}>
       <div style={posterStyle} className={`${styles.poster} ${posterClass} ${live && ready ? styles.posterHidden : ""}`} />
-      {live && (
+      {live && granted && (
         <div className={`${styles.live} ${ready ? styles.liveReady : ""}`}>
           <SceneBoundary onError={onFail}>
-            <Scene {...sceneProps} tier={tier} active={active} reducedMotion={reducedMotion} onReady={onReady} onFail={onFail} />
+            <Scene {...sceneProps} tier={granted} active={active} reducedMotion={reducedMotion} onReady={onReady} onFail={onFail} />
           </SceneBoundary>
         </div>
       )}

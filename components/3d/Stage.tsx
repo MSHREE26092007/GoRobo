@@ -1,11 +1,12 @@
 "use client"
 
-import { createContext, Suspense, useContext, useEffect, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { createContext, Suspense, useContext, useEffect, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
-import { PerformanceMonitor } from "@react-three/drei"
 import * as THREE from "three"
 import { PlaceLight, type Place } from "./Environment"
 import { MaterialLibrary } from "./materials"
+import { countFrame, quality, useQualityLevel } from "./pacing"
+import { drawingDensity } from "@/lib/scene-pacing"
 import type { SceneProps } from "./SceneLoader"
 import type { LiveTier } from "./scene-tier"
 
@@ -43,7 +44,7 @@ function KeyLightPose({ sceneKey }: { sceneKey?: string }) {
   return null
 }
 
-type StageInfo = { materials: MaterialLibrary; tier: LiveTier; reducedMotion: boolean; keyLight: V3; onReady: () => void }
+type StageInfo = { materials: MaterialLibrary; tier: LiveTier; reducedMotion: boolean; keyLight: V3; onReady: () => void; open: RefObject<boolean> }
 const StageContext = createContext<StageInfo | null>(null)
 
 export function useStage() {
@@ -67,13 +68,80 @@ function usePointerTracking() {
   }, [])
 }
 
-/** Signals ready once everything beside it has loaded and a couple of frames have drawn. */
-export function ReadySignal() {
-  const { onReady } = useStage()
-  const frames = useRef(0)
-  useFrame(() => {
-    if (++frames.current === 3) onReady()
+/** Textures a scene's materials use, so they can be sent to the GPU one at a time. */
+function texturesOf(scene: THREE.Scene) {
+  const found = new Set<THREE.Texture>()
+  scene.traverse((o) => {
+    const material = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
+    for (const t of [material?.map, material?.normalMap]) if (t?.image) found.add(t)
   })
+  return [...found]
+}
+
+/** Longest to wait for the graphics driver before drawing anyway. */
+const COMPILE_LIMIT = 6000
+
+/**
+ * Prepares everything beside it, then signals ready. Nothing is drawn until the
+ * driver has built the shaders in the background and the textures are uploaded,
+ * a frame each; doing all of that inside the first frame would freeze the page.
+ */
+export function ReadySignal() {
+  const { onReady, open } = useStage()
+  const state = useRef<{ phase: "wait" | "compile" | "upload" | "draw" | "done"; textures: THREE.Texture[]; frames: number }>({ phase: "wait", textures: [], frames: 0 })
+  useLayoutEffect(() => {
+    const s = state.current
+    s.phase = "wait"
+    s.frames = 0
+    open.current = false
+    return () => { s.phase = "done" }
+  }, [open])
+  useFrame(({ gl, scene, camera }) => {
+    const s = state.current
+    if (s.phase === "wait") {
+      if (!scene.environment) return // part of every shader, so it comes first
+      s.phase = "compile"
+      s.textures = texturesOf(scene)
+      const next = () => { if (s.phase === "compile") s.phase = "upload" }
+      gl.compileAsync(scene, camera).then(next, next)
+      setTimeout(next, COMPILE_LIMIT)
+    } else if (s.phase === "upload") {
+      const t = s.textures.pop()
+      if (t) gl.initTexture(t)
+      else {
+        s.phase = "draw"
+        open.current = true
+      }
+    } else if (s.phase === "draw" && ++s.frames === 3) {
+      s.phase = "done"
+      onReady()
+    }
+  })
+  return null
+}
+
+/** Draws the scene, once it may be drawn, and reports each frame to the governor. */
+function Painter({ counts }: { counts: boolean }) {
+  const { open } = useStage()
+  const n = useRef(0)
+  useFrame(({ gl, scene, camera }) => {
+    if (!open.current) return
+    gl.shadowMap.autoUpdate = false
+    gl.shadowMap.needsUpdate = n.current++ % quality().shadowEvery === 0
+    gl.render(scene, camera)
+    if (counts) countFrame(Number(document.timeline.currentTime)) // the same for every canvas in a frame
+  }, 1)
+  return null
+}
+
+/** Reports how densely to draw: enough for the screen, within what the device manages. */
+function Density({ tier, onChange }: { tier: LiveTier; onChange: (density: number) => void }) {
+  const width = useThree((s) => s.size.width)
+  const height = useThree((s) => s.size.height)
+  const level = useQualityLevel()
+  useLayoutEffect(() => {
+    if (width && height) onChange(drawingDensity(width, height, window.devicePixelRatio, tier, level))
+  }, [width, height, tier, level, onChange])
   return null
 }
 
@@ -130,9 +198,11 @@ export function Stage({
     setWarm(true)
     onReady()
   }, [onReady])
+  const [density, setDensity] = useState(1)
+  const open = useRef(false)
   const [kx, ky, kz] = keyLight
   const info = useMemo<StageInfo>(
-    () => ({ materials, tier, reducedMotion, keyLight: [kx, ky, kz], onReady: ready }),
+    () => ({ materials, tier, reducedMotion, keyLight: [kx, ky, kz], onReady: ready, open }),
     [materials, tier, reducedMotion, kx, ky, kz, ready],
   )
 
@@ -141,7 +211,7 @@ export function Stage({
       aria-hidden="true"
       tabIndex={-1}
       frameloop={active || !warm ? "always" : "never"}
-      dpr={high ? [1, 1.75] : [1, 1.4]}
+      dpr={density}
       shadows={high ? "percentage" : false}
       gl={{ antialias: true, alpha: false, powerPreference: "high-performance", stencil: false }}
       camera={{ position: camera?.position ?? [0, 2, 8], fov: camera?.fov ?? 35, near: 0.1, far: 140 }}
@@ -149,12 +219,15 @@ export function Stage({
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping
         gl.toneMappingExposure = 1.05
+        // Asking the driver for errors makes the page wait for every shader.
+        gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production"
       }}
     >
       <color attach="background" args={[BACKDROP]} />
       {fog && <fog attach="fog" args={[BACKDROP, fog[0], fog[1]]} />}
       <StageContext.Provider value={info}>
-        <AdaptiveResolution high={high} />
+        <Density tier={tier} onChange={setDensity} />
+        <Painter counts={active && warm} />
         <ContextGuard onFail={onFail} />
         <KeyLightPose sceneKey={sceneKey} />
         <directionalLight
@@ -172,19 +245,5 @@ export function Stage({
         </Suspense>
       </StageContext.Provider>
     </Canvas>
-  )
-}
-
-/** Trades resolution for frame rate when a device cannot keep up. */
-function AdaptiveResolution({ high }: { high: boolean }) {
-  const setDpr = useThree((s) => s.setDpr)
-  const top = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio, high ? 1.75 : 1.4)
-  return (
-    <PerformanceMonitor
-      flipflops={3}
-      onChange={({ factor }) => setDpr(Math.max(0.75, 0.75 + (top - 0.75) * factor))}
-      onFallback={() => setDpr(Math.min(1, top))}
-      factor={1}
-    />
   )
 }
