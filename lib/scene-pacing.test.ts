@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { drawingDensity, FrameGovernor, isModestGpu, isSoftwareGpu, STILLS } from "./scene-pacing"
+import { drawingDensity, FrameGovernor, isModestGpu, isSoftwareGpu, PIXEL_BUDGET, STILLS } from "./scene-pacing"
 
 function run(governor: FrameGovernor, ms: number | ((i: number) => number), frames: number, from = 0) {
   let now = from
@@ -52,6 +52,12 @@ describe("frame governor", () => {
     expect(g.level).toBe(STILLS)
   })
 
+  it("gives up on a device that needs over a second per frame", () => {
+    const g = new FrameGovernor()
+    run(g, 1100, 30)
+    expect(g.level).toBe(STILLS)
+  })
+
   it("counts two canvases in one frame once and forgets time in a hidden tab", () => {
     const g = new FrameGovernor()
     for (let t = 0, i = 0; i < 1000; i++) {
@@ -93,7 +99,9 @@ describe("drawing density", () => {
   it("keeps large high-density screens within the pixel budget", () => {
     for (const tier of ["high", "low"] as const) {
       const d = drawingDensity(2560, 1300, 2, tier, 0)
-      expect(2560 * 1300 * d * d).toBeLessThan(2_000_000)
+      expect(2560 * 1300 * d * d).toBeLessThanOrEqual(PIXEL_BUDGET[tier])
+      const e = drawingDensity(3840, 2160, 2, tier, 3)
+      expect(3840 * 2160 * e * e).toBeLessThanOrEqual(PIXEL_BUDGET[tier])
     }
   })
   it("drops with each quality step", () => {

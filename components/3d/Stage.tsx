@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import * as THREE from "three"
 import { PlaceLight, type Place } from "./Environment"
 import { MaterialLibrary } from "./materials"
-import { countFrame, quality, useQualityLevel } from "./pacing"
+import { countFrame, quality, restFrames, useQualityLevel } from "./pacing"
 import { drawingDensity } from "@/lib/scene-pacing"
 import type { SceneProps } from "./SceneLoader"
 import type { LiveTier } from "./scene-tier"
@@ -124,6 +124,7 @@ export function ReadySignal() {
 function Painter({ counts }: { counts: boolean }) {
   const { open } = useStage()
   const n = useRef(0)
+  useEffect(() => { if (counts) restFrames() }, [counts])
   useFrame(({ gl, scene, camera }) => {
     if (!open.current) return
     gl.shadowMap.autoUpdate = false

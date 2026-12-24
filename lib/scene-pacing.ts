@@ -40,7 +40,7 @@ export class FrameGovernor {
 
   constructor(public level = 0) {}
 
-  /** Forget the current measurement, for example while another scene is starting. */
+  /** Forget the current measurement: after a pause in drawing, or while another scene starts. */
   rest() {
     this.last = -1
     this.skip = SETTLE
@@ -54,10 +54,6 @@ export class FrameGovernor {
     const first = this.last < 0
     this.last = now
     if (first || this.level >= STILLS) return false
-    if (took > 1000) { // the tab was hidden
-      this.rest()
-      return false
-    }
     if (this.skip > 0) {
       this.skip -= took
       return false
@@ -93,11 +89,12 @@ export function isModestGpu(renderer: string): boolean {
 export const isSoftwareGpu = (renderer: string) => /SwiftShader|llvmpipe|softpipe|Basic Render/i.test(renderer)
 
 /** Pixels a scene may draw per frame, whatever the size and density of the screen. */
-const BUDGET = { high: 1_900_000, low: 1_000_000 }
+export const PIXEL_BUDGET = { high: 1_900_000, low: 1_000_000 }
 const DENSITY = { high: 1.5, low: 1.25 }
 
 export function drawingDensity(width: number, height: number, screen: number, tier: "high" | "low", level: number): number {
-  const fits = Math.sqrt(BUDGET[tier] / Math.max(width * height, 1))
+  const fits = Math.sqrt(PIXEL_BUDGET[tier] / Math.max(width * height, 1))
   const step = QUALITY[Math.min(level, QUALITY.length - 1)]
-  return Math.max(0.5, Math.round(Math.min(screen, DENSITY[tier], fits) * step.resolution * 100) / 100)
+  const wanted = Math.max(0.5, Math.min(screen, DENSITY[tier], fits) * step.resolution)
+  return Math.floor(Math.min(wanted, fits) * 100) / 100 // rounded down, to stay within the budget
 }

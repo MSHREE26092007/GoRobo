@@ -17,6 +17,8 @@ function get() {
   try {
     saved = Number(sessionStorage.getItem(KEY)) || 0
   } catch {} // storage blocked
+  // Time in a hidden tab says nothing about speed.
+  document.addEventListener("visibilitychange", () => governor?.rest())
   return (governor = new FrameGovernor(pinned() ? 0 : Math.min(Math.max(saved, 0), STILLS)))
 }
 
@@ -28,6 +30,9 @@ export function countFrame(now: number) {
   } catch {}
   listeners.forEach((f) => f())
 }
+
+/** Call when drawing resumes, so the pause is not taken for a slow frame. */
+export const restFrames = () => get().rest()
 
 export const quality = () => QUALITY[Math.min(get().level, QUALITY.length - 1)]
 
@@ -86,7 +91,11 @@ function look() {
  */
 export function queueScene(el: Element, start: () => void) {
   const waiting: Waiting = { el, start }
-  if (!queue.size) window.addEventListener("scroll", onScroll, { passive: true })
+  if (!queue.size) {
+    window.addEventListener("scroll", onScroll, { passive: true })
+    // Scrolls went unseen while the queue was empty, and one may be under way.
+    lastScroll = performance.now()
+  }
   queue.add(waiting)
   timer ??= setTimeout(look, 0)
   return function done() {
