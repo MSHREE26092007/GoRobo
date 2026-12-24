@@ -786,6 +786,9 @@ MODELS = {
     "ultrasonic": single("sensor", hcsr04), "bldc": bldc, "drone": drone, "rover": rover, "components": parts, "lab": lab, "factory": factory, "outdoor": outdoor,
 }
 
+# Root nodes the site places one by one. See bake_surface.
+LOOSE = {"factory": "*", "outdoor": "*", "components": "*", "lab": {"crate"}}
+
 if __name__ == "__main__":
     out = os.path.abspath(sys.argv[1])
     os.makedirs(out, exist_ok=True)
@@ -794,5 +797,5 @@ if __name__ == "__main__":
         MODELS[name]()
         tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for p in o.data.polygons)
         path = os.path.join(out, f"{name}.glb")
-        export(path)
+        export(path, LOOSE.get(name, ()))
         print(f"MODEL {name}: {tris} tris, {os.path.getsize(path) // 1024} KB, {len(bpy.data.objects)} nodes")

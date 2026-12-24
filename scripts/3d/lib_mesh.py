@@ -378,20 +378,33 @@ def _is_bevel(face, limit):
 COATED = {"paint", "shell", "yellow", "steelblue", "graphite", "white", "carbon", "red"}
 
 
-def bake_surface(rays=28):
+def bake_surface(loose=(), rays=28):
     """Stores ambient occlusion (red) and edge wear (green) as vertex colours.
 
     This is what stops the parts looking like clean plastic: joints and undersides
     darken, and the site's shader uses the edge channel to chip paint to bare metal.
+
+    Everything shades everything else, except the root nodes named in `loose` (or all
+    of them, for "*"): those are placed separately on the site, so they must not carry
+    shadows from parts that merely share their origin in this file.
     """
     bpy.context.view_layer.update()
     obs = [o for o in bpy.data.objects if o.type == "MESH"]
-    verts, polys = [], []
-    for o in obs:
-        k = len(verts)
-        verts += [o.matrix_world @ v.co for v in o.data.vertices]
-        polys += [[k + i for i in p.vertices] for p in o.data.polygons]
-    tree = BVHTree.FromPolygons(verts, polys)
+
+    def group(o):
+        while o.parent:
+            o = o.parent
+        return o.name if loose == "*" or o.name in loose else ""
+
+    trees = {}
+    for g in {group(o) for o in obs}:
+        verts, polys = [], []
+        for o in obs:
+            if group(o) == g:
+                k = len(verts)
+                verts += [o.matrix_world @ v.co for v in o.data.vertices]
+                polys += [[k + i for i in p.vertices] for p in o.data.polygons]
+        trees[g] = BVHTree.FromPolygons(verts, polys)
     dirs = []
     for i in range(rays):  # cosine-weighted hemisphere
         u, a = (i + 0.5) / rays, i * 2.399963
@@ -402,6 +415,7 @@ def bake_surface(rays=28):
         if me.name in done:
             continue
         done.add(me.name)
+        tree = trees[group(o)]
         size = max((max(v.co[i] for v in me.vertices) - min(v.co[i] for v in me.vertices)) for i in range(3)) * o.matrix_world.median_scale
         reach, eps = size * 0.28, size * 0.0012
         rot = o.matrix_world.to_3x3().normalized()
@@ -430,8 +444,8 @@ def bake_surface(rays=28):
         me.color_attributes.render_color_index = 0
 
 
-def export(path):
-    bake_surface()
+def export(path, loose=()):
+    bake_surface(loose)
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True,
                               export_materials="EXPORT", export_texcoords=True, export_normals=True,
                               export_animations=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_extras=False, export_cameras=False, export_lights=False)

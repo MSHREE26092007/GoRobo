@@ -1,7 +1,7 @@
 "use client"
 
 import Image from "next/image"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type FocusEvent } from "react"
 import { Pause, Play } from "lucide-react"
 import { useCatalog } from "@/components/catalog-context"
 import { pickBeltProducts } from "@/lib/homepage-experience"
@@ -34,6 +34,21 @@ export function PartsBelt({ onOpenProduct }: { onOpenProduct: (product: Product)
 
   if (!enough) return null
 
+  // The belt cannot be scrolled, so a product reached with Tab is brought into view
+  // by winding the belt to it.
+  const reveal = (e: FocusEvent<HTMLElement>) => {
+    const item = e.target.closest("li")
+    const list = item?.parentElement
+    const belt = list?.parentElement?.getAnimations()[0]
+    if (!item || !list || !belt || !e.target.matches(":focus-visible")) return
+    const view = e.currentTarget.getBoundingClientRect()
+    const box = item.getBoundingClientRect()
+    if (box.left >= view.left && box.right <= view.right) return
+    const duration = Number(belt.effect?.getComputedTiming().duration)
+    const wound = Math.max(0, box.left - list.getBoundingClientRect().left - 24) / list.offsetWidth
+    belt.currentTime = wound * duration
+  }
+
   // The second run repeats the first so the loop has no seam. It is hidden from assistive tech.
   const run = (copy: boolean) => (
     <ul aria-hidden={copy || undefined}>
@@ -51,7 +66,7 @@ export function PartsBelt({ onOpenProduct }: { onOpenProduct: (product: Product)
   )
 
   return (
-    <section ref={section} className={styles.belt} aria-label="Parts from the catalogue" data-stopped={stopped || undefined}>
+    <section ref={section} className={styles.belt} onFocus={reveal} aria-label="Parts from the catalogue" data-stopped={stopped || undefined}>
       <div className={styles.beltTrack}>{run(false)}{run(true)}</div>
       <div className={styles.beltRollers} aria-hidden="true" />
       <button type="button" className={styles.beltPause} aria-label={stopped ? "Start the parts belt" : "Stop the parts belt"} onClick={() => setStopped(!stopped)}>

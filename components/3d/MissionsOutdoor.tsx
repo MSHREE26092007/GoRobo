@@ -55,10 +55,16 @@ function scatter(count: number, kind: number): Spot[] {
 }
 
 export function TerrainMission() {
-  const { tier } = useStage()
+  const { tier, reducedMotion } = useStage()
   const low = tier === "low"
   const terrain = useTerrain(low)
   const x = useRef(3)
+  // Ahead of the camera and the rover, so both see the same position in every frame.
+  useFrame((_, delta) => {
+    if (reducedMotion) return
+    x.current += SPEED * step(delta)
+    if (x.current > PERIOD) x.current -= PERIOD // the ground repeats, so nobody sees this
+  }, -2)
   useShadowAt(() => [x.current, 0])
   const rocks = useMemo(() => [0, 10, 20].map((k) => scatter(low ? 70 : 170, k)), [low])
   const shot = useMemo<Shot>(() => (t, wide) => {
@@ -77,8 +83,6 @@ export function TerrainMission() {
       <Ground surface="soil" tile={4} size={170} color="#d6cdb2" solid={0.45} geometry={terrain} />
       {rocks.map((spots, i) => <Fixed key={i} model="outdoor" part={`rock_${i}`} spots={spots} />)}
       <Rover move={(b, _t, dt) => {
-        x.current += SPEED * dt
-        if (x.current > PERIOD) x.current -= PERIOD // the ground repeats, so nobody sees this
         const p = roverPose(x.current)
         const k = dt === 0 ? 1000 : 14
         const d = Math.max(dt, 1 / 120)
@@ -100,6 +104,7 @@ function DustTrail({ at, count }: { at: RefObject<number>; count: number }) {
   const { reducedMotion } = useStage()
   const mesh = useRef<THREE.InstancedMesh>(null)
   const next = useRef(0)
+  const last = useRef(0)
   const puffs = useMemo(() => Array.from({ length: count }, () => ({ age: 9, life: 1, p: new THREE.Vector3(), v: new THREE.Vector3(), size: 1 })), [count])
   const tmp = useMemo(() => ({ m: new THREE.Matrix4(), s: new THREE.Vector3(), c: new THREE.Color() }), [])
   const texture = useMemo(() => {
@@ -117,6 +122,9 @@ function DustTrail({ at, count }: { at: RefObject<number>; count: number }) {
   useEffect(() => () => texture.dispose(), [texture])
   useFrame(({ camera }, delta) => {
     const dt = reducedMotion ? 0 : step(delta)
+    // Dust already in the air moves back with the rover when the ground repeats.
+    if (at.current < last.current - PERIOD / 2) for (const p of puffs) p.p.x -= PERIOD
+    last.current = at.current
     next.current -= dt
     if (next.current <= 0 && dt > 0) {
       next.current = 0.9 / count

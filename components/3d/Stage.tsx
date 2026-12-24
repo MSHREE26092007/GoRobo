@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, Suspense, useContext, useEffect, useCallback, useMemo, useRef, useState, type ReactNode } from "react"
+import { createContext, Suspense, useContext, useEffect, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { PerformanceMonitor } from "@react-three/drei"
 import * as THREE from "three"
@@ -11,31 +11,39 @@ import type { LiveTier } from "./scene-tier"
 
 export const BACKDROP = "#060b14"
 
+type V3 = [number, number, number]
+
 const KEY_LIGHT = "key-light"
 
 /** Keeps the shadowed area centred on something that travels. */
 export function useShadowAt(where: () => readonly [x: number, z: number]) {
-  const offset = useRef<THREE.Vector3 | null>(null)
+  const { keyLight } = useStage()
   useFrame(({ scene }) => {
     const light = scene.getObjectByName(KEY_LIGHT) as THREE.DirectionalLight | undefined
     if (!light) return
-    offset.current ??= light.position.clone()
     const [x, z] = where()
-    light.target.position.set(x, 0, z)
-    light.target.updateMatrixWorld()
-    light.position.copy(offset.current).add(light.target.position)
+    aimKeyLight(light, keyLight, x, z)
   })
-  const scene = useThree((s) => s.scene)
-  useEffect(() => () => {
-    const light = scene.getObjectByName(KEY_LIGHT) as THREE.DirectionalLight | undefined
-    if (!light || !offset.current) return
-    light.target.position.set(0, 0, 0)
-    light.target.updateMatrixWorld()
-    light.position.copy(offset.current)
-  }, [scene])
 }
 
-type StageInfo = { materials: MaterialLibrary; tier: LiveTier; reducedMotion: boolean; onReady: () => void }
+function aimKeyLight(light: THREE.DirectionalLight, from: V3, x: number, z: number) {
+  light.target.position.set(x, 0, z)
+  light.target.updateMatrixWorld()
+  light.position.set(from[0] + x, from[1], from[2] + z)
+}
+
+/** Puts the light back in its own place when the stage shows something new. */
+function KeyLightPose({ sceneKey }: { sceneKey?: string }) {
+  const scene = useThree((s) => s.scene)
+  const { keyLight } = useStage()
+  useLayoutEffect(() => {
+    const light = scene.getObjectByName(KEY_LIGHT) as THREE.DirectionalLight | undefined
+    if (light) aimKeyLight(light, keyLight, 0, 0)
+  }, [scene, keyLight, sceneKey])
+  return null
+}
+
+type StageInfo = { materials: MaterialLibrary; tier: LiveTier; reducedMotion: boolean; keyLight: V3; onReady: () => void }
 const StageContext = createContext<StageInfo | null>(null)
 
 export function useStage() {
@@ -122,7 +130,11 @@ export function Stage({
     setWarm(true)
     onReady()
   }, [onReady])
-  const info = useMemo(() => ({ materials, tier, reducedMotion, onReady: ready }), [materials, tier, reducedMotion, ready])
+  const [kx, ky, kz] = keyLight
+  const info = useMemo<StageInfo>(
+    () => ({ materials, tier, reducedMotion, keyLight: [kx, ky, kz], onReady: ready }),
+    [materials, tier, reducedMotion, kx, ky, kz, ready],
+  )
 
   return (
     <Canvas
@@ -144,6 +156,7 @@ export function Stage({
       <StageContext.Provider value={info}>
         <AdaptiveResolution high={high} />
         <ContextGuard onFail={onFail} />
+        <KeyLightPose sceneKey={sceneKey} />
         <directionalLight
           name={KEY_LIGHT} position={keyLight} intensity={light?.key ?? 2.4} color={light?.keyColor ?? "#fff1e0"} castShadow={high}
           shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.03}

@@ -244,6 +244,8 @@
 @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .missionPause { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line-strong); border-radius: 0.6rem; background: rgba(9, 16, 28, 0.8); cursor: pointer; }
 .missionPause:hover { border-color: var(--cyan); }
+/* Missions only move on by themselves while a live scene is there to watch. */
+.missions:not(:has([data-live])) .missionPause { display: none; }
 @media (max-width: 1240px) {
   .missionTabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 1rem; }
 }
