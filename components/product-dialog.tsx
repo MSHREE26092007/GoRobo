@@ -28,7 +28,7 @@ import {
 } from "@/lib/hardware-motion"
 import { buildInquiryUrl } from "@/lib/contact"
 import { useCart } from "@/components/cart-context"
-import { useFlyToCart } from "@/components/motion/FlyToCartContext"
+import { useFlyToCartTrigger } from "@/components/motion/FlyToCartContext"
 
 type ProductDialogProps = {
   product: Product | null
@@ -38,7 +38,7 @@ type ProductDialogProps = {
 
 export function ProductDialog({ product, open, onOpenChange }: ProductDialogProps) {
   const { items, addItem, setQty: setCartItemQty, removeItem } = useCart()
-  const { triggerFlyToCart } = useFlyToCart()
+  const triggerFlyToCart = useFlyToCartTrigger()
   const [name, setName] = useState("")
   const [qty, setQty] = useState("1")
   const [note, setNote] = useState("")

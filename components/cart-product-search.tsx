@@ -13,6 +13,7 @@ import {
 import { formatINR, type Product } from "@/lib/products"
 import { buildComponentRequestUrl } from "@/lib/contact"
 import { useCart } from "@/components/cart-context"
+import { useFlyToCartTrigger } from "@/components/motion/FlyToCartContext"
 import { useCatalog } from "@/components/catalog-context"
 
 const MAX_RESULTS = 8
@@ -20,6 +21,7 @@ const MAX_RESULTS = 8
 export function CartProductSearch() {
   const { items: catalogItems } = useCatalog()
   const { addItem, lines } = useCart()
+  const triggerFlyToCart = useFlyToCartTrigger()
   const [query, setQuery] = useState("")
   const [justAdded, setJustAdded] = useState<string | null>(null)
   const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -49,7 +51,8 @@ export function CartProductSearch() {
     return scored.slice(0, MAX_RESULTS).map((s) => s.product)
   }, [query, catalogItems])
 
-  const handleAdd = (product: Product) => {
+  const handleAdd = (product: Product, button: HTMLElement) => {
+    triggerFlyToCart(button, product.image)
     addItem(product)
     setJustAdded(product.id)
     if (addedTimer.current) clearTimeout(addedTimer.current)
@@ -123,7 +126,7 @@ export function CartProductSearch() {
                     size="sm"
                     className="shrink-0 gap-1"
                     aria-label={`Add ${product.name} to cart`}
-                    onClick={() => handleAdd(product)}
+                    onClick={(e) => handleAdd(product, e.currentTarget)}
                   >
                     {inCart.has(product.id) && justAdded !== product.id ? (
                       <>

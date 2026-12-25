@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useCatalog } from "@/components/catalog-context";
 import { useCart } from "@/components/cart-context";
-import { useFlyToCart } from "@/components/motion/FlyToCartContext";
+import { useFlyToCartTrigger } from "@/components/motion/FlyToCartContext";
 import { formatINR, type Product } from "@/lib/products";
 import {
   SIMULATOR_PRESETS,
@@ -54,7 +54,7 @@ export function RoboticsStackSimulator() {
   const router = useRouter();
   const { items: catalogItems, setActiveCategory } = useCatalog();
   const { addItem } = useCart();
-  const { triggerFlyToCart } = useFlyToCart();
+  const triggerFlyToCart = useFlyToCartTrigger();
 
   const [selectedPresetId, setSelectedPresetId] = useState<string>(HOMEPAGE_PRESETS[0].id);
   const [activeStageKey, setActiveStageKey] = useState<"brain" | "sensor" | "driver" | "actuator" | "power">("brain");
@@ -172,7 +172,7 @@ export function RoboticsStackSimulator() {
       addItem(c.product, c.qty);
       totalUnits += c.qty;
     }
-    triggerFlyToCart(containerRef.current || e.currentTarget, inStockKit[0]?.product.image, e.currentTarget);
+    triggerFlyToCart(containerRef.current || e.currentTarget, inStockKit[0]?.product.image, e.currentTarget, totalUnits);
     setCartNotice(`Added ${totalUnits} parts (${formatINR(analysis.totalCost)}) to cart!`);
     setTimeout(() => setCartNotice(null), 3500);
   };
@@ -190,7 +190,7 @@ export function RoboticsStackSimulator() {
     for (const c of inStockKit) {
       addItem(c.product, c.qty);
     }
-    triggerFlyToCart(containerRef.current || e.currentTarget, inStockKit[0]?.product.image, e.currentTarget);
+    triggerFlyToCart(containerRef.current || e.currentTarget, inStockKit[0]?.product.image, e.currentTarget, inStockKit.reduce((n, c) => n + c.qty, 0));
     router.push("/cart");
   };
 

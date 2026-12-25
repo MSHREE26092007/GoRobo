@@ -1,0 +1,34 @@
+/* Cart and order animations. Movement itself is in PickAndPlace.tsx and OrderLaunch.tsx. */
+.layer { position: fixed; inset: 0; z-index: 9999; overflow: hidden; pointer-events: none; }
+
+.trace { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.trace path { fill: none; stroke: #22d3ee; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.trace .glow { stroke-width: 9; opacity: 0.2; }
+.trace .line { stroke-width: 2.5; }
+.trace circle { fill: #0b1220; stroke: #22d3ee; stroke-width: 2.5; }
+
+.carrier { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; will-change: transform; }
+.part { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: #fff; box-shadow: 0 6px 16px rgb(0 0 0 / 35%); }
+.part img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+.part svg { width: 26px; height: 26px; color: #0e7490; }
+.claw { position: absolute; left: -60px; top: -90px; width: 120px; height: 120px; }
+.claw img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+
+.plus { position: absolute; left: 0; top: 0; opacity: 0; }
+.plus span { display: block; transform: translate(-50%, -50%); padding: 3px 9px; border-radius: 99px; background: #f97316; color: #0b1220; font: 800 14px/1.2 var(--font-mono, monospace); box-shadow: 0 4px 14px rgb(0 0 0 / 35%); }
+
+/* Order scene. --s is the box picture's width; everything else follows from it. */
+.launch { --s: min(400px, 76vw, 50vh); position: fixed; inset: 0; z-index: 10000; overflow: hidden; display: grid; place-items: center; cursor: pointer; color: #e8eef8; background: radial-gradient(circle at 50% 46%, #16294a 0%, #0a1426 48%, #050a14 100%); }
+.stage { position: relative; width: var(--s); height: var(--s); margin-bottom: 8vh; }
+.shadow { position: absolute; left: 4%; right: 4%; bottom: 8%; height: 20%; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / 70%), transparent); }
+.load { position: absolute; inset: 0; will-change: transform; }
+.frame { position: absolute; inset: 0; overflow: hidden; }
+.lid { position: absolute; left: 0; top: 0; width: 1200%; height: 100%; max-width: none; }
+.front { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.drop { position: absolute; top: 40%; width: 24%; height: 24%; padding: 1.5%; border-radius: 9px; background: #fff; box-shadow: 0 8px 20px rgb(0 0 0 / 40%); object-fit: contain; opacity: 0; }
+/* The drone was rendered at 1.68 times the scale of the box. */
+.drone { position: absolute; left: 50%; top: 50%; width: calc(var(--s) * 1.189); height: calc(var(--s) * 0.7266); margin: calc(var(--s) * -0.55) 0 0 calc(var(--s) * -0.5945); overflow: hidden; opacity: 0; }
+.drone img { position: absolute; left: 0; top: 0; width: 200%; height: 100%; max-width: none; }
+.words { position: absolute; left: 0; right: 0; bottom: max(9vh, 40px); padding: 0 20px; text-align: center; }
+.words strong { display: block; font-size: clamp(22px, 5vw, 32px); font-weight: 750; letter-spacing: -0.02em; }
+.words span { display: block; margin-top: 6px; font-size: 14px; color: #9fb0c9; }

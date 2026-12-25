@@ -35,6 +35,7 @@ import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { useCatalog } from "@/components/catalog-context"
 import { useCart } from "@/components/cart-context"
+import { useFlyToCartTrigger } from "@/components/motion/FlyToCartContext"
 import { formatINR, type Product } from "@/lib/products"
 import { resolveCatalogProduct } from "@/lib/project-simulator"
 import type { MotionSceneType } from "@/lib/hardware-motion"
@@ -438,6 +439,7 @@ export default function ProjectsHubPage() {
   const router = useRouter()
   const { items: catalogItems, setActiveCategory } = useCatalog()
   const { addItem, count: cartCount } = useCart()
+  const triggerFlyToCart = useFlyToCartTrigger()
 
   // State
   const [activeDomain, setActiveDomain] = useState<ProjectDomain>("all")
@@ -533,11 +535,12 @@ export default function ProjectsHubPage() {
   }
 
   // Add all selected verified catalog BOM parts to cart
-  const handleAddBOMToCart = (bp: ProjectBlueprint, goToCheckout = false) => {
+  const handleAddBOMToCart = (bp: ProjectBlueprint, button: HTMLElement, goToCheckout = false) => {
     const checks = selectedBOMs[bp.id] || {}
     const itemsToAdd = bp.components.filter((c) => checks[c.id] !== false)
 
     let addedCount = 0
+    let firstImage: string | undefined
     let customQuoteCount = 0
     itemsToAdd.forEach((c) => {
       const match = resolveBomCatalogProduct(c)
@@ -547,6 +550,7 @@ export default function ProjectsHubPage() {
       }
       addItem(match, c.qty)
       addedCount += c.qty
+      firstImage ??= match.image
     })
 
     if (addedCount === 0) {
@@ -559,6 +563,7 @@ export default function ProjectsHubPage() {
       return
     }
 
+    triggerFlyToCart(button, firstImage, null, addedCount)
     if (goToCheckout) {
       router.push("/cart")
       return
@@ -990,7 +995,7 @@ export default function ProjectsHubPage() {
                       <div className="w-full space-y-2">
                         <button
                           type="button"
-                          onClick={() => handleAddBOMToCart(bp, true)}
+                          onClick={(e) => handleAddBOMToCart(bp, e.currentTarget, true)}
                           className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 py-2.5 px-4 text-xs font-black text-black transition-all shadow-md cursor-pointer"
                         >
                           <Zap className="size-4" />
@@ -999,7 +1004,7 @@ export default function ProjectsHubPage() {
 
                         <button
                           type="button"
-                          onClick={() => handleAddBOMToCart(bp, false)}
+                          onClick={(e) => handleAddBOMToCart(bp, e.currentTarget)}
                           className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 py-2 px-4 text-xs font-bold text-emerald-300 transition-all cursor-pointer"
                         >
                           <ShoppingCart className="size-4" />
