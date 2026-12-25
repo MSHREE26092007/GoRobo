@@ -13,6 +13,7 @@ import {
   type OrderSound,
   type OrderSoundAudience,
 } from "@/lib/order-sounds"
+import { playLanding } from "@/lib/store-sounds"
 
 const enabledOnServer = () => true
 const notReadyOnServer = () => false
@@ -25,6 +26,31 @@ export function useOrderSounds(audience: OrderSoundAudience) {
   const setEnabled = useCallback((value: boolean) => setOrderSoundsEnabled(audience, value), [audience])
   const play = useCallback((sound: OrderSound, dedupeKey?: string) => playOrderSound(audience, sound, dedupeKey), [audience])
   return { enabled, ready, setEnabled, play, prime: primeOrderAudio }
+}
+
+/** Small switch for the shop header. Same setting as the order sounds. */
+export function StoreSoundToggle() {
+  const getEnabled = useCallback(() => getOrderSoundsEnabled("customer"), [])
+  const enabled = useSyncExternalStore(subscribeToOrderSounds, getEnabled, enabledOnServer)
+  const label = enabled ? "Turn shop sounds off" : "Turn shop sounds on"
+
+  function toggle() {
+    setOrderSoundsEnabled("customer", !enabled)
+    if (!enabled) void primeOrderAudio().then((ready) => { if (ready) playLanding() })
+  }
+
+  return (
+    <button
+      type="button"
+      data-order-sound-control
+      onClick={toggle}
+      aria-label={label}
+      title={label}
+      className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border/80 bg-secondary/60 text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+    >
+      {enabled ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4 text-muted-foreground" aria-hidden="true" />}
+    </button>
+  )
 }
 
 export function OrderSoundControl({ audience, compact = false, className = "" }: {

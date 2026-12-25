@@ -4,6 +4,7 @@ import React from "react"
 import { useDeliveryLocation } from "./DeliveryLocationContext"
 import { MapPin, ChevronDown, Zap, Crosshair, Clock, Menu } from "lucide-react"
 import { StickyCartButton } from "@/components/cart-button"
+import { StoreSoundToggle } from "@/components/order-sound-control"
 import { useCatalog } from "@/components/catalog-context"
 
 export function BlinkitLocationHeader() {
@@ -108,6 +109,7 @@ export function BlinkitLocationHeader() {
             </span>
           </div>
 
+          <StoreSoundToggle />
           <StickyCartButton />
         </div>
       </div>

@@ -29,6 +29,7 @@ import {
   Info,
 } from "lucide-react";
 import { useCart } from "@/components/cart-context";
+import { useFlyToCartTrigger } from "@/components/motion/FlyToCartContext";
 import { useAuth } from "@/components/auth-context";
 import { type Product } from "@/lib/products";
 import {
@@ -95,6 +96,7 @@ export function AstraCinematicPlayer() {
   const cameraRequestedRef = useRef(false);
 
   const cart = useCart();
+  const triggerFlyToCart = useFlyToCartTrigger();
   const { openAuthModal } = useAuth();
 
   // Audio & scan lifecycle refs
@@ -363,8 +365,8 @@ export function AstraCinematicPlayer() {
   };
 
   // ── Add to Cart Action ──────────────────────────────────────────────────────
-  const handleAddToCart = (product: Product) => {
-    playSound("lock");
+  const handleAddToCart = (product: Product, button: HTMLElement) => {
+    triggerFlyToCart(button, product.image);
     cart.addItem(product, 1);
     setAddedProductId(product.id);
     setTimeout(() => setAddedProductId(null), 3000);
@@ -989,7 +991,7 @@ export function AstraCinematicPlayer() {
 
                         {/* 1-Click Add To Cart */}
                         <button
-                          onClick={() => handleAddToCart(product)}
+                          onClick={(e) => handleAddToCart(product, e.currentTarget)}
                           className={`w-full flex items-center justify-center gap-2 rounded-xl py-2 px-3 text-xs font-bold transition-all active:scale-95 cursor-pointer ${
                             isAdded
                               ? "bg-emerald-500 text-black font-extrabold shadow-lg shadow-emerald-500/20"

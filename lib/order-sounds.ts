@@ -110,6 +110,11 @@ export function primeOrderAudio(): Promise<boolean> {
   }
 }
 
+/** The running audio context, or null while sound is off, blocked or unsupported. */
+export function getOrderAudioContext(audience: OrderSoundAudience): AudioContext | null {
+  return getOrderSoundsEnabled(audience) && isOrderAudioReady() ? audioContext : null
+}
+
 /** No queued playback: old events must not ring later when a browser unlocks audio. */
 export function playOrderSound(audience: OrderSoundAudience, sound: OrderSound, dedupeKey?: string): boolean {
   if (!getOrderSoundsEnabled(audience) || !isOrderAudioReady() || !audioContext) return false
@@ -120,7 +125,7 @@ export function playOrderSound(audience: OrderSoundAudience, sound: OrderSound, 
 
   // Original, gently enveloped notes; no media downloads or third-party audio.
   const melodies: Record<OrderSound, readonly (readonly [number, number, number])[]> = {
-    "order-placed": [[523.25, 0, 0.22], [659.25, 0.14, 0.24], [783.99, 0.3, 0.4]],
+    "order-placed": [[659.25, 0, 0.18], [783.99, 0.11, 0.18], [1046.5, 0.22, 0.24], [1318.51, 0.36, 0.55], [1046.5, 0.36, 0.55]],
     "new-order": [[783.99, 0, 0.16], [1046.5, 0.19, 0.22], [783.99, 0.48, 0.16], [1046.5, 0.67, 0.3]],
     "status-update": [[659.25, 0, 0.18], [880, 0.16, 0.28]],
     delivered: [[523.25, 0, 0.18], [659.25, 0.12, 0.18], [783.99, 0.24, 0.2], [1046.5, 0.4, 0.4]],

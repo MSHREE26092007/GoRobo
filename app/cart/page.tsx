@@ -67,12 +67,13 @@ import { useDeliveryLocation } from "@/components/location/DeliveryLocationConte
 import { LocationAccuracyMap } from "@/components/location/LocationAccuracyMap"
 import { CustomerOrderTrackingView } from "@/components/location/CustomerOrderTrackingView"
 import { OrderSoundControl, useOrderSounds } from "@/components/order-sound-control"
+import { OrderLaunch, preloadOrderLaunch } from "@/components/motion/OrderLaunch"
 
 const CUSTOMER_STORAGE_KEY = "gorobo-customer-details"
 
 export default function CartPage() {
   const router = useRouter()
-  const { prime: primeOrderSounds, play: playOrderSound } = useOrderSounds("customer")
+  const { prime: primeOrderSounds } = useOrderSounds("customer")
   const { lines, count, total, setQty, removeItem, clear } = useCart()
   const { user, isAuthenticated, openAuthModal, saveAddress } = useAuth()
   const {
@@ -201,6 +202,7 @@ export default function CartPage() {
     }
   }, [])
 
+  const [isLaunching, setIsLaunching] = useState(false)
   const [createdOrder, setCreatedOrder] = useState<(PlacedOrder & { lines: typeof lines }) | null>(null)
 
   const handleStartCheckout = () => {
@@ -224,6 +226,7 @@ export default function CartPage() {
       return
     }
 
+    preloadOrderLaunch()
     setConfirmModalOpen(true)
   }
 
@@ -282,8 +285,8 @@ export default function CartPage() {
         doorstepAddress: doorstepAddress.trim() ? doorstepAddress.trim().slice(0, 500) : undefined,
       })
       setCreatedOrder({ ...order, lines })
+      setIsLaunching(true) // plays the scene and its sound over the receipt
       clear()
-      void playOrderSound("order-placed", `customer-placed:${order.id}`)
     } catch (err) {
       setSubmissionError(err instanceof OrderRejectedError
         ? err.message
@@ -1006,6 +1009,14 @@ export default function CartPage() {
         </View>
       </main>
 
+      {isLaunching && createdOrder && (
+        <OrderLaunch
+          orderId={createdOrder.id}
+          parts={createdOrder.lines.map((l) => l.product.image)}
+          onDone={() => setIsLaunching(false)}
+        />
+      )}
+
       {/* 2-Step Confirmation Modal */}
       <Modal
         isOpen={confirmModalOpen}
@@ -1108,6 +1119,7 @@ export default function CartPage() {
               View My Orders
             </Button>
             <CustomerOrderTrackingView
+              celebrate={false}
               order={{
                 id: createdOrder.id,
                 tracking_number: createdOrder.tracking_number,

@@ -58,6 +58,8 @@ export interface CustomerOrderTrackingProps {
     } | null
   }
   onClose?: () => void
+  /** Confetti on opening. Off where the order scene has just played. */
+  celebrate?: boolean
   isStandalonePage?: boolean
 }
 
@@ -150,6 +152,7 @@ function CustomerOrderTrackingContent({
   order: initialOrder,
   onClose,
   isStandalonePage = false,
+  celebrate = true,
 }: CustomerOrderTrackingProps) {
   const [order, setOrder] = useState(initialOrder)
   const [showQACert, setShowQACert] = useState(false)
@@ -177,6 +180,7 @@ function CustomerOrderTrackingContent({
 
   // Trigger celebration confetti on mount
   useEffect(() => {
+    if (!celebrate) return
     import("canvas-confetti")
       .then((mod) => {
         const confetti = mod.default || mod
@@ -188,7 +192,7 @@ function CustomerOrderTrackingContent({
         })
       })
       .catch(() => {})
-  }, [])
+  }, [celebrate])
 
   // Polling and manual refresh share one request so stale responses cannot
   // overwrite a newer status or produce a misleading notification.

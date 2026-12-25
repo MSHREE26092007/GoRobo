@@ -16,7 +16,7 @@ import { ResponsiveButton } from "@/components/responsive-button"
 import { useCart } from "@/components/cart-context"
 import { formatINR, type Product } from "@/lib/products"
 import { TiltProductCard } from "@/components/motion/TiltProductCard"
-import { useFlyToCart } from "@/components/motion/FlyToCartContext"
+import { useFlyToCartTrigger } from "@/components/motion/FlyToCartContext"
 import { useHoveredProduct } from "@/components/motion/HoveredProductContext"
 import { useExpressMode } from "@/components/motion/ExpressModeContext"
 
@@ -29,7 +29,7 @@ type ProductCardProps = {
 
 function ProductCardComponent({ product, view = "grid", onView, matchReason }: ProductCardProps) {
   const { items, addItem, setQty, removeItem } = useCart()
-  const { triggerFlyToCart } = useFlyToCart()
+  const triggerFlyToCart = useFlyToCartTrigger()
   const { setHoveredProduct } = useHoveredProduct()
   const { isExpressPreview } = useExpressMode()
   const [imgError, setImgError] = useState(false)

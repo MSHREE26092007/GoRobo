@@ -32,7 +32,7 @@ import {
 import { useCatalog } from "@/components/catalog-context"
 import { useCart } from "@/components/cart-context"
 import { useDeliveryLocation } from "@/components/location/DeliveryLocationContext"
-import { useFlyToCart } from "@/components/motion/FlyToCartContext"
+import { useFlyToCartTrigger } from "@/components/motion/FlyToCartContext"
 import { FloatingCartButton } from "@/components/cart-button"
 import { formatINR, type Product } from "@/lib/products"
 import { WHATSAPP_NUMBER } from "@/lib/contact"
@@ -105,7 +105,7 @@ export function ProjectSimulatorStudio() {
   const { items: catalogItems, source: catalogSource } = useCatalog()
   const { addItem, createCart, count: cartCount } = useCart()
   const { etaFormatted } = useDeliveryLocation()
-  const { triggerFlyToCart } = useFlyToCart()
+  const triggerFlyToCart = useFlyToCartTrigger()
   const buyCardRef = useRef<HTMLDivElement | null>(null)
 
   const initialPresetParam = searchParams.get("preset")
@@ -422,7 +422,7 @@ export function ProjectSimulatorStudio() {
       showToast("Add at least one in-stock component first.")
       return
     }
-    triggerFlyToCart(buyCardRef.current || e.currentTarget, inStockComponents[0]?.product.image, e.currentTarget)
+    triggerFlyToCart(buyCardRef.current || e.currentTarget, inStockComponents[0]?.product.image, e.currentTarget, addedUnits)
     showToast(`Added ${addedUnits} parts (${formatINR(analysis.totalCost)}) for "${projectTitle}" to cart!`)
   }
 
@@ -432,7 +432,7 @@ export function ProjectSimulatorStudio() {
       showToast("Add at least one in-stock component first.")
       return
     }
-    triggerFlyToCart(buyCardRef.current || e.currentTarget, inStockComponents[0]?.product.image, e.currentTarget)
+    triggerFlyToCart(buyCardRef.current || e.currentTarget, inStockComponents[0]?.product.image, e.currentTarget, addedUnits)
     router.push("/cart")
   }
 
