@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { createPortal } from "react-dom"
 import { getOrderSoundsEnabled, primeOrderAudio } from "@/lib/order-sounds"
 import { playLanding, playPickAndPlace } from "@/lib/store-sounds"
-import { CLAW_PICTURES, ENDS, GRIPS, LANDS, PickAndPlace, type Flight } from "./PickAndPlace"
+import { CLAW_PICTURES, ENDS, GRIPS, LANDS, GONE, PickAndPlace, type Flight } from "./PickAndPlace"
 import styles from "./moments.module.css"
 
 const emptySubscribe = () => () => {}
@@ -111,16 +111,16 @@ export function FlyToCartProvider({ children }: { children: React.ReactNode }) {
   const cartButtonRef = useRef<HTMLElement | null>(null)
   const bounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const launchRef = useRef<((flight: Flight) => void) | null>(null)
-  const landings = useRef(new Set<ReturnType<typeof setTimeout>>())
+  const flights = useRef(new Set<ReturnType<typeof setTimeout>[]>())
   const flightId = useRef(0)
 
   useEffect(() => {
-    const waiting = landings.current
+    const underWay = flights.current
     // The gripper (10 KB) should be there for the first click.
     const preload = setTimeout(() => CLAW_PICTURES.forEach((src) => { new Image().src = src }), 2500)
     return () => {
       clearTimeout(preload)
-      waiting.forEach(clearTimeout)
+      underWay.forEach((timers) => timers.forEach(clearTimeout))
       if (bounceTimerRef.current) clearTimeout(bounceTimerRef.current)
     }
   }, [])
@@ -147,7 +147,7 @@ export function FlyToCartProvider({ children }: { children: React.ReactNode }) {
       const cartRect = pickBestTargetRect(cartButtonRef.current)
       const visible = [sourceElement, fallbackElement].find((el) => el && isRectVisibleInViewport(el.getBoundingClientRect()))
       const source = visible ?? sourceElement ?? fallbackElement
-      const flies = !still && !!cartRect && !!source && landings.current.size < MAX_FLIGHTS
+      const flies = !still && !!cartRect && !!source && flights.current.size < MAX_FLIGHTS
 
       // Browsers only allow sound that starts from the click itself.
       if (!silent && getOrderSoundsEnabled("customer")) {
@@ -173,11 +173,11 @@ export function FlyToCartProvider({ children }: { children: React.ReactNode }) {
         triggerCartImpact()
         return
       }
-      const landing = setTimeout(() => {
-        landings.current.delete(landing)
-        triggerCartImpact()
-      }, LANDS * 1000)
-      landings.current.add(landing)
+      const timers = [
+        setTimeout(triggerCartImpact, LANDS * 1000),
+        setTimeout(() => flights.current.delete(timers), GONE * 1000),
+      ]
+      flights.current.add(timers)
     },
     [triggerCartImpact],
   )

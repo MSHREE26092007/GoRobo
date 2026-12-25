@@ -178,13 +178,16 @@ function CustomerOrderTrackingContent({
     void playOrderSound(sound, `customer-status:${order.id}:${status}`)
   }, [order.id, order.status, playOrderSound])
 
-  // Trigger celebration confetti on mount
+  // Trigger celebration confetti on mount, but never over a cancelled order
+  const [cheerful] = useState(order.status !== "cancelled")
   useEffect(() => {
-    if (!celebrate) return
+    if (!celebrate || !cheerful) return
     import("canvas-confetti")
       .then((mod) => {
-        const confetti = mod.default || mod
-        confetti({
+        // The default uses a blob worker, which our Content-Security-Policy blocks: nothing would show.
+        const confetti = (mod.default || mod).create(undefined, { resize: true, useWorker: false })
+        void confetti({
+          disableForReducedMotion: true,
           particleCount: 90,
           spread: 80,
           origin: { y: 0.6 },
@@ -192,7 +195,7 @@ function CustomerOrderTrackingContent({
         })
       })
       .catch(() => {})
-  }, [celebrate])
+  }, [celebrate, cheerful])
 
   // Polling and manual refresh share one request so stale responses cannot
   // overwrite a newer status or produce a misleading notification.

@@ -98,4 +98,14 @@ describe("shop sounds", () => {
     broken = true
     expect(() => store.playPickAndPlace(0.2, 0.9)()).not.toThrow()
   })
+
+  it("leaves nothing playing when it fails half way", async () => {
+    const { orders, store } = await load()
+    await orders.primeOrderAudio()
+    const push = sources.push.bind(sources)
+    sources.push = (...nodes) => { broken = true; return push(...nodes) } // the first sound starts, the next one fails
+    store.playPackAndLaunch(3)
+    expect(sources[0].start).toHaveBeenCalled()
+    expect(gains[0].disconnect).toHaveBeenCalled()
+  })
 })

@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation"
 import { Sparkles, ArrowRight, Truck } from "lucide-react"
 import {
   AboutSection,
-  BackButton,
   Badge,
   Card,
   CardContent,
@@ -18,6 +17,7 @@ import {
 } from "@amazecontinuityprojects/amazeui"
 import { ResponsiveButton } from "@/components/responsive-button"
 import { CartButton } from "@/components/cart-button"
+import { BackButton } from "@/components/back-button"
 import {
   AMAZE_CP_NAME,
   AMAZE_CP_TAGLINE,
@@ -54,7 +54,7 @@ export default function AboutPage() {
             }
             actions={
               <div className="flex items-center gap-2">
-                <BackButton onClick={() => router.push("/")} />
+                <BackButton label="Back to the shop" onClick={() => router.push("/")} />
                 <CartButton />
               </div>
             }
