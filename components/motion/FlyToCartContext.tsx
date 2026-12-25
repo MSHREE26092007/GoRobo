@@ -18,6 +18,7 @@ type TriggerFlyToCart = (
   imageSrc?: string,
   fallbackElement?: HTMLElement | null,
   quantity?: number,
+  silent?: boolean,
 ) => void
 
 interface CartMotion {
@@ -139,7 +140,7 @@ export function FlyToCartProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const triggerFlyToCart = useCallback<TriggerFlyToCart>(
-    (sourceElement, imageSrc, fallbackElement, quantity = 1) => {
+    (sourceElement, imageSrc, fallbackElement, quantity = 1, silent = false) => {
       if (typeof window === "undefined") return
 
       const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -149,7 +150,7 @@ export function FlyToCartProvider({ children }: { children: React.ReactNode }) {
       const flies = !still && !!cartRect && !!source && landings.current.size < MAX_FLIGHTS
 
       // Browsers only allow sound that starts from the click itself.
-      if (getOrderSoundsEnabled("customer")) {
+      if (!silent && getOrderSoundsEnabled("customer")) {
         void primeOrderAudio().then((ready) => {
           if (!ready) return
           if (flies) playPickAndPlace(GRIPS, LANDS)
@@ -157,7 +158,7 @@ export function FlyToCartProvider({ children }: { children: React.ReactNode }) {
         })
       }
 
-      if (cartRect && source && (flies || still)) {
+      if (cartRect && source) {
         const from = source.getBoundingClientRect()
         launchRef.current?.({
           id: ++flightId.current,
@@ -165,7 +166,7 @@ export function FlyToCartProvider({ children }: { children: React.ReactNode }) {
           cart: [cartRect.left + cartRect.width / 2, cartRect.top + cartRect.height / 2],
           image: imageSrc,
           quantity,
-          still,
+          still: !flies, // only the "+1"
         })
       }
       if (!flies) {

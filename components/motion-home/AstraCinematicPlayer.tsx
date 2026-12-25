@@ -366,7 +366,7 @@ export function AstraCinematicPlayer() {
 
   // ── Add to Cart Action ──────────────────────────────────────────────────────
   const handleAddToCart = (product: Product, button: HTMLElement) => {
-    triggerFlyToCart(button, product.image);
+    triggerFlyToCart(button, product.image, null, 1, isMuted);
     cart.addItem(product, 1);
     setAddedProductId(product.id);
     setTimeout(() => setAddedProductId(null), 3000);
