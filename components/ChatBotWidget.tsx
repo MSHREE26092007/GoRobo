@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useRef, useEffect } from "react"
+import { usePathname } from "next/navigation"
 import {
   MessageSquare,
   X,
@@ -25,6 +26,7 @@ import {
 import { useVoiceAgent } from "@/components/voice/VoiceAgentContext"
 import { CallButton } from "@/components/CallButton"
 import { useAuth } from "@/components/auth-context"
+import { usesEdgeTabs } from "@/lib/edge-tabs"
 import type { ProjectEstimate } from "@/lib/project-estimate"
 
 interface QuotationItem {
@@ -74,6 +76,7 @@ type ActiveView = "chat" | "email" | "quote"
 export function ChatBotWidget() {
   const { openAuthModal } = useAuth()
   const { openVoiceAgent } = useVoiceAgent()
+  const edgeTab = usesEdgeTabs(usePathname())
   const [isOpen, setIsOpen] = useState(false)
   const [isMinimized, setIsMinimized] = useState(false)
   const [activeView, setActiveView] = useState<ActiveView>("chat")
@@ -342,17 +345,29 @@ export function ChatBotWidget() {
             setIsOpen(true)
             setIsMinimized(false)
           }}
-          className="fixed bottom-20 right-4 md:bottom-5 md:right-5 z-40 flex h-12 w-12 items-center justify-center md:w-auto md:gap-2 md:px-3.5 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-xl shadow-blue-500/25 transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-blue-500/40 active:scale-95"
+          className={`fixed bottom-20 md:bottom-5 z-40 flex h-12 items-center justify-center bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-xl shadow-blue-500/25 ${
+            edgeTab
+              ? "group right-0 rounded-l-2xl px-1.5"
+              : "right-4 md:right-5 w-12 md:w-auto md:gap-2 md:px-3.5 rounded-full transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-blue-500/40 active:scale-95"
+          }`}
           aria-label="Open Go RoBo AI Assistant"
         >
-          <Bot className="h-6 w-6" />
-          <span className="max-w-0 overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 group-hover:max-w-xs md:max-w-xs">
+          <Bot className={edgeTab ? "h-5 w-5 shrink-0" : "h-6 w-6"} />
+          <span
+            className={`max-w-0 overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 ${
+              edgeTab
+                ? "group-hover:max-w-48 group-hover:px-2 group-focus-visible:max-w-48 group-focus-visible:px-2 motion-reduce:transition-none"
+                : "group-hover:max-w-xs md:max-w-xs"
+            }`}
+          >
             Ask AI &amp; Get Quote
           </span>
-          <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-emerald-500"></span>
-          </span>
+          {!edgeTab && (
+            <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-emerald-500"></span>
+            </span>
+          )}
         </button>
       )}
 

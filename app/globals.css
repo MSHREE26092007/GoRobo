@@ -101,17 +101,29 @@
   color: white !important;
 }
 
-[data-color-palette]:not([data-color-palette="default"]) [class*="from-sky-"],
-[data-color-palette]:not([data-color-palette="default"]) [class*="from-blue-"],
-[data-color-palette]:not([data-color-palette="default"]) [class*="from-indigo-"] {
-  --tw-gradient-from: var(--theme-accent) var(--tw-gradient-from-position) !important;
+/* Solid shades only: a tint such as from-sky-500/20 must stay a tint. */
+[data-color-palette]:not([data-color-palette="default"]) [class~="from-sky-400"],
+[data-color-palette]:not([data-color-palette="default"]) [class~="from-sky-500"],
+[data-color-palette]:not([data-color-palette="default"]) [class~="from-sky-600"],
+[data-color-palette]:not([data-color-palette="default"]) [class~="from-blue-400"],
+[data-color-palette]:not([data-color-palette="default"]) [class~="from-blue-500"],
+[data-color-palette]:not([data-color-palette="default"]) [class~="from-blue-600"],
+[data-color-palette]:not([data-color-palette="default"]) [class~="from-indigo-500"],
+[data-color-palette]:not([data-color-palette="default"]) [class~="from-indigo-600"] {
+  --tw-gradient-from: var(--theme-accent) !important;
   --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position)) !important;
 }
 
-[data-color-palette]:not([data-color-palette="default"]) [class*="to-sky-"],
-[data-color-palette]:not([data-color-palette="default"]) [class*="to-blue-"],
-[data-color-palette]:not([data-color-palette="default"]) [class*="to-indigo-"] {
-  --tw-gradient-to: color-mix(in oklab, var(--theme-accent) 74%, #111827) var(--tw-gradient-to-position) !important;
+[data-color-palette]:not([data-color-palette="default"]) [class~="to-sky-400"],
+[data-color-palette]:not([data-color-palette="default"]) [class~="to-sky-500"],
+[data-color-palette]:not([data-color-palette="default"]) [class~="to-sky-600"],
+[data-color-palette]:not([data-color-palette="default"]) [class~="to-blue-400"],
+[data-color-palette]:not([data-color-palette="default"]) [class~="to-blue-500"],
+[data-color-palette]:not([data-color-palette="default"]) [class~="to-blue-600"],
+[data-color-palette]:not([data-color-palette="default"]) [class~="to-blue-700"],
+[data-color-palette]:not([data-color-palette="default"]) [class~="to-indigo-500"],
+[data-color-palette]:not([data-color-palette="default"]) [class~="to-indigo-600"] {
+  --tw-gradient-to: color-mix(in oklab, var(--theme-accent) 74%, #111827) !important;
 }
 
 .solid-card {
