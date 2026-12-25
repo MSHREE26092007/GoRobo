@@ -41,12 +41,13 @@ export const useFlyToCart = () => useContext(FlyToCartContext)
 /** For add buttons. Never changes, so product cards do not re-render with each flight. */
 export const useFlyToCartTrigger = () => useContext(TriggerContext)
 
-function isRectVisibleInViewport(rect: DOMRect): boolean {
+/** `headerHeight` hides a part that has scrolled under the header; the cart button may be in it. */
+function isRectVisibleInViewport(rect: DOMRect, headerHeight = 48): boolean {
   if (typeof window === "undefined") return false
   return (
     rect.width > 0 &&
     rect.height > 0 &&
-    rect.bottom > 48 &&
+    rect.bottom > headerHeight &&
     rect.top < window.innerHeight - 12 &&
     rect.right > 0 &&
     rect.left < window.innerWidth
@@ -66,7 +67,7 @@ function pickBestTargetRect(registeredEl: HTMLElement | null): DOMRect | null {
   for (const el of candidates) {
     if (!el) continue
     const rect = el.getBoundingClientRect()
-    if (isRectVisibleInViewport(rect)) {
+    if (isRectVisibleInViewport(rect, 0)) {
       return rect
     }
   }
