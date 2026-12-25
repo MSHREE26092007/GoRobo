@@ -26,7 +26,6 @@ import {
 } from "lucide-react"
 import {
   Alert,
-  BackButton,
   Badge,
   Button,
   Card,
@@ -66,6 +65,7 @@ import {
 import { useDeliveryLocation } from "@/components/location/DeliveryLocationContext"
 import { LocationAccuracyMap } from "@/components/location/LocationAccuracyMap"
 import { CustomerOrderTrackingView } from "@/components/location/CustomerOrderTrackingView"
+import { BackButton } from "@/components/back-button"
 import { OrderSoundControl, useOrderSounds } from "@/components/order-sound-control"
 import { OrderLaunch, preloadOrderLaunch } from "@/components/motion/OrderLaunch"
 
@@ -316,7 +316,7 @@ export default function CartPage() {
             }
             actions={
               <div className="flex items-center gap-2">
-                <BackButton onClick={() => router.push("/")} />
+                <BackButton label="Back to the shop" onClick={() => router.push("/")} />
                 <ThemeSwitcher />
                 <ResponsiveButton
                   icon={<Radio className="size-4 shrink-0" aria-hidden="true" />}

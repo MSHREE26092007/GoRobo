@@ -333,8 +333,8 @@ export function Catalog() {
               value={view}
               onChange={(k) => setView(k as "grid" | "list")}
               options={[
-                { key: "grid", icon: <LayoutGrid className="size-4" />, label: "Grid" },
-                { key: "list", icon: <List className="size-4" />, label: "List" },
+                { key: "grid", icon: <><LayoutGrid className="size-4" aria-hidden="true" /><span className="sr-only">Grid view</span></>, label: "Grid" },
+                { key: "list", icon: <><List className="size-4" aria-hidden="true" /><span className="sr-only">List view</span></>, label: "List" },
               ]}
             />
             <div className="min-w-0 flex-1">

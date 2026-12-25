@@ -58,6 +58,8 @@ export function animateThemeCircularExpansion(
         pseudoElement: "::view-transition-new(root)",
       }
     )
+  }).catch(() => {
+    // A newer theme change skipped this animation. The theme itself is already set.
   })
 }
 

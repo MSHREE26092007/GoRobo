@@ -7,6 +7,7 @@ import styles from "./moments.module.css"
 /** Seconds after the click. */
 export const GRIPS = 0.2
 export const LANDS = 0.9
+export const GONE = LANDS + 0.2 // the gripper has faded out
 export const ENDS = 1.5
 const RELEASES = 0.78
 
@@ -56,7 +57,7 @@ export function PickAndPlace({ from, cart, image, quantity, still }: Flight) {
       run(carrier.current, Array.from({ length: steps + 1 }, (_, i) => ({ transform: at(routeAt(route, smooth(i / steps))) })), GRIPS, RELEASES)
       run(carrier.current, [{ opacity: 0 }, { opacity: 1 }], 0, 0.08)
       run(claw.current, [{ transform: "translateY(-46px)" }, { transform: "none" }], 0, GRIPS - 0.05, "cubic-bezier(0.2, 0.8, 0.3, 1)")
-      run(claw.current, [{ transform: "none", opacity: 1 }, { transform: "translateY(-60px)", opacity: 0 }], RELEASES + 0.05, LANDS + 0.2, "ease-in")
+      run(claw.current, [{ transform: "none", opacity: 1 }, { transform: "translateY(-60px)", opacity: 0 }], RELEASES + 0.05, GONE, "ease-in")
       const [, left, right] = Array.from(claw.current?.children ?? [])
       for (const [jaw, side] of [[left, -1], [right, 1]] as const) {
         run(jaw, [{ transform: `translateX(${13 * side}px)` }, { transform: "none" }], GRIPS - 0.1, GRIPS, "ease-in")
@@ -68,7 +69,7 @@ export function PickAndPlace({ from, cart, image, quantity, still }: Flight) {
         { transform: `translate(${cart[0] - stop[0]}px, ${cart[1] - stop[1]}px) scale(0.2)`, opacity: 0 },
       ], RELEASES, LANDS, "ease-in")
       trace.current?.querySelectorAll("path").forEach((line) => run(line, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 0.06, RELEASES - 0.12, "ease-in-out"))
-      run(trace.current, [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], 0.04, LANDS + 0.2)
+      run(trace.current, [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], 0.04, GONE)
     }
     return () => running.forEach((a) => a.cancel())
     // A flight never changes once it has started.

@@ -858,6 +858,7 @@ export default function ProjectsHubPage() {
                     </div>
                     <input
                       type="range"
+                      aria-label="Estimated weight in grams"
                       min={10}
                       max={400}
                       step={5}
@@ -874,6 +875,7 @@ export default function ProjectsHubPage() {
                     </div>
                     <input
                       type="range"
+                      aria-label="Infill density in percent"
                       min={15}
                       max={100}
                       step={5}
@@ -884,8 +886,9 @@ export default function ProjectsHubPage() {
                   </div>
 
                   <div>
-                    <label className="block text-zinc-300 mb-1">Color / Finish:</label>
+                    <label htmlFor="print-color" className="block text-zinc-300 mb-1">Color / Finish:</label>
                     <select
+                      id="print-color"
                       value={printColor}
                       onChange={(e) => setPrintColor(e.target.value)}
                       className="w-full rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-xs text-white outline-none focus:border-purple-400"
@@ -1118,6 +1121,7 @@ export default function ProjectsHubPage() {
                                 <td className="py-2.5 px-4 text-center">
                                   <input
                                     type="checkbox"
+                                    aria-label={`Include ${catalogMatch ? catalogMatch.name : c.name}`}
                                     checked={isChecked && Boolean(catalogMatch)}
                                     disabled={!catalogMatch}
                                     onChange={() => toggleBOMItem(bp.id, c.id)}

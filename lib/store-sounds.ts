@@ -167,6 +167,7 @@ const playing = new Set<() => void>()
 let watching = false
 
 function play(score: Sound[]): () => void {
+  let out: GainNode | undefined
   try {
     const ctx = getOrderAudioContext("customer")
     if (!ctx) return () => {}
@@ -177,24 +178,25 @@ function play(score: Sound[]): () => void {
         if (!getOrderSoundsEnabled("customer")) playing.forEach((stop) => stop())
       })
     }
-    const out = ctx.createGain()
-    out.connect(ctx.destination)
-    schedule(ctx, out, score, ctx.currentTime + 0.02)
+    const gain = (out = ctx.createGain())
+    gain.connect(ctx.destination)
+    schedule(ctx, gain, score, ctx.currentTime + 0.02)
     const stop = () => {
       if (!playing.delete(stop)) return
       clearTimeout(timer)
       try {
-        out.gain.setTargetAtTime(0, ctx.currentTime, 0.03)
+        gain.gain.setTargetAtTime(0, ctx.currentTime, 0.03)
       } catch {
         // The context may be closed already.
       }
-      setTimeout(() => out.disconnect(), 250)
+      setTimeout(() => gain.disconnect(), 250)
     }
     const length = Math.max(...score.map((s) => s.at + s.length))
     const timer = setTimeout(stop, (length + 0.2) * 1000)
     playing.add(stop)
     return stop
   } catch {
+    out?.disconnect() // Whatever had started already must not play on, out of reach of the sound switch.
     return () => {} // Sound must never get in the way of shopping.
   }
 }
