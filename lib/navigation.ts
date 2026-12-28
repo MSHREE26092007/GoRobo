@@ -11,6 +11,7 @@ import {
   Cpu,
   Gamepad2,
   LayoutGrid,
+  ListPlus,
   Lightbulb,
   Microchip,
   Monitor,
@@ -43,6 +44,12 @@ export const SHOP_NAV_ITEMS: ShopNavItem[] = [
     href: "/",
     label: "All Products",
     icon: LayoutGrid,
+  },
+  {
+    href: "/send-list",
+    label: "Send whole list",
+    icon: ListPlus,
+    iconClassName: "text-emerald-500",
   },
   {
     href: "/projects",

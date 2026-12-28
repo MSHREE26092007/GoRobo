@@ -10,6 +10,7 @@ import {
   CodeXml,
   Info,
   LayoutGrid,
+  ListPlus,
   Mail,
   MessageCircle,
   Package,
@@ -195,6 +196,12 @@ export function SiteSidebar({
             label="All Products"
             isActive={pathname === "/" && activeCategory === null}
             onClick={() => selectCategory(null)}
+          />
+          <SidebarItem
+            icon={<ListPlus className="size-5 text-emerald-500" aria-hidden="true" />}
+            label="Send whole list"
+            isActive={pathname === "/send-list"}
+            onClick={() => router.push("/send-list")}
           />
           <SidebarItem
             icon={<Bot className="size-5 text-emerald-400" aria-hidden="true" />}

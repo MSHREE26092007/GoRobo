@@ -1700,6 +1700,12 @@ export function AdminClientDashboard({
               </span>
             </button>
 
+            <a
+              href="https://gorobo-admin.vercel.app/#component-lists"
+              className="rounded-xl bg-emerald-500/10 px-4 py-2.5 text-sm font-bold text-emerald-300 hover:bg-emerald-500/20"
+            >
+              Component lists ↗
+            </a>
             <button
               type="button"
               onClick={() => setActiveSection("components")}

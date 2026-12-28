@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { ArrowDown, ArrowRight, BrainCircuit, Mic, Scan } from "lucide-react"
+import { ArrowDown, ArrowRight, BrainCircuit, ListPlus, Mic, Scan } from "lucide-react"
 import { useVoiceAgent } from "@/components/voice/VoiceAgentContext"
 import { SceneLoader } from "./SceneLoader"
 import { scrollToId } from "./scroll-to"
@@ -32,6 +32,9 @@ export function RoboticsHero() {
           </Link>
         </div>
         <ul className={styles.shortcuts} aria-label="More tools">
+          <li>
+            <Link href="/send-list"><ListPlus className="size-4" aria-hidden="true" /> Send whole list</Link>
+          </li>
           <li>
             <button type="button" onClick={() => openVoiceAgent()}><Mic className="size-4" aria-hidden="true" /> Talk to the voice agent</button>
           </li>
