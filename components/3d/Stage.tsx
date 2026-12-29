@@ -195,11 +195,13 @@ type StageProps = SceneProps & {
   placeTurn?: number
   /** Brightness of the photographed light, the key light and the coloured rim lights. */
   light?: { place?: number; key?: number; rim?: number; keyColor?: string }
+  /** Leave the background see-through, for a backdrop painted by the page. */
+  clear?: boolean
 }
 
 export function Stage({
   tier, active, reducedMotion, onReady, onLost, children, camera, shadowSize = 5, fog, keyLight = [4.5, 7, 4],
-  place = "indoor", sceneKey, ownReady = false, fresh = false, placeTurn = 0, light,
+  place = "indoor", sceneKey, ownReady = false, fresh = false, placeTurn = 0, light, clear = false,
 }: StageProps) {
   usePointerTracking()
   const materials = useMemo(() => new MaterialLibrary(tier === "high", fresh), [tier, fresh])
@@ -228,7 +230,7 @@ export function Stage({
       frameloop={front ? "always" : "demand"}
       dpr={density}
       shadows={high ? "percentage" : false}
-      gl={{ antialias: true, alpha: false, powerPreference: "high-performance", stencil: false }}
+      gl={{ antialias: true, alpha: clear, powerPreference: "high-performance", stencil: false }}
       camera={{ position: camera?.position ?? [0, 2, 8], fov: camera?.fov ?? 35, near: 0.1, far: 140 }}
       style={{ touchAction: "pan-y" }}
       onCreated={({ gl }) => {
@@ -238,7 +240,7 @@ export function Stage({
         gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production"
       }}
     >
-      <color attach="background" args={[BACKDROP]} />
+      {!clear && <color attach="background" args={[BACKDROP]} />}
       {fog && <fog attach="fog" args={[BACKDROP, fog[0], fog[1]]} />}
       <StageContext.Provider value={info}>
         <Density tier={tier} onChange={setDensity} />
