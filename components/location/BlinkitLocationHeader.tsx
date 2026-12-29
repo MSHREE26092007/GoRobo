@@ -26,7 +26,7 @@ export function BlinkitLocationHeader() {
     : "Select Location"
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-emerald-500/20 bg-background/95 backdrop-blur-md transition-all">
+    <header className="sticky top-0 z-40 w-full overflow-x-clip border-b border-emerald-500/20 bg-background/95 backdrop-blur-md transition-all">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-3 sm:px-6 gap-2">
         {/* Left: Mobile Menu Trigger + Blinkit/Zepto Live Location & Minutes Indicator */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">

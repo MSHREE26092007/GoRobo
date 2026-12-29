@@ -52,7 +52,7 @@ export function CartProductSearch() {
   }, [query, catalogItems])
 
   const handleAdd = (product: Product, button: HTMLElement) => {
-    triggerFlyToCart(button, product.image)
+    triggerFlyToCart(button.parentElement, product.image, button)
     addItem(product)
     setJustAdded(product.id)
     if (addedTimer.current) clearTimeout(addedTimer.current)

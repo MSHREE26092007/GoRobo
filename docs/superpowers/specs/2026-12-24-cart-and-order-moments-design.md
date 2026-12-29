@@ -1,5 +1,8 @@
 # Cart and order moments
 
+> Update, 2026-12-29: the gripper is gone. The product's own photo now goes into the cart icon, with the
+> same sounds and times (`components/motion/PhotoFlight.tsx`). The order scene is unchanged.
+
 **Why:** adding to the cart and placing an order should feel like a robotics
 store, be memorable, and make it obvious that the click worked.
 
