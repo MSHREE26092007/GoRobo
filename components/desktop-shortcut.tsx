@@ -132,6 +132,12 @@ export function DesktopShortcut({ name, children, className = "", onMoveStart }:
     moved.current = false
     const button = (e.target as Element).closest("button")
     if (!button || button.parentElement !== e.currentTarget) return
+    // Moving the button can reveal a draggable product image under the press.
+    // Suppress native image dragging so the browser doesn't cancel our pointer.
+    if (e.pointerType === "mouse") {
+      e.preventDefault()
+      button.focus({ preventScroll: true })
+    }
     const r = e.currentTarget.getBoundingClientRect()
     button.setPointerCapture(e.pointerId)
     drag.current = {

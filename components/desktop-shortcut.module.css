@@ -80,7 +80,11 @@
   max-height: var(--menu-height, calc(100dvh - 268px));
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 5px;
+  padding: 8px;
+  background: var(--sidebar);
+  border: 1px solid var(--sidebar-border);
+  border-radius: 19px;
+  box-shadow: 0 8px 34px #0003;
 }
 .shortcut[data-direction="down"] .menu {
   top: calc(100% + 10px);

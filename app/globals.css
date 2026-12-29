@@ -607,3 +607,9 @@ aside[data-state="collapsed"] .gorobo-sidebar-scroll::-webkit-scrollbar {
 @media (width < 48rem), (hover: none) and (pointer: coarse) {
   .gorobo-store .store-desktop-shortcut { display: none; }
 }
+
+/* The library sidebar defaults to z-50. Keep left-docked shortcuts reachable
+   above navigation, while dialogs can still cover the shortcuts. */
+@media (width >= 48rem) {
+  .gorobo-store > aside[data-state] { z-index: 39; }
+}
