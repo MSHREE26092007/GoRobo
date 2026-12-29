@@ -6,6 +6,7 @@ import { ArrowRight, ShoppingCart } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Button } from "@amazecontinuityprojects/amazeui"
 import { useCart } from "@/components/cart-context"
+import { DesktopShortcut } from "./desktop-shortcut"
 import { CartPointer } from "./cart-pointer"
 import { useFlyToCart } from "@/components/motion/FlyToCartContext"
 import { formatINR } from "@/lib/products"
@@ -125,7 +126,7 @@ export function FloatingCartButton() {
   return (
     <>
       <CartPointer />
-      <div className="store-desktop-shortcut fixed bottom-20 right-20 md:bottom-5 md:right-[240px] z-40">
+      <DesktopShortcut name="cart">
         <AnimatePresence>
           {cartRippleKey > 0 && (
             <motion.span
@@ -147,8 +148,7 @@ export function FloatingCartButton() {
           type="button"
           onClick={() => router.push("/cart")}
           aria-label={count > 0 ? `View Cart, ${count} items` : "View Cart"}
-          title="View Cart"
-          layout
+          title="View cart · Drag to move or dock at an edge · Home to reset"
           animate={
             isCartBouncing
               ? {
@@ -169,7 +169,7 @@ export function FloatingCartButton() {
           <div className="relative flex items-center justify-center">
             <ShoppingCart className="size-5 shrink-0" aria-hidden="true" />
             {count > 0 && (
-              <span className="ml-1.5 inline-flex h-5 min-w-5 overflow-hidden items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-black leading-none text-emerald-700 shadow-xs">
+              <span data-cart-count="" className="ml-1.5 inline-flex h-5 min-w-5 overflow-hidden items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-black leading-none text-emerald-700 shadow-xs">
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span
                     key={count}
@@ -187,14 +187,14 @@ export function FloatingCartButton() {
           </div>
 
           {count > 0 && (
-            <div className="hidden sm:flex items-center gap-1.5 text-xs font-bold leading-none whitespace-nowrap">
+            <div data-shortcut-label="" className="hidden sm:flex items-center gap-1.5 text-xs font-bold leading-none whitespace-nowrap">
               <span className="font-mono">{formatINR(total)}</span>
               <span className="opacity-80">&middot; View Cart</span>
               <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
             </div>
           )}
         </motion.button>
-      </div>
+      </DesktopShortcut>
     </>
   )
 }

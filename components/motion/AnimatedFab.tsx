@@ -1,8 +1,10 @@
 "use client"
 
-import React, { useState, useRef } from "react"
+import React, { useState, useRef, useEffect } from "react"
 import { motion, AnimatePresence, useSpring } from "framer-motion"
-import { Plus, MessageCircle, Radio, Mail, ArrowUp } from "lucide-react"
+import { Plus } from "lucide-react"
+import { DesktopShortcut } from "../desktop-shortcut"
+import styles from "../desktop-shortcut.module.css"
 
 interface ActionItem {
   icon: React.ReactNode
@@ -24,12 +26,31 @@ export function AnimatedFab({
   const [isHovered, setIsHovered] = useState(false)
   const buttonRef = useRef<HTMLButtonElement | null>(null)
 
+  useEffect(() => {
+    if (!isOpen) return
+    function outside(e: PointerEvent) {
+      if (!buttonRef.current?.parentElement?.contains(e.target as Node)) setIsOpen(false)
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setIsOpen(false)
+        buttonRef.current?.focus()
+      }
+    }
+    document.addEventListener("pointerdown", outside)
+    document.addEventListener("keydown", escape)
+    return () => {
+      document.removeEventListener("pointerdown", outside)
+      document.removeEventListener("keydown", escape)
+    }
+  }, [isOpen])
+
   // Magnetic spring physics
   const springX = useSpring(0, { stiffness: 350, damping: 22 })
   const springY = useSpring(0, { stiffness: 350, damping: 22 })
 
   const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (!buttonRef.current || typeof window === "undefined" || window.matchMedia("(hover: none)").matches) return
+    if (e.buttons || !buttonRef.current || typeof window === "undefined" || window.matchMedia("(hover: none)").matches) return
     const rect = buttonRef.current.getBoundingClientRect()
     const centerX = rect.left + rect.width / 2
     const centerY = rect.top + rect.height / 2
@@ -47,7 +68,14 @@ export function AnimatedFab({
   }
 
   return (
-    <div className={`store-desktop-shortcut fixed bottom-36 right-4 md:bottom-[136px] md:right-5 z-40 flex flex-col items-end gap-3 ${className}`}>
+    <DesktopShortcut
+      name="actions"
+      className={className}
+      onMoveStart={() => {
+        setIsOpen(false)
+        handleMouseLeave()
+      }}
+    >
       {/* Actions Speed-dial list */}
       <AnimatePresence>
         {isOpen && (
@@ -56,7 +84,7 @@ export function AnimatedFab({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.9 }}
             transition={{ duration: 0.22, ease: "easeOut" }}
-            className="flex flex-col items-end gap-2.5 pb-1"
+            className={`${styles.menu} flex flex-col items-end gap-2.5`}
           >
             {actions.map((act, idx) => (
               <motion.div
@@ -65,7 +93,7 @@ export function AnimatedFab({
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 10 }}
                 transition={{ delay: idx * 0.04, duration: 0.2 }}
-                className="flex items-center gap-2.5"
+                className="flex shrink-0 items-center gap-2.5"
               >
                 <span className="rounded-lg bg-popover/90 px-2.5 py-1 text-xs font-medium text-popover-foreground shadow-md backdrop-blur-md border border-border/60">
                   {act.label}
@@ -102,6 +130,7 @@ export function AnimatedFab({
         whileTap={{ scale: 0.92 }}
         onClick={() => setIsOpen((prev) => !prev)}
         className="relative flex size-14 items-center justify-center rounded-full bg-emerald-600 dark:bg-emerald-500 text-white shadow-xl shadow-emerald-500/25 border-2 border-emerald-400/40 hover:bg-emerald-500 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        title="Quick actions · Drag to move or dock at an edge · Home to reset"
         aria-label="Quick actions"
         aria-expanded={isOpen}
       >
@@ -120,7 +149,7 @@ export function AnimatedFab({
           <Plus className="size-6 stroke-[2.5]" aria-hidden="true" />
         </motion.div>
       </motion.button>
-    </div>
+    </DesktopShortcut>
   )
 }
 

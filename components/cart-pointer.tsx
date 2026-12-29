@@ -6,7 +6,7 @@ import styles from "./cart-pointer.module.css"
 
 const cartTarget = '[data-sticky-cart], [data-floating-cart], button[title="Cart"]'
 const skip =
-  'input, textarea, select, [contenteditable="true"], [role="dialog"], [aria-modal="true"], aside, nav, video, iframe'
+  'input, textarea, select, [contenteditable="true"], [role="dialog"], [aria-modal="true"], aside, nav, video, iframe, [data-desktop-shortcut]:not([data-desktop-shortcut="cart"])'
 type Feedback = { productId: string; quantity: number }
 
 export function CartPointer() {
