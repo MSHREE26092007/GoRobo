@@ -30,6 +30,7 @@ export function LocationPickerModal() {
     closeLocationModal,
     detectCurrentLocation,
     updateCoordinates,
+    confirmLocation,
     selectAreaPreset,
     isDetecting,
     error,
@@ -72,6 +73,7 @@ export function LocationPickerModal() {
           <button
             type="button"
             onClick={closeLocationModal}
+            aria-label="Close"
             className="flex size-8 items-center justify-center rounded-full bg-secondary/80 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
           >
             <X className="size-4" />
@@ -161,7 +163,7 @@ export function LocationPickerModal() {
               </div>
               <button
                 type="button"
-                onClick={closeLocationModal}
+                onClick={confirmLocation}
                 className="shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-colors cursor-pointer"
               >
                 Confirm Location

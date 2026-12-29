@@ -16,7 +16,7 @@ import {
   Truck,
 } from "lucide-react"
 import { formatINR } from "@/lib/products"
-import { deliveryLabel } from "@/lib/store-facts"
+import { deliveryLabel, orderSeal } from "@/lib/store-facts"
 import { buildOrderInvoicePdfUrl, sanitizeInvoicePdfFilename } from "@/lib/orders-local"
 import { GoRoboLogo } from "@/components/gorobo-logo"
 import {
@@ -159,7 +159,7 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
           <div className="flex items-center gap-2">
             <span className={`flex h-2.5 w-2.5 rounded-full ${isDelivered ? "bg-emerald-500 animate-pulse" : "bg-blue-500"}`} />
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {isDelivered ? "Official Tax Invoice (Delivered & Verified)" : "Official Tax Invoice Preview"}
+              {isDelivered ? "Official Tax Invoice (Delivered)" : "Official Tax Invoice Preview"}
             </span>
           </div>
 
@@ -214,7 +214,7 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
             <div>
               <p className="font-bold">Computer-Generated Tax Invoice</p>
               <p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">
-                Generated upon delivery verification on {deliveredDate}. Valid for 100% academic reimbursement, hackathon lab funding &amp; GST ITC.
+                Generated on delivery, {deliveredDate}. Keep it for your college or company records.
               </p>
             </div>
           </div>
@@ -384,18 +384,17 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
           </div>
         </div>
 
-        {/* Digital Signature & Verification Footer */}
+        {/* Company & order status footer */}
         <div className="flex flex-col sm:flex-row justify-between items-end border-t border-slate-200 pt-6 text-[11px] text-slate-500">
           <div>
             <p className="font-bold text-slate-700">{COMPANY_FULL_LEGAL_NAME} &bull; {BRAND_NAME}</p>
-            <p>Verification Token: <span className="font-mono font-semibold">{invoiceNo}-VERIFIED</span></p>
-            <p>This is a computer-certified electronic Tax Invoice. No physical signature required.</p>
+            <p>This is a computer-generated Tax Invoice. No physical signature required.</p>
           </div>
 
           <div className="mt-4 sm:mt-0 text-center sm:text-right">
-            <div className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-emerald-800 font-bold">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              <span>{isDelivered ? "Delivered & Digitally Certified" : "Digitally Certified & Authorized"}</span>
+            <div className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-bold ${isDelivered ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-slate-300 bg-slate-50 text-slate-700"}`}>
+              {isDelivered && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
+              <span>{orderSeal(order.status)}</span>
             </div>
           </div>
         </div>

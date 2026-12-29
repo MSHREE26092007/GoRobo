@@ -44,6 +44,8 @@ interface DeliveryLocationContextType {
   closeLocationModal: () => void
   detectCurrentLocation: (options?: DetectLocationOptions) => Promise<void>
   updateCoordinates: (nextCoords: GeoCoordinates) => Promise<void>
+  /** The visitor agrees with the place on screen, even when it is the one we suggested. */
+  confirmLocation: () => void
   selectAreaPreset: (presetId: string) => void
   setManualAddress: (customText: string, pincode?: string) => void
 }
@@ -180,6 +182,15 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
     saveAddress(resolved)
   }, [])
 
+  const confirmLocation = useCallback(() => {
+    setIsLocationChosen(true)
+    saveAddress(address)
+    // A named area is remembered between visits; an exact pin never is.
+    const area = POPULAR_CHENNAI_AREAS.find((p) => p.coords === address.coordinates)
+    if (area) saveAreaPresetId(area.id)
+    setIsModalOpen(false)
+  }, [address])
+
   // Preset Area Selector (e.g. Guindy, T. Nagar, Anna Nagar, OMR, etc.)
   const selectAreaPreset = useCallback((presetId: string) => {
     selectionGenRef.current += 1
@@ -244,6 +255,7 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
         closeLocationModal: () => setIsModalOpen(false),
         detectCurrentLocation,
         updateCoordinates,
+        confirmLocation,
         selectAreaPreset,
         setManualAddress,
       }}

@@ -294,7 +294,7 @@ export function VideoMotionModal({
 
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-[10px] text-zinc-400 bg-zinc-900/80 px-2 py-0.5 rounded border border-zinc-800">
-                    1080p · Studio Live
+                    Animation
                   </span>
                   <button
                     type="button"

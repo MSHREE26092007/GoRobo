@@ -26,7 +26,7 @@ import {
   getSceneProductPoster,
 } from "@/lib/hardware-motion"
 import { buildInquiryUrl } from "@/lib/contact"
-import { deliveryTimeText } from "@/lib/store-facts"
+import { deliverySummary } from "@/lib/store-facts"
 import { useCart } from "@/components/cart-context"
 import { useFlyToCartTrigger } from "@/components/motion/FlyToCartContext"
 
@@ -279,7 +279,7 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                 {product.inStock && (
                   <div className="flex items-center gap-2 rounded-xl bg-amber-500/10 border border-amber-500/20 px-3 py-2 text-xs font-semibold text-amber-700 dark:text-amber-400">
                     <span className="text-sm">⚡</span>
-                    <span><strong>Buzz Delivery</strong> in Chennai, or courier across India. {deliveryTimeText("buzz")}.</span>
+                    <span>{deliverySummary()}</span>
                   </div>
                 )}
 

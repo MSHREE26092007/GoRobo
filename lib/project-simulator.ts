@@ -774,7 +774,7 @@ export function inferComponentSpec(product: Product, roleHint?: SlotRole): Compo
     peakCurrentMa: roleHint === "wiring" ? 0 : 35,
     weightGrams: fallbackWeight,
     interfaces: roleHint === "wiring" ? ["Breadboard / Dupont Bus"] : ["GPIO"],
-    summary: product.description || "Verified Go RoBo catalog robotics component",
+    summary: product.description || "Robotics part from the Go RoBo catalogue",
   }
 }
 

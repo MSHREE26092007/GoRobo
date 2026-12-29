@@ -1080,7 +1080,7 @@ function TrackContent() {
                       Official Tax Invoice &amp; Bill Ready
                     </h4>
                     <p className="mt-0.5 text-xs text-white/60">
-                      Invoice with complete company details (SHREE GROUPS OF COMPANIES / Go RoBo), HSN codes, and verified delivery seal.
+                      Invoice with complete company details (SHREE GROUPS OF COMPANIES / Go RoBo), HSN codes, and the order status.
                     </p>
                   </div>
                 </div>

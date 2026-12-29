@@ -1,7 +1,7 @@
 import { publicCode } from "@/lib/private-delivery"
 import { NextRequest, NextResponse } from "next/server"
 import { findOrderByTracking } from "@/lib/orders-db"
-import { deliveryLabel } from "@/lib/store-facts"
+import { confirmedDeliveryTime, deliveryName, orderSeal } from "@/lib/store-facts"
 import {
   COMPANY_FULL_LEGAL_NAME,
   BRAND_NAME,
@@ -100,9 +100,9 @@ function buildPdfBytes(order: OrderData): Buffer {
 
   const customerName = order?.customer_name || (order as any)?.customerName || (order as any)?.name || "Valued Maker"
   const phone = order?.phone || "+91 91504 74495"
-  const deliveryModeStr = deliveryLabel(
+  const deliveryMode =
     order?.delivery_mode === "buzz" || order?.delivery_mode === "bolt" ? order.delivery_mode : "normal"
-  )
+  const deliveryTime = confirmedDeliveryTime(deliveryMode)
 
   const carrierStr = order.carrier || "Not assigned"
 
@@ -148,7 +148,7 @@ function buildPdfBytes(order: OrderData): Buffer {
       70,
       7.5,
       "0.5 0.55 0.6",
-      `This is a computer-certified electronic Tax Invoice (Page ${pageNum}). No physical signature is required.`
+      `This is a computer-generated Tax Invoice (Page ${pageNum}). No physical signature is required.`
     )
     drawPdfText(
       lines,
@@ -189,7 +189,7 @@ function buildPdfBytes(order: OrderData): Buffer {
     lines.push("0.1 0.65 0.35 rg")
     lines.push("380 710 175 42 re S")
     drawPdfText(lines, 392, 738, 10, "0.05 0.55 0.25", "TAX INVOICE - DELIVERED")
-    drawPdfText(lines, 392, 724, 8, "0.1 0.5 0.2", `Delivery Verified: ${deliveredDateStr}`)
+    drawPdfText(lines, 392, 724, 8, "0.1 0.5 0.2", `Delivered: ${deliveredDateStr}`)
     drawPdfText(lines, 392, 714, 8, "0.1 0.5 0.2", paymentLabel)
   } else {
     lines.push("0.94 0.96 0.99 rg")
@@ -225,7 +225,8 @@ function buildPdfBytes(order: OrderData): Buffer {
 
   drawPdfText(lines, 400, 662, 8.5, "0.1 0.15 0.2", customerName)
   drawPdfText(lines, 400, 648, 8.5, "0.1 0.15 0.2", phone)
-  drawPdfText(lines, 400, 634, 8.5, "0.1 0.15 0.2", deliveryModeStr.slice(0, 24))
+  drawPdfText(lines, 400, 634, 8.5, "0.1 0.15 0.2", deliveryName(deliveryMode))
+  if (deliveryTime) drawPdfText(lines, 400, 622, 8.5, "0.1 0.15 0.2", deliveryTime.slice(0, 32))
 
   drawTableHeader(605)
   let currentY = 582
@@ -313,7 +314,7 @@ function buildPdfBytes(order: OrderData): Buffer {
   drawPdfText(lines, 318, summaryY - 58, 10, "0.05 0.35 0.75", "Total Amount Payable:")
   drawPdfText(lines, 485, summaryY - 58, 10, "0.05 0.35 0.75", `INR ${grandTotal}`)
 
-  // Certification Seal & Policies Box (Bottom Left)
+  // Order Status & Policies Box (Bottom Left)
   lines.push("0.97 0.98 0.99 rg")
   lines.push(`40 ${summaryY - 78} 250 86 re f`)
   lines.push("0.85 0.88 0.92 rg")
@@ -325,7 +326,7 @@ function buildPdfBytes(order: OrderData): Buffer {
     summaryY - 10,
     8,
     "0.05 0.45 0.35",
-    isDelivered ? "ORDER DELIVERED" : "ORDER CONFIRMED"
+    orderSeal(order.status)
   )
   drawPdfText(
     lines,
@@ -351,7 +352,6 @@ function buildPdfBytes(order: OrderData): Buffer {
     "0.35 0.4 0.45",
     "Go RoBo - SHREE GROUPS OF COMPANIES"
   )
-  drawPdfText(lines, 50, summaryY - 60, 7, "0.35 0.4 0.45", `Auth Token: ${invoiceId}-VERIFIED`)
 
   drawPageFooter(pages.length + 1)
   pages.push(lines)

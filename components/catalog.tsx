@@ -261,9 +261,11 @@ export function Catalog() {
             title=""
             meta={
               <div className="flex items-center gap-2">
-                <Badge variant="info" size="sm">
-                  {totalProducts === null ? "Loading products…" : <SlotCounter value={totalProducts} suffix="products" />}
-                </Badge>
+                {(totalProducts !== null || source === "loading") && (
+                  <Badge variant="info" size="sm">
+                    {totalProducts === null ? "Loading products…" : <SlotCounter value={totalProducts} suffix="products" />}
+                  </Badge>
+                )}
                 <button
                   type="button"
                   onClick={openLocationModal}

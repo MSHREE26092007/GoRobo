@@ -111,7 +111,7 @@ export default function BillingPage() {
             <span>Billing, Addresses &amp; Tax Profile</span>
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
-            Manage your saved delivery addresses and download certified GST vouchers for college or lab reimbursements.
+            Manage your saved delivery addresses and download GST invoices for college or lab reimbursements.
           </p>
         </div>
 
@@ -141,7 +141,7 @@ export default function BillingPage() {
               <span>College &amp; Corporate Reimbursement Invoices</span>
             </h2>
             <p className="text-xs text-muted-foreground mb-4">
-              Your downloadable GST PDF vouchers below use the verified recipient name, phone, and delivery address from your checkout order. Add your lab or institution name as the recipient/address label when saving an address above, or contact support for custom proforma PO vouchers.
+              Your downloadable GST invoices below use the recipient name, phone, and delivery address from your checkout order. Add your lab or institution name as the recipient/address label when saving an address above, or contact support for custom proforma PO vouchers.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <CallButton variant="outline" topic="College Lab GST / Proforma PO Billing" />
@@ -190,7 +190,7 @@ export default function BillingPage() {
               </div>
             ) : (
               <div className="py-6 text-center text-xs text-muted-foreground">
-                No orders placed yet. Orders placed online will generate certified GST invoices here.
+                No orders placed yet. Orders placed online will show their GST invoices here.
               </div>
             )}
           </div>

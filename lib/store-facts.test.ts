@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { catalogueSize, deliveryLabel, deliveryTimeText } from "@/lib/store-facts"
+import { catalogueSize, deliveryLabel, deliverySummary, deliveryTimeText, orderSeal } from "@/lib/store-facts"
 
 describe("delivery times", () => {
   const confirmed = { buzz: "60 to 90 minutes", normal: "3 to 5 days" }
@@ -23,9 +23,27 @@ describe("delivery times", () => {
     expect(deliveryLabel("normal", confirmed)).toBe("Normal Delivery (3 to 5 days)")
   })
 
+  it("keeps each time with its own delivery when both are described together", () => {
+    expect(deliverySummary(unconfirmed)).toBe(
+      "Buzz Delivery in Chennai, or courier across India. Time confirmed after you order."
+    )
+    expect(deliverySummary(confirmed)).toBe("Buzz Delivery in Chennai: 60 to 90 minutes. Courier across India: 3 to 5 days.")
+    expect(deliverySummary({ buzz: "60 to 90 minutes", normal: null })).toBe(
+      "Buzz Delivery in Chennai: 60 to 90 minutes. Courier across India: time confirmed after you order."
+    )
+  })
+
   it("never borrows the Buzz time for Bolt orders", () => {
     expect(deliveryTimeText("bolt", confirmed)).toBe("Time confirmed after you order")
     expect(deliveryLabel("bolt", confirmed)).toBe("Bolt Delivery (Chennai)")
+  })
+})
+
+describe("orderSeal", () => {
+  it("states only what the order's status shows", () => {
+    expect(orderSeal("delivered")).toBe("ORDER DELIVERED")
+    expect(orderSeal("cancelled")).toBe("ORDER CANCELLED")
+    for (const status of ["pending", "processing", "shipped", undefined]) expect(orderSeal(status)).toBe("ORDER RECEIVED")
   })
 })
 

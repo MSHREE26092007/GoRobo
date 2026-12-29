@@ -52,7 +52,7 @@ async function verifyScreenUI() {
   assert(homeHtml.includes("Build Projects"), "Sidebar displays 'Build Projects' tab")
   assert(homeHtml.includes("Go RoBo"), "Brand header and logo rendered on screen")
   assert(homeHtml.includes("Cart") || homeHtml.includes("/cart"), "Shopping cart indicator rendered")
-  assert(homeHtml.includes("Delivered in Minutes"), "'Delivered in Minutes' hyper-local delivery badge rendered")
+  assert(homeHtml.includes("Buzz Delivery"), "Buzz Delivery is shown on the homepage")
 
   // 3. Cloaked Owner Admin Dashboard Screen
   console.log("\n🔹 3. Testing Cloaked Owner Admin Screen (/admin?key=...)")

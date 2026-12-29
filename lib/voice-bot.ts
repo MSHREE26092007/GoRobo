@@ -294,7 +294,7 @@ function searchKnowledgeBase(query: string): string {
       `We sell ESP32 and Arduino boards, sensors, motors, drone parts and power modules. ` +
       `Prices and stock are on each product page; no price is known here. ` +
       `We offer Normal Delivery all over India by courier, and express Buzz Delivery inside Chennai. ` +
-      `The delivery time is confirmed after the order. ` +
+      `Buzz time: ${deliveryTimeText("buzz")}. Normal time: ${deliveryTimeText("normal")}. ` +
       `Flat 2 percent discount on all orders. 7 day warranty on all components.`
     )
   }
@@ -418,7 +418,7 @@ function buildLocalReply(query: string, context: string): string {
     return "We sell ESP32 and Arduino boards. The ESP32 has WiFi and Bluetooth, so it is great for IoT projects. Today's price and stock are on the product page. Would you like our team to call you back with a quote?"
   }
   if (q.match(/deliver|buzz|ship|express/)) {
-    return "We offer normal delivery all over India at a flat fifty rupees charge, and express Buzz Delivery inside Chennai. We confirm the delivery time once you have ordered. Which delivery would you prefer?"
+    return `We offer normal delivery all over India at a flat fifty rupees charge, and express Buzz Delivery inside Chennai. Normal Delivery: ${deliveryTimeText("normal")}. Buzz Delivery: ${deliveryTimeText("buzz")}. Which delivery would you prefer?`
   }
   if (q.match(/price|cost|how much|rate/)) {
     return "Today's price for every part is on its product page. We also offer a flat two percent discount on the final quotation. Can I help you find a specific component?"

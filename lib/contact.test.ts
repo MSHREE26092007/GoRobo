@@ -10,6 +10,7 @@ import {
   WHATSAPP_NUMBER,
   type CartLine,
 } from "@/lib/contact"
+import { deliveryLabel } from "@/lib/store-facts"
 import type { Product } from "@/lib/products"
 
 const product = (overrides: Partial<Product> = {}): Product => ({
@@ -81,7 +82,7 @@ describe("buildCartInquiryUrl", () => {
 
     const normal = decodeWaText(buildCartInquiryUrl(lines, "normal"))
     expect(normal).toContain("Delivery: Normal Delivery")
-    expect(normal).not.toMatch(/\d days/)
+    expect(normal).toContain(`Delivery: ${deliveryLabel("normal")}`)
   })
 
   it("accepts an options object with customer details", () => {

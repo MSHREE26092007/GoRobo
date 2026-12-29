@@ -49,11 +49,13 @@ const DELIVERY = "deliver|dispatch|express|buzz|chennai|courier|shipping|(?<!on-
 const TIME = "(?:\\d+|in|within)\\s*(?:(?:-|–|to|से|முதல்)\\s*\\d+)?\\s*-?\\s*(?:mins?\\b|minutes?\\b|hours?\\b|hrs?\\b|h\\b|(?:business |working )?days?\\b|நிமிட|मिनट|வேலை நாட்|நாட்கள|दिन|कार्य)"
 
 const UNPROVEN: [string, RegExp][] = [
-  ["a fixed product count", /\b\d[\d,]*\s*\+\s*(?:[a-z&]+\s+){0,3}(?:skus?|components|parts|products|items)\b|\b6[,.]?(?:568|569|960)\b|\d+\+ SKU/i],
+  ["a fixed product count", /\b\d[\d,]*\s*\+\s*(?:[a-z&-]+\s+){0,3}(?:skus?|components|parts|products|items)\b|\b6[,.]?(?:568|569|960)\b|\d+\+ SKU/i],
   ["a delivery time", new RegExp(`(?:${DELIVERY})[^.]{0,60}?\\b${TIME}|${TIME}[^.]{0,45}?(?:${DELIVERY})`, "i")],
-  ["a delivery time", /delivered in minutes|\bin minutes\b|\d\s*mins?\b(?=.*(?:badge|hub))|same[- ]day|\b1-day\b|\d+-min\b|minutes delivery|dynamic (?:delivery )?minutes|turnaround in hours|lead time: \d|^\W*minutes$/i],
+  ["a delivery time", /delivered in minutes|\bin minutes\b|\d\s*mins?\b(?=.*(?:badge|hub))|same[- ]day|\b1-day\b|\d+-min\b|minutes delivery|dynamic (?:delivery )?minutes|turnaround in hours|rapid turnaround|lead time: \d|^\W*minutes$/i],
   ["a live feed that does not exist", /live (?:gps (?!location)|telemetry (?!screen)|telemetry$|courier|rider|dispatch|delivery time|sync|whatsapp tracking|semantic|hardware sourcing|time|arrival)|real-?time (?:gps|inventory|tracking|order|stock)|gps (?:courier|telemetry|locked)|satellite telemetry|dispatch telemetry|fulfillment telemetry|express telemetry|delivery telemetry|telemetry scan|telemetry initiali[sz]ed|live demo/i],
   ["an unproven quality claim", /pre-?tested|\b\d+(?:\.\d+)?%\s*(?:match|on-?time|accura|qa|pre)|on-time record|\bqa verified\b|voltage tested|pre-dispatch qa|qa check|qa batch|bench-tested|quality inspected|inspection passed|packaging certificate|(?:qa|inspection|security|holographic) seal|components? (?:are |is |undergo |are undergoing )?(?:tested|inspected|inspection)|safety inspection|tested batch|stage · vcc|pin 1-4 · i\/o|inspect pinouts|factory calibrated|bootloader verified|verified tolerance|bench qc|barcode qa|verified for (?:high|robotics)|validated for|sealed packaging|100% genuine|gorobo genuine|most popular|latency: \d|in \d+\s?ms\b/i],
+  ["a certificate nobody issued", /(?:digitally|computer)[- ]certified|certified (?:gst|invoice|tax)|-VERIFIED$|(?:verified|certified) delivery seal|delivered & verified|valid for 100%|verified go robo/i],
+  ["a video that is really an animation", /4k (?:cinematic|assembly|video)|1080p|studio live/i],
   ["an unproven ranking", /world(?:'|’|&apos;)?s most|india(?:'|’|&apos;)?s (?:leading|premier|largest|#1|best)/i],
 ]
 
@@ -70,6 +72,8 @@ describe("claims the shop makes to customers", () => {
     for (const claim of [
       "6,960+ active SKUs",
       "380+ Drone Flight SKUs",
+      "380+ In-Stock SKUs",
+      "890+ In-Stock SKUs",
       "Delivered in Minutes",
       "Buzz Delivery (2-4 hours via Porter)",
       "Standard Courier (1-3 Days)",
@@ -83,6 +87,10 @@ describe("claims the shop makes to customers", () => {
       "⚡ Minutes",
       "Tested Batch",
       "STAGE · VCC",
+      "Digitally Certified & Authorized",
+      "Watch 4K Assembly Video",
+      "printed with rapid turnaround",
+      "Valid for 100% academic reimbursement",
       "The world's most intelligent engine",
     ]) {
       expect(flagged(claim), claim).toBe(true)
