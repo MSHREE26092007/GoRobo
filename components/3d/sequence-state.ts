@@ -14,6 +14,8 @@ export type SequenceState = {
   camera: { x: number; y: number; z: number; lookY: number }
   /** 0 parked, 1 driven forward with the sensor scanning. */
   drive: number
+  /** Moves the story on by this many seconds. The scene calls it each frame, once the timeline has loaded. */
+  play?: (dt: number) => void
 }
 
 const each = (v: number) => Object.fromEntries(PARTS.map((p) => [p, v])) as Record<PartName, number>

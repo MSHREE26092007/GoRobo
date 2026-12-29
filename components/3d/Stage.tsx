@@ -120,13 +120,26 @@ export function ReadySignal() {
   return null
 }
 
+/** Milliseconds between steps of a scene that is off screen. */
+const BACKSTAGE = 200
+
+/** Keeps the machines working off screen, a few undrawn steps a second, so nobody scrolls to a frozen scene. */
+function Backstage() {
+  const invalidate = useThree((s) => s.invalidate)
+  useEffect(() => {
+    const timer = setInterval(() => invalidate(), BACKSTAGE)
+    return () => clearInterval(timer)
+  }, [invalidate])
+  return null
+}
+
 /** Draws the scene, once it may be drawn, and reports each frame to the governor. */
-function Painter({ counts }: { counts: boolean }) {
+function Painter({ draws, counts }: { draws: boolean; counts: boolean }) {
   const { open } = useStage()
   const n = useRef(0)
   useEffect(() => { if (counts) restFrames() }, [counts])
   useFrame(({ gl, scene, camera }) => {
-    if (!open.current) return
+    if (!open.current || !draws) return
     gl.shadowMap.autoUpdate = false
     gl.shadowMap.needsUpdate = n.current++ % quality().shadowEvery === 0
     gl.render(scene, camera)
@@ -146,20 +159,20 @@ function Density({ tier, onChange }: { tier: LiveTier; onChange: (density: numbe
   return null
 }
 
-function ContextGuard({ onFail }: { onFail: () => void }) {
+function ContextGuard({ onLost }: { onLost: () => void }) {
   const gl = useThree((s) => s.gl)
   useEffect(() => {
     const el = gl.domElement
     let closing = false
     const lost = () => {
-      if (!closing) onFail()
+      if (!closing) onLost()
     }
     el.addEventListener("webglcontextlost", lost)
     return () => {
       closing = true // React Three Fiber drops the context itself on unmount
       el.removeEventListener("webglcontextlost", lost)
     }
-  }, [gl, onFail])
+  }, [gl, onLost])
   return null
 }
 
@@ -185,20 +198,21 @@ type StageProps = SceneProps & {
 }
 
 export function Stage({
-  tier, active, reducedMotion, onReady, onFail, children, camera, shadowSize = 5, fog, keyLight = [4.5, 7, 4],
+  tier, active, reducedMotion, onReady, onLost, children, camera, shadowSize = 5, fog, keyLight = [4.5, 7, 4],
   place = "indoor", sceneKey, ownReady = false, fresh = false, placeTurn = 0, light,
 }: StageProps) {
   usePointerTracking()
   const materials = useMemo(() => new MaterialLibrary(tier === "high", fresh), [tier, fresh])
   useEffect(() => () => materials.dispose(), [materials])
   const high = tier === "high"
-  // Draws until the first frames are up, even just off screen, so the scene is
-  // ready by the time it scrolls into view. After that it only runs on screen.
+  // Draws until the first frames are up, even off screen, so the scene is ready
+  // by the time it scrolls into view. After that it is only drawn on screen.
   const [warm, setWarm] = useState(false)
   const ready = useCallback(() => {
     setWarm(true)
     onReady()
   }, [onReady])
+  const front = active || !warm
   const [density, setDensity] = useState(1)
   const open = useRef(false)
   const [kx, ky, kz] = keyLight
@@ -211,7 +225,7 @@ export function Stage({
     <Canvas
       aria-hidden="true"
       tabIndex={-1}
-      frameloop={active || !warm ? "always" : "never"}
+      frameloop={front ? "always" : "demand"}
       dpr={density}
       shadows={high ? "percentage" : false}
       gl={{ antialias: true, alpha: false, powerPreference: "high-performance", stencil: false }}
@@ -228,8 +242,9 @@ export function Stage({
       {fog && <fog attach="fog" args={[BACKDROP, fog[0], fog[1]]} />}
       <StageContext.Provider value={info}>
         <Density tier={tier} onChange={setDensity} />
-        <Painter counts={active && warm} />
-        <ContextGuard onFail={onFail} />
+        <Painter draws={front} counts={active && warm} />
+        {!front && !reducedMotion && <Backstage />}
+        <ContextGuard onLost={onLost} />
         <KeyLightPose sceneKey={sceneKey} />
         <directionalLight
           name={KEY_LIGHT} position={keyLight} intensity={light?.key ?? 2.4} color={light?.keyColor ?? "#fff1e0"} castShadow={high}

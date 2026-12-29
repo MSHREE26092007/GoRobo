@@ -185,6 +185,7 @@
 .steps li[data-active] { opacity: 1; transform: none; pointer-events: auto; }
 .steps h3 { font-size: 1.3rem; font-weight: 650; letter-spacing: -0.015em; line-height: 1.25; }
 .steps p { margin-top: 0.5rem; color: #b9c6d9; line-height: 1.6; }
+.sequencePause { align-self: flex-end; pointer-events: auto; }
 .inlineLink {
   display: inline-flex;
   align-items: center;
@@ -242,10 +243,10 @@
 .missionTabs button[aria-pressed="true"] .missionTime:empty { background: var(--orange); }
 .missions[data-running]:has(.liveReady) .missionTime > span { animation-play-state: running; }
 @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.missionPause { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line-strong); border-radius: 0.6rem; background: rgba(9, 16, 28, 0.8); cursor: pointer; }
-.missionPause:hover { border-color: var(--cyan); }
-/* Missions only move on by themselves while a live scene is there to watch. */
-.missions:not(:has([data-live])) .missionPause { display: none; }
+.missionPause, .sequencePause { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line-strong); border-radius: 0.6rem; background: rgba(9, 16, 28, 0.8); cursor: pointer; }
+.missionPause:hover, .sequencePause:hover { border-color: var(--cyan); }
+/* These only move on by themselves while a live scene is there to watch. */
+.missions:not(:has([data-live])) .missionPause, .sequence:not(:has([data-live])) .sequencePause { display: none; }
 @media (max-width: 1240px) {
   .missionTabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 1rem; }
 }
@@ -321,7 +322,9 @@
 /* ── Parts belt ── */
 .belt { position: relative; padding-top: 0.5rem; overflow: clip; }
 .beltTrack { display: flex; width: max-content; animation: belt 34s linear infinite; }
-.belt:hover .beltTrack, .belt:focus-within .beltTrack, .belt[data-stopped] .beltTrack { animation-play-state: paused; }
+.belt:has(:focus-visible) .beltTrack, .belt[data-stopped] .beltTrack { animation-play-state: paused; }
+/* Not on touch screens, where a tap would count as hovering and leave the belt stopped. */
+@media (hover: hover) { .belt:hover .beltTrack { animation-play-state: paused; } }
 @keyframes belt { to { transform: translateX(-50%); } }
 .beltTrack ul { display: flex; }
 .beltTrack li { flex: none; padding-right: 1.1rem; }

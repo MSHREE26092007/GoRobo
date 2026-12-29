@@ -16,7 +16,7 @@ export function RoboticsHero() {
   return (
     <section className={styles.hero} aria-labelledby="hero-title">
       <SceneLoader
-        scene={RoboticsScene} sceneProps={NO_PROPS} posterClass={styles.posterHero} afterLoad stillWhenReduced
+        scene={RoboticsScene} sceneProps={NO_PROPS} posterClass={styles.posterHero} stillWhenReduced
         label="A robot arm in a dark laboratory, surrounded by floating circuit boards, sensors and motors"
       />
       <div className={styles.heroShade} aria-hidden="true" />

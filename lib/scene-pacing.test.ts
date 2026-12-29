@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { drawingDensity, FrameGovernor, isModestGpu, isSoftwareGpu, PIXEL_BUDGET, STILLS } from "./scene-pacing"
+import { addLoss, drawingDensity, FrameGovernor, isHopeless, isModestGpu, isSoftwareGpu, NO_LOSSES, PIXEL_BUDGET, QUALITY, STILLS } from "./scene-pacing"
 
 function run(governor: FrameGovernor, ms: number | ((i: number) => number), frames: number, from = 0) {
   let now = from
@@ -37,13 +37,13 @@ describe("frame governor", () => {
   it("keeps a steady 30 frames per second alive, as in battery saver", () => {
     const g = new FrameGovernor()
     run(g, 33.3, 5000)
-    expect(g.level).toBe(STILLS - 1)
+    expect(g.level).toBe(STILLS - 2)
   })
 
-  it("falls back to still images when a device cannot animate", () => {
+  it("keeps a slow phone moving at the lightest step instead of showing still images", () => {
     const g = new FrameGovernor()
-    run(g, 90, 80) // about seven seconds
-    expect(g.level).toBe(STILLS)
+    run(g, 90, 2000)
+    expect(g.level).toBe(STILLS - 1)
   })
 
   it("gives up within ten seconds even at three frames per second", () => {
@@ -66,6 +66,15 @@ describe("frame governor", () => {
       g.frame(t)
     }
     expect(g.level).toBe(0)
+  })
+})
+
+describe("lost drawing contexts", () => {
+  const lose = (times: number, every: number) => Array.from({ length: times }, (_, i) => i * every).reduce(addLoss, NO_LOSSES)
+  it("brings scenes back however often someone switches apps", () => expect(isHopeless(lose(50, 30_000))).toBe(false))
+  it("gives up when every new context is taken straight away", () => {
+    expect(isHopeless(lose(4, 800))).toBe(false)
+    expect(isHopeless(lose(5, 800))).toBe(true)
   })
 })
 
@@ -105,8 +114,8 @@ describe("drawing density", () => {
     }
   })
   it("drops with each quality step", () => {
-    const d = [0, 1, 2, 3].map((level) => drawingDensity(1200, 700, 1.25, "low", level))
+    const d = QUALITY.map((_, level) => drawingDensity(1200, 700, 1.25, "low", level))
     expect([...d].sort((a, b) => b - a)).toEqual(d)
-    expect(new Set(d).size).toBe(4)
+    expect(new Set(d).size).toBe(QUALITY.length)
   })
 })

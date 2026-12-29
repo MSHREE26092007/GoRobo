@@ -6,7 +6,7 @@ import { isModestGpu, isSoftwareGpu } from "@/lib/scene-pacing"
 /**
  * How much 3D this visitor gets.
  * - "pending": server render and first paint. Posters only.
- * - "off": no usable WebGL2, or the visitor asked to save data. Posters only.
+ * - "off": no usable WebGL2. Posters only.
  * - "low": phones, built-in graphics and modest machines. No shadow maps, lower resolution.
  * - "high": everything.
  */
@@ -20,8 +20,7 @@ function detect(): SceneTier {
   const forced = new URLSearchParams(window.location.search).get("scene")
   if (forced === "off" || forced === "low" || forced === "high") return forced
 
-  const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number }
-  if (nav.connection?.saveData) return "off"
+  const nav = navigator as Navigator & { deviceMemory?: number }
   let modestGpu = false
   try {
     const canvas = document.createElement("canvas")
@@ -39,6 +38,12 @@ function detect(): SceneTier {
   const small = window.matchMedia("(max-width: 820px), (pointer: coarse)").matches
   const modest = (nav.deviceMemory ?? 8) <= 4 || (nav.hardwareConcurrency ?? 8) <= 4
   return small || modest || modestGpu ? "low" : "high"
+}
+
+/** Little memory, or a visitor who asked the browser to save data: only have the scenes near the viewport up. */
+export function isFrugal() {
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number }
+  return !!nav.connection?.saveData || (nav.deviceMemory ?? 8) <= 2
 }
 
 const noop = () => () => {}
@@ -61,21 +66,28 @@ export function useReducedMotion(): boolean {
   )
 }
 
-/**
- * True once the visitor has scrolled at all. Anything below the fold waits for
- * this, so someone who never scrolls never downloads or renders it.
- */
-export function useHasScrolled() {
-  const [scrolled, setScrolled] = useState(false)
+/** Longest to hold the scenes back for a page whose photos are slow to arrive. */
+const LOAD_LIMIT = 2000
+
+/** True once the page itself has loaded and the browser has a moment to spare for 3D. */
+export function useSettled() {
+  const [settled, setSettled] = useState(false)
   useEffect(() => {
-    if (scrolled) return
-    const check = () => { if (window.scrollY > 8) setScrolled(true) }
-    const frame = requestAnimationFrame(check) // restored scroll position
-    window.addEventListener("scroll", check, { passive: true })
-    return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener("scroll", check)
+    if (settled) return
+    let idle: number | undefined
+    const go = () => {
+      window.removeEventListener("load", go)
+      clearTimeout(limit)
+      if ("requestIdleCallback" in window) idle = window.requestIdleCallback(() => setSettled(true), { timeout: 1000 })
+      else setSettled(true)
     }
-  }, [scrolled])
-  return scrolled
+    const limit = setTimeout(go, document.readyState === "complete" ? 0 : LOAD_LIMIT)
+    window.addEventListener("load", go)
+    return () => {
+      window.removeEventListener("load", go)
+      clearTimeout(limit)
+      if (idle !== undefined) window.cancelIdleCallback(idle)
+    }
+  }, [settled])
+  return settled
 }
