@@ -23,6 +23,7 @@ import {
   Check,
   Mic,
 } from "lucide-react"
+import { MobileShortcuts } from "./mobile-shortcuts"
 import { useVoiceAgent } from "@/components/voice/VoiceAgentContext"
 import { CallButton } from "@/components/CallButton"
 import { useAuth } from "@/components/auth-context"
@@ -76,7 +77,8 @@ type ActiveView = "chat" | "email" | "quote"
 export function ChatBotWidget() {
   const { openAuthModal } = useAuth()
   const { openVoiceAgent } = useVoiceAgent()
-  const edgeTab = usesEdgeTabs(usePathname())
+  const pathname = usePathname()
+  const edgeTab = usesEdgeTabs(pathname)
   const [isOpen, setIsOpen] = useState(false)
   const [isMinimized, setIsMinimized] = useState(false)
   const [activeView, setActiveView] = useState<ActiveView>("chat")
@@ -338,14 +340,24 @@ export function ChatBotWidget() {
 
   return (
     <>
-      {/* Floating Trigger Button (Bottom-Right) */}
+      {(!isOpen || isMinimized) && (
+        <MobileShortcuts
+          key={pathname}
+          compact={edgeTab || pathname === "/arduino"}
+          onChat={() => {
+            setIsOpen(true)
+            setIsMinimized(false)
+          }}
+        />
+      )}
+      {/* Desktop launcher */}
       {!isOpen && (
         <button
           onClick={() => {
             setIsOpen(true)
             setIsMinimized(false)
           }}
-          className={`fixed bottom-20 md:bottom-5 z-40 flex h-12 items-center justify-center bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-xl shadow-blue-500/25 ${
+          className={`store-desktop-shortcut fixed bottom-20 md:bottom-5 z-40 flex h-12 items-center justify-center bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-xl shadow-blue-500/25 ${
             edgeTab
               ? "group right-0 rounded-l-2xl px-1.5"
               : "right-4 md:right-5 w-12 md:w-auto md:gap-2 md:px-3.5 rounded-full transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-blue-500/40 active:scale-95"
@@ -376,8 +388,8 @@ export function ChatBotWidget() {
         <div
           className={`fixed right-4 bottom-20 z-50 flex flex-col rounded-2xl border border-border bg-card shadow-2xl transition-all duration-300 sm:right-6 md:bottom-6 ${
             isMinimized
-              ? "h-16 w-80 overflow-hidden"
-              : "h-[620px] max-h-[75vh] md:max-h-[85vh] w-[95vw] sm:w-[440px]"
+              ? "store-desktop-shortcut h-16 w-80 overflow-hidden"
+              : "h-[620px] max-h-[75vh] md:max-h-[85vh] w-[calc(100vw-2rem)] sm:w-[440px]"
           }`}
           role="dialog"
           aria-modal="true"

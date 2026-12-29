@@ -602,3 +602,8 @@ aside[data-state="collapsed"] .gorobo-sidebar-scroll::-webkit-scrollbar {
     cursor: not-allowed;
   }
 }
+
+/* Mobile shortcuts replace the overlapping desktop launchers. */
+@media (width < 48rem), (hover: none) and (pointer: coarse) {
+  .gorobo-store .store-desktop-shortcut { display: none; }
+}

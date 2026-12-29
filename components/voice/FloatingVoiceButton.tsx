@@ -17,7 +17,7 @@ export function FloatingVoiceButton() {
       <button
         type="button"
         onClick={() => openVoiceAgent()}
-        className="group fixed bottom-[76px] right-0 z-40 hidden h-12 cursor-pointer items-center rounded-l-2xl bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 px-1.5 text-xs font-bold text-white shadow-lg md:flex"
+        className="store-desktop-shortcut group fixed bottom-[76px] right-0 z-40 hidden h-12 cursor-pointer items-center rounded-l-2xl bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 px-1.5 text-xs font-bold text-white shadow-lg md:flex"
         aria-label="Talk to Go RoBo AI Voice Agent"
       >
         <Mic className="size-5 shrink-0" aria-hidden="true" />
@@ -29,7 +29,7 @@ export function FloatingVoiceButton() {
   }
 
   return (
-    <div className="fixed bottom-[76px] right-5 z-40 hidden md:flex items-center">
+    <div className="store-desktop-shortcut fixed bottom-[76px] right-5 z-40 hidden md:flex items-center">
       <button
         onClick={() => openVoiceAgent()}
         className="group relative flex items-center gap-2.5 rounded-full border border-cyan-400/50 bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 px-4 py-3 text-xs font-bold text-white shadow-[0_0_25px_rgba(6,182,212,0.45)] backdrop-blur-xl transition-all duration-300 hover:scale-105 hover:shadow-[0_0_35px_rgba(6,182,212,0.7)] active:scale-95 cursor-pointer"
