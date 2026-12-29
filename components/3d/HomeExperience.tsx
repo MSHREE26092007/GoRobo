@@ -2,6 +2,7 @@
 
 import type { Product } from "@/lib/products"
 import { AutomationSequence } from "./AutomationSequence"
+import { DeliveryMap } from "./DeliveryMap"
 import { Missions } from "./Missions"
 import { PartsBelt } from "./PartsBelt"
 import { ProductShowcase } from "./ProductShowcase"
@@ -22,6 +23,7 @@ export function HomeExperience({ onOpenProduct }: { onOpenProduct: (product: Pro
       <Missions />
       <ProductShowcase onOpenProduct={onOpenProduct} />
       <PartsBelt onOpenProduct={onOpenProduct} />
+      <DeliveryMap />
       <VirtualLab />
       <SimulatorPreview />
     </div>
