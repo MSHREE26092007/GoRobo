@@ -1,65 +1,135 @@
 "use client"
 
-import dynamic from "next/dynamic"
 import Link from "next/link"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { ArrowRight, Pause, Play } from "lucide-react"
+import { BUILD_FILM, FilmHead, stepAt } from "@/lib/build-film"
 import { SEQUENCE_STEPS } from "@/lib/homepage-experience"
-import { Playhead } from "@/lib/sequence-playhead"
-import { SceneLoader } from "./SceneLoader"
-import { useReducedMotion, useSceneTier, useSettled } from "./scene-tier"
-import { initialSequence, type SequenceState } from "./sequence-state"
+import { useReducedMotion, useSettled } from "./scene-tier"
+import { TALL, useDeviceAllowsVideo, useTall } from "./video-support"
 import styles from "./experience.module.css"
 
-const SequenceScene = dynamic(() => import("./SequenceScene"), { ssr: false })
-
-/** A rover builds itself in a loop. Scrolling through the section moves the build along. */
+/**
+ * A film of a rover being built. It plays in a loop, and scrolling through the
+ * section moves it along or back. Visitors who get no film see one still image
+ * and all the steps at once.
+ */
 export function AutomationSequence() {
   const section = useRef<HTMLElement>(null)
   const bar = useRef<HTMLDivElement>(null)
-  const [state] = useState<{ current: SequenceState }>(() => ({ current: initialSequence() }))
-  const [sceneProps] = useState(() => ({ state }))
-  const [head] = useState<{ current: Playhead }>(() => ({ current: new Playhead() }))
+  const video = useRef<HTMLVideoElement>(null)
+  const head = useRef<FilmHead | null>(null)
+  const reduced = useReducedMotion()
+  const settled = useSettled()
+  const allowed = useDeviceAllowsVideo()
+  const tall = useTall()
+  const { src } = tall ? BUILD_FILM.tall : BUILD_FILM.wide
   const [current, setCurrent] = useState(0)
   const [playing, setPlaying] = useState(true)
   /** Keyboard focus is on a caption's link, which must not slip away. */
   const [reading, setReading] = useState(false)
-  const tier = useSceneTier()
-  const reduced = useReducedMotion()
-  const settled = useSettled()
-  const [broken, setBroken] = useState(false)
-  const still = tier === "off" || reduced || broken
+  /** On the way here, so worth fetching the film. Stays true, so it is fetched once. */
+  const [near, setNear] = useState(false)
+  const [onScreen, setOnScreen] = useState(false)
+  /** The file whose picture is up, so that turning a phone brings the still back until the other one plays. */
+  const [drawn, setDrawn] = useState("")
+  const [failed, setFailed] = useState("")
+  const still = reduced || !allowed || failed === src
+  const live = settled && near && !still
+
+  const show = useCallback((time: number) => {
+    setCurrent(stepAt(time))
+    bar.current?.style.setProperty("transform", `scaleY(${Math.min(time / BUILD_FILM.finish, 1)})`)
+  }, [])
+
+  const play = useCallback((el: HTMLVideoElement) => {
+    // Phones refuse to start a video by itself in battery saver. The button then offers it, and scrolling still works.
+    el.play().catch((e: DOMException) => { if (e.name === "NotAllowedError") setPlaying(false) })
+  }, [])
 
   useEffect(() => {
     const el = section.current
-    if (!el || still || tier === "pending" || !settled) return
-    let release: (() => void) | undefined
-    let cancelled = false
-    import("./sequence-timeline").then(({ bindSequence }) => {
-      if (cancelled) return
-      release = bindSequence(el, state.current, head.current, (index, progress) => {
-        setCurrent(index)
-        bar.current?.style.setProperty("transform", `scaleY(${progress})`)
-      })
-    }).catch(() => {
-      // Without the timeline, show every step at once instead of a long empty scroll.
-      if (!cancelled) setBroken(true)
-    })
+    if (!el) return
+    const here = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting))
+    const soon = new IntersectionObserver(([e]) => { if (e.isIntersecting) setNear(true) }, { rootMargin: "100% 0px" })
+    here.observe(el)
+    // The section starts right below the title, so being close says little. Scrolling does.
+    const watch = () => soon.observe(el)
+    if (window.scrollY > 0) watch()
+    else window.addEventListener("scroll", watch, { passive: true, once: true })
     return () => {
-      cancelled = true
-      release?.()
+      here.disconnect()
+      soon.disconnect()
+      window.removeEventListener("scroll", watch)
     }
-  }, [still, tier, state, head, settled])
+  }, [])
 
-  useEffect(() => { head.current.playing = playing && !reading }, [head, playing, reading])
+  useEffect(() => {
+    const el = video.current
+    const box = section.current
+    if (!el || !box || !onScreen) return
+    const film = (head.current = new FilmHead(BUILD_FILM.finish))
+    /** How far through the section the visitor is, from 0 to 1. */
+    const share = () => {
+      const { top, height } = box.getBoundingClientRect()
+      return Math.min(Math.max(-top / (height - window.innerHeight), 0), 1)
+    }
+    let last = share()
+    let frame = 0
+    let then = 0
+    const follow = (time: number) => {
+      const at = film.tick(Math.min(Math.max(time - then, 0) / 1000, 0.1))
+      then = time
+      if (at !== null) {
+        // One jump at a time: asking for more than the device can decode shows nothing at all.
+        if (!el.seeking || !film.scrubbing) el.currentTime = at
+        show(at)
+      }
+      frame = film.scrubbing ? requestAnimationFrame(follow) : 0
+      if (!frame && film.playing) play(el)
+    }
+    const onScroll = () => {
+      const now = share()
+      film.scroll(now - last, el.currentTime)
+      last = now
+      if (!film.scrubbing || frame) return
+      el.pause()
+      then = performance.now()
+      frame = requestAnimationFrame(follow)
+    }
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => {
+      window.removeEventListener("scroll", onScroll)
+      cancelAnimationFrame(frame)
+      head.current = null
+    }
+  }, [live, src, onScreen, show, play])
+
+  useEffect(() => {
+    const el = video.current
+    if (!el) return
+    const runs = playing && !reading
+    if (head.current) head.current.playing = runs
+    if (!runs || !onScreen) el.pause()
+    else if (!head.current?.scrubbing) play(el)
+  }, [playing, reading, onScreen, live, src, play])
 
   return (
     <section ref={section} className={still ? styles.sequenceStill : styles.sequence} aria-labelledby="sequence-title">
       <div className={styles.sequenceStage}>
-        <SceneLoader
-          scene={SequenceScene} sceneProps={sceneProps} posterClass={styles.posterSequence} stillWhenReduced still={broken}
-          label="A four-wheel robot rover being assembled from separate parts by a robot arm"
-        />
+        <div role="img" aria-label={BUILD_FILM.label} className={styles.buildFilm}>
+          <picture>
+            <source media={TALL} srcSet={still ? BUILD_FILM.tall.still : BUILD_FILM.tall.poster} />
+            <img src={still ? BUILD_FILM.wide.still : BUILD_FILM.wide.poster} alt="" loading="lazy" />
+          </picture>
+          {live && (
+            <video
+              key={src} ref={video} src={src} muted loop playsInline preload="auto" disablePictureInPicture tabIndex={-1} aria-hidden="true"
+              data-drawn={drawn === src || undefined} onLoadedData={() => setDrawn(src)} onError={() => setFailed(src)}
+              onTimeUpdate={(e) => { if (!head.current?.scrubbing) show(e.currentTarget.currentTime) }}
+            />
+          )}
+        </div>
         <div className={styles.sequenceShade} aria-hidden="true" />
         <div className={styles.sequenceBody}>
           <h2 id="sequence-title" className={styles.sequenceTitle}>From parts to a working robot</h2>
@@ -78,7 +148,7 @@ export function AutomationSequence() {
                 </li>
               ))}
             </ol>
-            {!still && (
+            {live && (
               <button type="button" className={styles.sequencePause} aria-label={playing ? "Pause the build" : "Play the build"} onClick={() => setPlaying(!playing)}>
                 {playing ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
               </button>

@@ -89,12 +89,13 @@
   overflow: clip;
   isolation: isolate;
 }
-.heroVideo,
-.heroVideo :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.heroVideo, .buildFilm,
+:is(.heroVideo, .buildFilm) :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Keeps the rover, right of centre and low, in view on very wide and very flat screens. */
 .heroVideo :is(img, video) { object-fit: cover; object-position: 70% 68%; }
-.heroVideo video { opacity: 0; }
-.heroVideo video[data-drawn] { opacity: 1; transition: opacity 700ms var(--ease); }
+.buildFilm :is(img, video) { object-fit: cover; object-position: 64% 50%; }
+:is(.heroVideo, .buildFilm) video { opacity: 0; }
+:is(.heroVideo, .buildFilm) video[data-drawn] { opacity: 1; transition: opacity 700ms var(--ease); }
 .heroPause { position: absolute; z-index: 1; top: 1.25rem; right: var(--gutter); }
 .placeholderMark {
   position: absolute;
@@ -178,7 +179,7 @@
   .posterHero { background-image: url("/models/posters/hero.webp"); }
 }
 
-/* With the video, also on upright tablets: the text above the picture. Same condition as in HeroVideo.tsx. */
+/* With the video, also on upright tablets: the text above the picture. Same condition as in video-support.ts. */
 @media (max-width: 820px), (max-width: 1100px) and (orientation: portrait) {
   .heroWithVideo { min-height: calc(100svh - 7rem); align-items: flex-start; }
   .heroWithVideo .heroBody { padding-top: 2.25rem; padding-bottom: 21rem; }
@@ -225,7 +226,7 @@
 .sequenceTitle { max-width: 24rem; }
 .steps { display: flex; gap: 1.5rem; }
 .track { position: relative; width: 2px; flex: none; background: var(--line); }
-.track > div { position: absolute; inset: 0; background: var(--orange); transform: scaleY(0); transform-origin: top; }
+.track > div { position: absolute; inset: 0; background: var(--accent-text); transform: scaleY(0); transform-origin: top; transition: transform 250ms linear; }
 .steps ol { display: grid; width: 100%; max-width: 21rem; }
 .steps li {
   grid-area: 1 / 1;
@@ -248,20 +249,34 @@
   font-size: 0.95rem;
 }
 .inlineLink:hover { text-decoration: underline; text-underline-offset: 4px; }
-.posterSequence { background-image: url("/models/posters/sequence.webp"); }
 
 .sequenceStill .sequenceStage { min-height: 40rem; }
 .sequenceStill .steps ol { gap: 1.5rem; }
 .sequenceStill .steps li { grid-area: auto; }
 .sequenceStill .track { display: none; }
 
-@media (max-width: 820px) {
+/* Upright screens get the upright film, with the text above and below the robot. Same condition as in video-support.ts. */
+@media (max-width: 820px), (max-width: 1100px) and (orientation: portrait) {
   .sequence { height: 300svh; }
   .sequenceBody { justify-content: space-between; padding: 5rem var(--gutter) 13rem; }
   .sequenceShade {
     background: linear-gradient(180deg, var(--bg) 4%, transparent 30%), linear-gradient(0deg, var(--bg) 16%, rgba(6, 11, 20, 0.78) 34%, transparent 48%);
   }
   .steps li { align-self: end; }
+}
+/* Low phones, where the caption reaches up to the wheels. */
+@media (max-width: 820px) and (max-height: 700px) {
+  .sequence .sequenceShade {
+    background: linear-gradient(180deg, var(--bg) 6%, transparent 32%), linear-gradient(0deg, var(--bg) 20%, rgba(6, 11, 20, 0.82) 46%, transparent 62%);
+  }
+}
+/* Upright screens without the film: the picture first, then all the steps below it. */
+@media (max-width: 820px), (max-width: 1100px) and (orientation: portrait) {
+  .sequenceStill .buildFilm { position: relative; height: auto; aspect-ratio: 9 / 8; }
+  .sequenceStill .buildFilm img { object-position: 50% 24%; }
+  .sequenceStill .buildFilm::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, var(--bg) 0%, transparent 22%), linear-gradient(180deg, var(--bg) 0%, transparent 14%); }
+  .sequenceStill .sequenceShade { display: none; }
+  .sequenceStill .sequenceBody { height: auto; padding: 0.5rem var(--gutter) 4rem; }
 }
 
 /* ── Missions ── */
@@ -296,8 +311,8 @@
 @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .missionPause, .sequencePause, .heroPause { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line-strong); border-radius: 0.6rem; background: rgba(9, 16, 28, 0.8); cursor: pointer; }
 .missionPause:hover, .sequencePause:hover, .heroPause:hover { border-color: var(--accent-text); }
-/* These only move on by themselves while a live scene is there to watch. */
-.missions:not(:has([data-live])) .missionPause, .sequence:not(:has([data-live])) .sequencePause { display: none; }
+/* The missions only move on by themselves while a live scene is there to watch. */
+.missions:not(:has([data-live])) .missionPause { display: none; }
 @media (max-width: 1240px) {
   .missionTabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 1rem; }
 }
