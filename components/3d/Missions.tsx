@@ -26,7 +26,7 @@ export function Missions() {
   const found = useMemo(() => resolveZoneCategory(items, mission), [items, mission])
 
   useEffect(() => {
-    const seen = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.45 })
+    const seen = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.1 })
     seen.observe(section.current!)
     return () => seen.disconnect()
   }, [])

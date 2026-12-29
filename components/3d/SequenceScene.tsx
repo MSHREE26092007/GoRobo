@@ -5,6 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber"
 import * as THREE from "three"
 import { armRest, RoboticArm, type ArmControl } from "./RoboticArm"
 import { Dust, GroundShade, LabFloor, Workshop } from "./LabBackdrop"
+import type { GroundShift } from "./Environment"
 import { damp, step, useModel } from "./Model"
 import { Stage, useStage } from "./Stage"
 import { SonarPings } from "./SonarPings"
@@ -14,6 +15,9 @@ import type { SceneProps } from "./SceneLoader"
 const CM = 0.1
 const RIDE_HEIGHT = 0.42
 const WHEEL_RADIUS = 0.325
+/** How fast the wheels turn once the rover drives, in radians per second. */
+const CRUISE = 5
+const HEADING = 0.16
 
 /** Exploded-view offsets in centimetres, away from each part's fitted place. */
 function explode(part: PartName, home: THREE.Vector3): [number, number, number] {
@@ -32,7 +36,7 @@ function explode(part: PartName, home: THREE.Vector3): [number, number, number] 
   }
 }
 
-function Assembly({ state }: { state: RefObject<SequenceState> }) {
+function Assembly({ state, road }: { state: RefObject<SequenceState>; road: GroundShift }) {
   const { nodes, root } = useModel("rover")
   const { tier } = useStage()
   const { camera, size } = useThree()
@@ -63,6 +67,7 @@ function Assembly({ state }: { state: RefObject<SequenceState> }) {
     const s = state.current
     const dt = step(delta)
     time.current += dt
+    s.play?.(dt)
     const t = time.current
     if (!rover.current || !armGroup.current) return
 
@@ -91,9 +96,12 @@ function Assembly({ state }: { state: RefObject<SequenceState> }) {
 
     const drive = s.drive
     rover.current.position.set(drive * 0.55, RIDE_HEIGHT, drive * 0.25)
-    rover.current.rotation.y = -drive * 0.16 + (1 - s.enter.deck_lower) * 0.35
-    // Scrolling back rolls the wheels back, then they idle forward once driving.
-    wheelTurn.current -= (drive - lastDrive.current) * (0.9 / WHEEL_RADIUS) + (drive > 0.98 ? dt * 5 : 0)
+    rover.current.rotation.y = -drive * HEADING + (1 - s.enter.deck_lower) * 0.35
+    // Going back in the story rolls the wheels back, then they keep rolling once driving, over a floor that slides by.
+    const roll = drive > 0.98 ? dt * CRUISE : 0
+    road.current.x += roll * WHEEL_RADIUS * Math.cos(HEADING)
+    road.current.y += roll * WHEEL_RADIUS * Math.sin(HEADING)
+    wheelTurn.current -= (drive - lastDrive.current) * (0.9 / WHEEL_RADIUS) + roll
     lastDrive.current = drive
     if (s.join.wheel_0 > 0.99) for (let i = 0; i < 4; i++) nodes[`wheel_${i}`].rotation.z += wheelTurn.current
 
@@ -136,12 +144,13 @@ function Assembly({ state }: { state: RefObject<SequenceState> }) {
 }
 
 export default function SequenceScene({ state, ...props }: SceneProps & { state: RefObject<SequenceState> }) {
+  const road = useRef({ x: 0, y: 0 })
   return (
     <Stage {...props} camera={{ position: [2.2, 2.6, 8.6], fov: 34 }} shadowSize={4}>
       <Workshop turn={-0.35} color="#3a4659" />
-      <LabFloor />
+      <LabFloor shift={road} />
       <Dust count={110} />
-      <Assembly state={state} />
+      <Assembly state={state} road={road} />
     </Stage>
   )
 }

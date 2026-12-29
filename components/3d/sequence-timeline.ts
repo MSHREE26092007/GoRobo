@@ -1,16 +1,21 @@
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
+import { Playhead } from "@/lib/sequence-playhead"
 import { PARTS, type PartName, type SequenceState } from "./sequence-state"
 
+/** A scene that has not asked for the next frame for this long is not running. */
+const ASLEEP = 400
+
 /**
- * Ties the whole sequence to scroll. The timeline only writes plain numbers into
- * `state`; the 3D scene reads them each frame, so React never re-renders on scroll.
+ * Tells the whole sequence. It plays by itself, and scrolling through the section
+ * moves it along. The timeline only writes plain numbers into `state`; the 3D scene
+ * reads them each frame, so React only re-renders when the caption changes.
  * One unit of timeline equals one step of the story.
  */
-export function bindSequence(section: HTMLElement, state: SequenceState, onStep: (index: number, progress: number) => void) {
+export function bindSequence(section: HTMLElement, state: SequenceState, head: Playhead, onStep: (index: number, progress: number) => void) {
   gsap.registerPlugin(ScrollTrigger)
   const { enter, join, arm, camera } = state
-  const tl = gsap.timeline({ defaults: { ease: "power2.inOut" } })
+  const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.inOut" } })
 
   // 1. Parts arrive.   2. They line up into an exploded view.
   PARTS.forEach((p, i) => tl.to(enter, { [p]: 0.5, duration: 0.75, ease: "power3.out" }, (i % 6) * 0.05))
@@ -42,13 +47,28 @@ export function bindSequence(section: HTMLElement, state: SequenceState, onStep:
   tl.to(camera, { x: 3.7, y: 1.5, z: 5.6, lookY: 0.75, duration: 0.8 }, 4.1)
   tl.to(state, { drive: 1, duration: 0.7 }, 4.3)
 
+  const show = () => {
+    tl.progress(head.at)
+    onStep(head.step, head.at)
+  }
+  let played = -Infinity
+  state.play = (dt) => {
+    played = performance.now()
+    head.tick(dt)
+    show()
+  }
+  let scrolled = 0
   const trigger = ScrollTrigger.create({
     trigger: section,
     start: "top top",
     end: "bottom bottom",
-    scrub: 0.3,
-    animation: tl,
-    onUpdate: (self) => onStep(Math.min(4, Math.floor(self.progress * 5)), self.progress),
+    onUpdate: ({ progress }) => {
+      head.scroll(progress - scrolled)
+      scrolled = progress
+      if (performance.now() - played < ASLEEP) return
+      head.settle() // no scene to do it: the captions still follow
+      show()
+    },
   })
 
   // Sections above and below load lazily and the sidebar can collapse, which
@@ -61,6 +81,7 @@ export function bindSequence(section: HTMLElement, state: SequenceState, onStep:
   observer.observe(document.body)
 
   return () => {
+    state.play = undefined
     clearTimeout(timer)
     observer.disconnect()
     trigger.kill()
