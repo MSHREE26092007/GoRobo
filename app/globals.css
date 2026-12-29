@@ -126,6 +126,15 @@
   --tw-gradient-to: color-mix(in oklab, var(--theme-accent) 74%, #111827) !important;
 }
 
+/* Decorative pulses hold still for visitors who prefer reduced motion. Loading spinners keep turning. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-ping,
+  .animate-pulse,
+  .animate-bounce {
+    animation: none;
+  }
+}
+
 .solid-card {
   background: var(--surface);
   border: 1px solid var(--border-muted);

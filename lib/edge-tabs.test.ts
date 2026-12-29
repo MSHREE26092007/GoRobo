@@ -28,3 +28,12 @@ describe("palette gradients", () => {
     expect(css).not.toMatch(/\[class\*="(?:from|to)-/)
   })
 })
+
+describe("pulsing effects", () => {
+  it("hold still for visitors who prefer reduced motion", () => {
+    const css = readFileSync("app/globals.css", "utf8")
+    const reduced = css.match(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/)?.[1] ?? ""
+    for (const effect of [".animate-ping", ".animate-pulse", ".animate-bounce"]) expect(reduced).toContain(effect)
+    expect(reduced).toContain("animation: none")
+  })
+})
