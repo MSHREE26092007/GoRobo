@@ -37,6 +37,10 @@ const cspDirectives = [
 const nextConfig = {
   ...(process.env.STATIC_EXPORT === 'true' ? { output: 'export' } : {}),
   productionBrowserSourceMaps: false,
+  env: {
+    // Placeholder footage shows on Vercel previews and in development, never on the live shop.
+    SHOW_PLACEHOLDER_MEDIA: process.env.VERCEL_ENV === 'preview' || !isProd ? '1' : '',
+  },
   images: {
     unoptimized: true,
   },
