@@ -34,10 +34,13 @@ export function AutomationSequence() {
   /** The file whose picture is up, so that turning a phone brings the still back until the other one plays. */
   const [drawn, setDrawn] = useState("")
   const [failed, setFailed] = useState("")
+  /** The second shown last. The other cut takes over from there when a phone or tablet is turned. */
+  const place = useRef(0)
   const still = reduced || !allowed || failed === src
   const live = settled && near && !still
 
   const show = useCallback((time: number) => {
+    place.current = time
     setCurrent(stepAt(time))
     bar.current?.style.setProperty("transform", `scaleY(${Math.min(time / BUILD_FILM.finish, 1)})`)
   }, [])
@@ -82,8 +85,11 @@ export function AutomationSequence() {
       then = time
       if (at !== null) {
         // One jump at a time: asking for more than the device can decode shows nothing at all.
-        if (!el.seeking || !film.scrubbing) el.currentTime = at
-        show(at)
+        // The caption waits with the picture.
+        if (!el.seeking || !film.scrubbing) {
+          el.currentTime = at
+          show(at)
+        }
       }
       frame = film.scrubbing ? requestAnimationFrame(follow) : 0
       if (!frame && film.playing) play(el)
@@ -125,7 +131,8 @@ export function AutomationSequence() {
           {live && (
             <video
               key={src} ref={video} src={src} muted loop playsInline preload="auto" disablePictureInPicture tabIndex={-1} aria-hidden="true"
-              data-drawn={drawn === src || undefined} onLoadedData={() => setDrawn(src)} onError={() => setFailed(src)}
+              data-drawn={drawn === src || undefined} onLoadedMetadata={(e) => { if (place.current) e.currentTarget.currentTime = place.current }}
+              onLoadedData={() => setDrawn(src)} onError={() => setFailed(src)}
               onTimeUpdate={(e) => { if (!head.current?.scrubbing) show(e.currentTarget.currentTime) }}
             />
           )}
