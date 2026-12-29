@@ -1,29 +1,11 @@
 "use client"
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Pause, Play } from "lucide-react"
-import { canPlayVideo, HERO_VIDEO } from "@/lib/hero-video"
+import { HERO_VIDEO } from "@/lib/hero-video"
 import { useReducedMotion, useSettled } from "./scene-tier"
+import { TALL, useDeviceAllowsVideo, useTall } from "./video-support"
 import styles from "./experience.module.css"
-
-/** Where the text sits above the picture. The same condition as in experience.module.css. */
-const TALL = "(max-width: 820px), (max-width: 1100px) and (orientation: portrait)"
-
-function subscribeTall(onChange: () => void) {
-  const mq = window.matchMedia(TALL)
-  mq.addEventListener("change", onChange)
-  return () => mq.removeEventListener("change", onChange)
-}
-
-let allowed: boolean | undefined
-
-/** Decided once, or a phone that loses signal would drop a video it already has. */
-function deviceAllows() {
-  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } }
-  return (allowed ??= canPlayVideo({
-    memory: nav.deviceMemory, cores: nav.hardwareConcurrency, saveData: nav.connection?.saveData, connection: nav.connection?.effectiveType,
-  }))
-}
 
 /**
  * A silent, looping video over a still image. The still is part of the page and
@@ -35,14 +17,15 @@ export function HeroVideo() {
   const video = useRef<HTMLVideoElement>(null)
   const reducedMotion = useReducedMotion()
   const settled = useSettled()
-  const tall = useSyncExternalStore(subscribeTall, () => window.matchMedia(TALL).matches, () => false)
+  const tall = useTall()
+  const allowed = useDeviceAllowsVideo()
   const { src } = tall ? HERO_VIDEO.tall : HERO_VIDEO.wide
   const [playing, setPlaying] = useState(true)
   const [onScreen, setOnScreen] = useState(false)
   /** The file whose picture is up, so that turning a phone brings the still back until the other one plays. */
   const [drawn, setDrawn] = useState("")
   const [failed, setFailed] = useState("")
-  const live = settled && failed !== src && !reducedMotion && deviceAllows()
+  const live = settled && failed !== src && !reducedMotion && allowed
 
   useEffect(() => {
     const el = box.current
