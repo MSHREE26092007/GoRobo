@@ -68,7 +68,7 @@ export function OpenAIAstraHero({ showHeroStage = true }: { showHeroStage?: bool
           <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 backdrop-blur-xl shadow-lg transition-all hover:bg-white/15">
             <span className="size-2 rounded-full bg-cyan-400 animate-pulse" />
             <span className="text-xs font-mono font-bold uppercase tracking-widest text-white/90">
-              Go Robo Intelligence Architecture &middot; 6,960+ Active SKUs
+              Robotics parts &middot; Chennai and all India
             </span>
           </div>
         </div>
@@ -91,7 +91,7 @@ export function OpenAIAstraHero({ showHeroStage = true }: { showHeroStage?: bool
               RoBo
             </span>
             <span className="text-xs sm:text-sm font-mono tracking-widest uppercase text-cyan-400 pr-1 mt-1">
-              Sourcing Engine &middot; 6,960+ SKUs
+              Parts for your build
             </span>
           </div>
         </div>
@@ -99,7 +99,7 @@ export function OpenAIAstraHero({ showHeroStage = true }: { showHeroStage?: bool
         {/* ── Bottom Hero Call-to-Actions ── */}
         <div className="relative z-20 flex flex-col items-center text-center max-w-3xl mt-4">
           <p className="text-sm sm:text-base text-white/80 max-w-xl font-normal leading-relaxed">
-            The world&apos;s most intelligent hardware sourcing engine. Natural language intent mapping across 6,960+ active robotics SKUs with instant delivery in minutes.
+            Say what your robot has to do and find the parts that fit, delivered in Chennai and across India.
           </p>
 
           {/* Action Buttons */}
@@ -108,7 +108,7 @@ export function OpenAIAstraHero({ showHeroStage = true }: { showHeroStage?: bool
               onClick={scrollToCatalog}
               className="group flex items-center gap-2 rounded-full bg-white text-black hover:bg-white/90 px-6 py-3 text-xs sm:text-sm font-bold shadow-xl transition-all active:scale-95 cursor-pointer"
             >
-              <span>Explore 6,960+ Components</span>
+              <span>Explore the catalogue</span>
               <ArrowDown className="size-4 transition-transform group-hover:translate-y-0.5" />
             </button>
 

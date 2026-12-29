@@ -68,8 +68,8 @@ async function handleTrack(query: string) {
             status === "delivered"
               ? "Delivered to Doorstep"
               : status === "out_for_delivery"
-              ? "Rider En Route on Direct Corridor"
-              : "Active Dispatch",
+              ? "Out for delivery"
+              : "In progress",
           eta: resolvedEstimatedDelivery || undefined,
           lastUpdated: resolvedEstimatedUpdatedAt || scraped?.lastUpdated || new Date().toISOString(),
           isLive: Boolean(liveEta || resolvedEstimatedDelivery),

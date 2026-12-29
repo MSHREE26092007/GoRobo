@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import Link from "next/link"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion } from "framer-motion"
 import { OrderSoundControl, useOrderSounds } from "@/components/order-sound-control"
 import {
   Camera,
@@ -14,15 +14,11 @@ import {
   Sparkles,
   Clock,
   MapPin,
-  ShieldCheck,
   RefreshCw,
   Copy,
   Check,
   MessageCircle,
   FileText,
-  Lock,
-  ChevronDown,
-  ChevronUp,
   ExternalLink,
   Building,
 } from "lucide-react"
@@ -84,32 +80,32 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
     key: "order_placed",
     stageNumber: 1,
     title: "Order Placed",
-    subtitle: "Verified & Confirmed",
-    detail: "Order confirmed and logged in Go RoBo automated dispatch telemetry system.",
+    subtitle: "We have your order",
+    detail: "We have received your order and will confirm it with you.",
     icon: CheckCircle2,
   },
   {
     key: "packing",
     stageNumber: 2,
-    title: "ESD Packing & QA",
-    subtitle: "Anti-Static Sealed",
-    detail: "Robotics components inspected, static-shielded, and barcode sealed in dark store.",
+    title: "Packing",
+    subtitle: "Getting it ready",
+    detail: "We are collecting and packing your parts.",
     icon: Package,
   },
   {
     key: "looking_for_rider",
     stageNumber: 3,
-    title: "Assigning Rider",
-    subtitle: "Hyperlocal Partner",
-    detail: "Connecting nearest dispatch rider directly to the fulfillment hub.",
+    title: "Arranging Delivery",
+    subtitle: "Rider or courier",
+    detail: "We are arranging the rider or courier for your parcel.",
     icon: Radio,
   },
   {
     key: "out_for_delivery",
     stageNumber: 4,
     title: "Out for Delivery",
-    subtitle: "Direct Corridor Route",
-    detail: "Rider on direct route to your doorstep. Contactless, zero-intermediate-stop dispatch.",
+    subtitle: "On its way to you",
+    detail: "Your parcel has left us. Please keep your phone with you.",
     icon: Zap,
   },
   {
@@ -155,7 +151,6 @@ function CustomerOrderTrackingContent({
   celebrate = true,
 }: CustomerOrderTrackingProps) {
   const [order, setOrder] = useState(initialOrder)
-  const [showQACert, setShowQACert] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const previousStatus = useRef<{ id: string; status: string } | null>(null)
   const pendingRefresh = useRef<Promise<void> | null>(null)
@@ -395,10 +390,6 @@ function CustomerOrderTrackingContent({
                 <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
                 Order Placed Successfully
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-mono text-cyan-300">
-                <Lock className="size-2.5" />
-                Encrypted Direct Dispatch
-              </span>
             </div>
             <h2 className="mt-1 text-xl sm:text-2xl font-black text-white tracking-tight">
               Order #{trackingCode}
@@ -415,10 +406,10 @@ function CustomerOrderTrackingContent({
             onClick={handleManualRefresh}
             disabled={isRefreshing}
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/10 hover:text-white transition-all cursor-pointer disabled:opacity-50"
-            title="Sync Live Telemetry"
+            title="Refresh order status"
           >
             <RefreshCw className={`size-3.5 ${isRefreshing ? "animate-spin text-emerald-400" : ""}`} />
-            <span className="hidden sm:inline">{isRefreshing ? "Syncing..." : "Sync"}</span>
+            <span className="hidden sm:inline">{isRefreshing ? "Refreshing..." : "Refresh"}</span>
           </button>
 
           {onClose && (
@@ -458,7 +449,7 @@ function CustomerOrderTrackingContent({
               <Clock className="size-4 animate-spin text-emerald-400" style={{ animationDuration: "10s" }} />
               <span>Estimated Delivery Time</span>
               <span className="rounded-md bg-emerald-500/25 border border-emerald-400/50 px-2 py-0.5 text-[10px] text-emerald-300 font-bold">
-                {displayEta ? "LIVE TELEMETRY" : "AWAITING DISPATCH"}
+                {displayEta ? "ESTIMATE" : "NOT SET YET"}
               </span>
             </div>
 
@@ -476,13 +467,13 @@ function CustomerOrderTrackingContent({
               {activeStage === 5
                 ? "Your order has been safely delivered to your doorstep."
                 : !displayEta
-                ? "Dispatch has received your order. Live arrival time will appear once updated by Go RoBo."
+                ? "We have your order. The estimated time appears here once our team sets it."
                 : activeStage === 4
-                ? "Rider is currently on the direct corridor route to your doorstep."
+                ? "Your order is out for delivery."
                 : activeStage === 3
-                ? "Assigning nearest hyperlocal courier rider to the dark store."
+                ? "We are arranging the delivery of your order."
                 : activeStage === 2
-                ? "Components are undergoing ESD anti-static packaging and safety inspection."
+                ? "We are packing your parts."
                 : "Order confirmed with scheduled delivery time."}
             </p>
           </div>
@@ -515,8 +506,8 @@ function CustomerOrderTrackingContent({
               <Zap className="size-3.5 fill-amber-400 text-amber-400" />
               <span>
                 {order.delivery_mode === "buzz"
-                  ? "Hyperlocal Buzz Delivery (Chennai)"
-                  : "Go RoBo Standard Dispatch"}
+                  ? "Buzz Delivery (Chennai)"
+                  : "Normal Delivery"}
               </span>
             </div>
           </div>
@@ -529,7 +520,7 @@ function CustomerOrderTrackingContent({
           <div className="flex items-center gap-2">
             <Radio className="size-4 text-emerald-400 animate-pulse" />
             <h3 className="text-sm sm:text-base font-bold text-white font-mono uppercase tracking-wider">
-              Order Processing &amp; Dispatch Workflow
+              Order Progress
             </h3>
           </div>
           <span className="rounded-full bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-300">
@@ -701,14 +692,11 @@ function CustomerOrderTrackingContent({
         </motion.div>
       </div>
 
-      {/* ── POINT A TO POINT B PRIVACY DISPATCH CORRIDOR ── */}
+      {/* ── FROM THE SHOP TO THE CUSTOMER ── */}
       <div className="relative mt-6 rounded-3xl border border-white/10 bg-black/40 p-5 sm:p-6 backdrop-blur-md">
         <div className="flex items-center justify-between mb-4">
           <span className="text-xs font-mono uppercase tracking-wider text-slate-400 font-bold">
-            Hyperlocal Delivery Corridor
-          </span>
-          <span className="text-[11px] font-mono text-emerald-400 font-semibold">
-            Direct Doorstep Handover · No Stops
+            Delivery
           </span>
         </div>
 
@@ -720,10 +708,10 @@ function CustomerOrderTrackingContent({
             </div>
             <div className="min-w-0">
               <span className="text-[10px] font-mono uppercase tracking-wider text-blue-400 font-bold">
-                Origin (Point A)
+                From
               </span>
-              <h4 className="text-sm font-bold text-white truncate">Go RoBo Central Hub</h4>
-              <p className="text-[11px] text-slate-400">Chennai ESD Packaging &amp; Dispatch</p>
+              <h4 className="text-sm font-bold text-white truncate">Go RoBo</h4>
+              <p className="text-[11px] text-slate-400">Chennai</p>
             </div>
           </div>
 
@@ -734,7 +722,7 @@ function CustomerOrderTrackingContent({
             </div>
             <div className="min-w-0">
               <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-400 font-bold">
-                Destination (Point B)
+                To
               </span>
               <h4 className="text-sm font-bold text-white truncate">
                 {order.customer_name ? `${order.customer_name}'s Doorstep` : "Customer Destination"}
@@ -744,51 +732,6 @@ function CustomerOrderTrackingContent({
               </p>
             </div>
           </div>
-        </div>
-
-        {/* Collapsible ESD Packaging QA Seal */}
-        <div className="mt-4 pt-4 border-t border-white/10">
-          <button
-            type="button"
-            onClick={() => setShowQACert(!showQACert)}
-            className="flex items-center justify-between w-full text-xs font-mono text-cyan-400 hover:text-cyan-300 transition cursor-pointer"
-          >
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="size-4" />
-              <span>Go RoBo Certified Anti-Static Packaging Certificate</span>
-            </div>
-            {showQACert ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
-          </button>
-
-          <AnimatePresence>
-            {showQACert && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="mt-3 overflow-hidden rounded-2xl border border-cyan-500/30 bg-cyan-950/20 p-4 text-xs text-slate-300 space-y-2 font-mono"
-              >
-                <div className="flex justify-between items-center pb-2 border-b border-cyan-500/20">
-                  <span className="text-cyan-300 font-bold">QA BATCH SEAL:</span>
-                  <span className="text-cyan-400 font-bold">#ESD-{order.id.slice(-6).toUpperCase()}</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] pt-1">
-                  <div className="flex items-center gap-1.5 text-emerald-400">
-                    <CheckCircle2 className="size-3.5" />
-                    <span>ESD Shield Bagged</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-emerald-400">
-                    <CheckCircle2 className="size-3.5" />
-                    <span>Component Voltage Tested</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-emerald-400">
-                    <CheckCircle2 className="size-3.5" />
-                    <span>Tamper Evident Seal</span>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </div>
       </div>
 
@@ -811,7 +754,7 @@ function CustomerOrderTrackingContent({
             onClick={() =>
               window.open(
                 `https://wa.me/919150474495?text=${encodeURIComponent(
-                  `Hello Go RoBo! I would like live tracking help with my Order #${trackingCode}`
+                  `Hello Go RoBo! I would like help with my Order #${trackingCode}`
                 )}`,
                 "_blank"
               )
@@ -834,7 +777,7 @@ function CustomerOrderTrackingContent({
         </div>
 
         <span className="font-mono text-xs text-slate-400">
-          Go RoBo Logistics Express Telemetry
+          Go RoBo Delivery
         </span>
       </div>
     </div>

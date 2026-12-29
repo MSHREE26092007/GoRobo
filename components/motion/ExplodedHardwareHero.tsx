@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react"
 import { motion, useSpring, useTransform, AnimatePresence } from "framer-motion"
-import { Cpu, Layers, Zap, CheckCircle2, ShieldCheck, Activity, Film } from "lucide-react"
+import { Cpu, Layers, Zap, CheckCircle2, Activity, Film } from "lucide-react"
 import { VideoMotionModal } from "@/components/media/VideoMotionModal"
 
 export function ExplodedHardwareHero({ className = "" }: { className?: string }) {
@@ -130,11 +130,6 @@ export function ExplodedHardwareHero({ className = "" }: { className?: string })
               <strong className={isAssembled ? "text-emerald-500" : "text-amber-500"}>
                 {isAssembled ? "UNIFIED MODULE (ASSEMBLED)" : "ISOMETRIC EXPLODED (4 LAYERS)"}
               </strong>
-            </span>
-            <span className="hidden sm:inline">&middot;</span>
-            <span className="inline-flex items-center gap-1">
-              <ShieldCheck className="size-3.5 text-blue-500" />
-              Verified 6,568 Component Compatibility
             </span>
           </div>
         </div>
@@ -313,7 +308,7 @@ export function ExplodedHardwareHero({ className = "" }: { className?: string })
         posterSrc="/images/esd-packaging-dispatch.jpg"
         motionScene="hardware-architecture"
         tags={["Hardware CAD", "40A MOSFET Stage", "Heavy Copper PCB", "Go RoBo Studio"]}
-        description="High-fidelity 3D motion visualization demonstrating stacked robotics architecture, high-efficiency power stages, and rapid engineering dispatch."
+        description="An animated look at the layers inside a motor driver board."
       />
     </div>
   )

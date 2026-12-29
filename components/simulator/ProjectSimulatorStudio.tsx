@@ -104,7 +104,7 @@ export function ProjectSimulatorStudio() {
   const searchParams = useSearchParams()
   const { items: catalogItems, source: catalogSource } = useCatalog()
   const { addItem, createCart, count: cartCount } = useCart()
-  const { etaFormatted } = useDeliveryLocation()
+  const { deliveryName, deliveryTime } = useDeliveryLocation()
   const triggerFlyToCart = useFlyToCartTrigger()
   const buyCardRef = useRef<HTMLDivElement | null>(null)
 
@@ -496,7 +496,7 @@ export function ProjectSimulatorStudio() {
         (c, i) => `${i + 1}. ${c.product.name} x${c.qty} — ${formatINR(c.product.price * c.qty)}`
       ),
       "",
-      "Please confirm instant Chennai dispatch / availability!",
+      "Please confirm availability and delivery.",
     ]
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`
   }, [projectTitle, analysis.totalCost, analysis.totalUnits, components])
@@ -717,7 +717,7 @@ export function ProjectSimulatorStudio() {
                     Installed Project Components ({components.length} Parts · {analysis.totalUnits} Units)
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Swap any board, sensor, motor, or battery with verified catalog stock or adjust quantities.
+                    Swap any board, sensor, motor, or battery for another from the catalogue, or adjust quantities.
                   </p>
                 </div>
 
@@ -968,7 +968,7 @@ export function ProjectSimulatorStudio() {
                     <h2 className="text-sm font-extrabold text-foreground">Project Kit Checkout</h2>
                     <span className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
                       <Zap className="size-3 fill-amber-400 text-amber-400" />
-                      {etaFormatted}
+                      {deliveryName}: {deliveryTime.toLowerCase()}
                     </span>
                   </div>
                 </div>

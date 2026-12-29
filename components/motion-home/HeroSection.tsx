@@ -13,11 +13,9 @@ import {
   Eye,
   Activity,
   Layers,
-  Search,
 } from "lucide-react";
 import { RoboticsStackSimulator } from "./RoboticsStackSimulator";
 import { AstraCanvasBackground } from "./AstraCanvasBackground";
-import { AstraTiltCard } from "./AstraTiltCard";
 
 export function HeroSection() {
   const [activeChip, setActiveChip] = useState<string | null>(null);
@@ -95,7 +93,7 @@ export function HeroSection() {
               <span className="relative inline-flex rounded-full size-2 bg-emerald-500" />
             </span>
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              Go Robo Hardware Intelligence &middot; 6,960+ Active SKUs
+              Robotics parts &middot; Chennai and all India
             </span>
           </div>
 
@@ -109,7 +107,7 @@ export function HeroSection() {
 
           {/* Subtitle */}
           <p className="animate-in-card mt-5 max-w-2xl text-base sm:text-lg text-muted-foreground leading-relaxed">
-            Stop digging through cryptic part numbers. Search semantically by engineering intent, calculate complete project bills of materials with AI, and get rapid 30-minute Buzz delivery in Chennai.
+            Stop digging through cryptic part numbers. Search semantically by engineering intent, calculate complete project bills of materials with AI, and choose Buzz Delivery in Chennai.
           </p>
 
           {/* Interactive Quick Engineering Prompt Chips (Astra Style) */}
@@ -145,7 +143,7 @@ export function HeroSection() {
               onClick={scrollToCatalog}
               className="group flex items-center gap-2.5 rounded-2xl bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow-lg shadow-emerald-500/20 transition-all hover:opacity-95 hover:shadow-emerald-500/40 hover:scale-[1.02] active:scale-95 cursor-pointer"
             >
-              <span>Explore 6,960+ Components</span>
+              <span>Explore the catalogue</span>
               <ArrowDown className="size-4 transition-transform group-hover:translate-y-0.5" />
             </button>
 
@@ -162,56 +160,10 @@ export function HeroSection() {
               className="flex items-center gap-2 rounded-2xl border border-border bg-card/80 px-5 py-3.5 text-sm font-semibold text-foreground shadow-xs hover:bg-secondary hover:scale-[1.02] active:scale-95 transition-all"
             >
               <ShieldCheck className="size-4 text-emerald-500" />
-              <span>100% Genuine OEM</span>
+              <span>About Go RoBo</span>
             </Link>
           </div>
 
-          {/* 3D Astra Tilt Key Metrics Cards */}
-          <div className="animate-in-card mt-12 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 w-full max-w-4xl pt-6 border-t border-border/80">
-            <AstraTiltCard glowColor="emerald" className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-md p-4">
-              <div className="flex flex-col items-center">
-                <span className="font-mono text-2xl sm:text-3xl font-black text-foreground">
-                  6,960+
-                </span>
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mt-1 text-center">
-                  Verified Parts
-                </span>
-              </div>
-            </AstraTiltCard>
-
-            <AstraTiltCard glowColor="cyan" className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-md p-4">
-              <div className="flex flex-col items-center">
-                <span className="font-mono text-2xl sm:text-3xl font-black text-emerald-500">
-                  127+
-                </span>
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mt-1 text-center">
-                  Robotics Categories
-                </span>
-              </div>
-            </AstraTiltCard>
-
-            <AstraTiltCard glowColor="sky" className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-md p-4">
-              <div className="flex flex-col items-center">
-                <span className="font-mono text-2xl sm:text-3xl font-black text-cyan-500">
-                  30 Mins
-                </span>
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mt-1 text-center">
-                  Chennai Buzz Dispatch
-                </span>
-              </div>
-            </AstraTiltCard>
-
-            <AstraTiltCard glowColor="violet" className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-md p-4">
-              <div className="flex flex-col items-center">
-                <span className="font-mono text-2xl sm:text-3xl font-black text-violet-500">
-                  ₹0 Cost
-                </span>
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider mt-1 text-center">
-                  Instant AI Quotes
-                </span>
-              </div>
-            </AstraTiltCard>
-          </div>
         </div>
 
         {/* Interactive Robotics Hardware Stack Simulator */}

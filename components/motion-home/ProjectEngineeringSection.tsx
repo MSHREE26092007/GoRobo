@@ -89,7 +89,7 @@ export function ProjectEngineeringSection() {
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground mt-2 leading-relaxed">
               From high-thrust FPV quadcopters to heavy-duty terrain rovers and custom 3D printed sensor brackets. 
-              Get production-grade robotics hardware <strong className="text-emerald-400 font-semibold">delivered in minutes</strong> across Chennai for your hackathons and hardware prototypes.
+              Get the parts for your hackathons and hardware prototypes, with Buzz Delivery in Chennai.
             </p>
           </div>
 
@@ -97,19 +97,19 @@ export function ProjectEngineeringSection() {
           <div className="flex flex-wrap items-center gap-2.5 sm:self-end">
             <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-300">
               <Zap className="size-3.5 fill-emerald-400 text-emerald-400" />
-              Delivered in Minutes
+              Buzz Delivery in Chennai
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card/60 px-3 py-1.5 text-xs font-medium text-foreground">
               <Plane className="size-3.5 text-sky-400" />
-              380+ Drone SKUs
+              Drone Parts
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card/60 px-3 py-1.5 text-xs font-medium text-foreground">
               <Bot className="size-3.5 text-emerald-400" />
-              890+ Rover Parts
+              Rover Parts
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card/60 px-3 py-1.5 text-xs font-medium text-foreground">
               <Printer className="size-3.5 text-purple-400" />
-              On-Demand 3D Lab
+              3D Printing
             </span>
           </div>
         </div>
@@ -273,7 +273,7 @@ export function ProjectEngineeringSection() {
               {/* Delivery Tag */}
               <div className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400">
                 <Clock className="size-3.5" />
-                <span>⚡ Delivered in Minutes across Chennai</span>
+                <span>⚡ Buzz Delivery in Chennai</span>
               </div>
             </div>
 
@@ -387,7 +387,7 @@ export function ProjectEngineeringSection() {
               {/* Delivery Tag */}
               <div className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400">
                 <Clock className="size-3.5" />
-                <span>⚡ Delivered in Minutes across Chennai</span>
+                <span>⚡ Buzz Delivery in Chennai</span>
               </div>
             </div>
 
@@ -486,7 +486,7 @@ export function ProjectEngineeringSection() {
                 </div>
                 <div className="flex items-center gap-2 text-xs text-foreground/90">
                   <CheckCircle2 className="size-3.5 text-purple-400 shrink-0" />
-                  <span><strong>Precision:</strong> 0.12mm – 0.28mm layer accuracy</span>
+                  <span><strong>Layer height:</strong> 0.12mm – 0.28mm</span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-foreground/90">
                   <CheckCircle2 className="size-3.5 text-purple-400 shrink-0" />
@@ -494,14 +494,14 @@ export function ProjectEngineeringSection() {
                 </div>
                 <div className="flex items-center gap-2 text-xs text-foreground/90">
                   <CheckCircle2 className="size-3.5 text-purple-400 shrink-0" />
-                  <span><strong>Rapid Turnaround:</strong> Direct local express dispatch</span>
+                  <span><strong>Delivery:</strong> in Chennai or by courier</span>
                 </div>
               </div>
 
               {/* Delivery Tag */}
               <div className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-bold text-purple-400">
                 <Clock className="size-3.5" />
-                <span>⚡ Instant Slicing &amp; Express Local Courier</span>
+                <span>We confirm the time and price for each print</span>
               </div>
             </div>
 

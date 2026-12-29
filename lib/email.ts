@@ -1,3 +1,4 @@
+import { deliveryLabel } from "./store-facts"
 import { escapeHtml } from "./validation"
 
 /**
@@ -309,12 +310,10 @@ export async function sendOrderNotificationEmail(
   const time = escapeHtml(
     new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
   )
-  const deliveryLabel =
-    payload.deliveryMode === "buzz"
-      ? "⚡ Buzz Delivery (Same-Day 2–4h)"
-      : payload.deliveryMode === "bolt"
-      ? "🚀 Bolt Delivery (Ultra-Fast 1–2h)"
-      : "Normal Standard Delivery (1–3 Days)"
+  const deliveryText =
+    payload.deliveryMode === "buzz" || payload.deliveryMode === "bolt"
+      ? `⚡ ${deliveryLabel(payload.deliveryMode)}`
+      : deliveryLabel("normal")
 
   const safeOrderId = escapeHtml(payload.orderId)
   const safeCustomerName = escapeHtml(payload.customerName)
@@ -362,7 +361,7 @@ export async function sendOrderNotificationEmail(
               <div><strong>Customer:</strong> ${safeCustomerName}</div>
               <div><strong>Phone:</strong> ${safePhone}</div>
               ${safeCustomerEmail ? `<div><strong>Email:</strong> ${safeCustomerEmail}</div>` : ""}
-              <div><strong>Delivery Mode:</strong> ${escapeHtml(deliveryLabel)}</div>
+              <div><strong>Delivery Mode:</strong> ${escapeHtml(deliveryText)}</div>
               <div><strong>Grand Total:</strong> ₹${Number(payload.total || 0).toLocaleString("en-IN")}</div>
             </div>
             <table>
@@ -391,7 +390,7 @@ export async function sendOrderNotificationEmail(
     customerEmail: payload.customerEmail || ADMIN_EMAIL,
     customerPhone: payload.customerPhone,
     subject: `[Go RoBo Order] ${payload.orderId} - ₹${payload.total} (${payload.customerName})`,
-    message: `Order ${payload.orderId} placed for ${payload.customerName} (₹${payload.total}) via ${deliveryLabel}.`,
+    message: `Order ${payload.orderId} placed for ${payload.customerName} (₹${payload.total}) via ${deliveryText}.`,
     source: "Cart Checkout",
     htmlContent: html,
     toEmail: ADMIN_EMAIL,

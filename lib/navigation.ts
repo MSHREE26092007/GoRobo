@@ -85,7 +85,7 @@ export const SHOP_NAV_ITEMS: ShopNavItem[] = [
     href: "/track",
     label: "Track Order",
     icon: Truck,
-    badge: "⚡ Minutes",
+    badge: "Status",
     badgeClassName:
       "rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-600 dark:text-amber-400",
   },

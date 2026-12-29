@@ -16,17 +16,16 @@ export interface ChennaiDispatchHub {
   longitude: number
   angle: number // Angle on 360-deg radar
   radius: number // Relative radial distance on radar [0, 1]
-  baseMinutes?: number
 }
 
 export const CHENNAI_HUBS: ChennaiDispatchHub[] = [
-  { id: "guindy", name: "Guindy Central Hub", pincode: "600032", latitude: 13.0067, longitude: 80.2025, angle: 35, radius: 0.35, baseMinutes: 12 },
-  { id: "annanagar", name: "Anna Nagar West", pincode: "600040", latitude: 13.085, longitude: 80.2101, angle: 120, radius: 0.55, baseMinutes: 16 },
-  { id: "omr", name: "OMR Tech Corridor", pincode: "600097", latitude: 12.9249, longitude: 80.2285, angle: 210, radius: 0.7, baseMinutes: 24 },
-  { id: "tnagar", name: "T. Nagar Hub", pincode: "600017", latitude: 13.0418, longitude: 80.2341, angle: 280, radius: 0.3, baseMinutes: 14 },
-  { id: "velachery", name: "Velachery / IIT-M Park", pincode: "600042", latitude: 12.9815, longitude: 80.218, angle: 175, radius: 0.45, baseMinutes: 15 },
-  { id: "porur", name: "Porur & DLF Cybercity", pincode: "600116", latitude: 13.0382, longitude: 80.1565, angle: 300, radius: 0.65, baseMinutes: 22 },
-  { id: "tambaram", name: "Tambaram South Hub", pincode: "600045", latitude: 12.9249, longitude: 80.1275, angle: 320, radius: 0.85, baseMinutes: 30 },
+  { id: "guindy", name: "Guindy Central Hub", pincode: "600032", latitude: 13.0067, longitude: 80.2025, angle: 35, radius: 0.35 },
+  { id: "annanagar", name: "Anna Nagar West", pincode: "600040", latitude: 13.085, longitude: 80.2101, angle: 120, radius: 0.55 },
+  { id: "omr", name: "OMR Tech Corridor", pincode: "600097", latitude: 12.9249, longitude: 80.2285, angle: 210, radius: 0.7 },
+  { id: "tnagar", name: "T. Nagar Hub", pincode: "600017", latitude: 13.0418, longitude: 80.2341, angle: 280, radius: 0.3 },
+  { id: "velachery", name: "Velachery / IIT-M Park", pincode: "600042", latitude: 12.9815, longitude: 80.218, angle: 175, radius: 0.45 },
+  { id: "porur", name: "Porur & DLF Cybercity", pincode: "600116", latitude: 13.0382, longitude: 80.1565, angle: 300, radius: 0.65 },
+  { id: "tambaram", name: "Tambaram South Hub", pincode: "600045", latitude: 12.9249, longitude: 80.1275, angle: 320, radius: 0.85 },
 ]
 
 export interface PopularAreaPreset {
@@ -56,7 +55,7 @@ export const POPULAR_CHENNAI_AREAS: PopularAreaPreset[] = [
     pincode: "600032",
     landmark: "Near Olympia Tech Park & Kathipara",
     coords: { latitude: 13.0067, longitude: 80.2025 },
-    tags: ["Dark Store #01", "Fastest Dispatch"],
+    tags: ["Industrial Estate", "Tech Parks"],
   },
   {
     id: "tnagar",
@@ -65,7 +64,7 @@ export const POPULAR_CHENNAI_AREAS: PopularAreaPreset[] = [
     pincode: "600017",
     landmark: "Near Panagal Park & Usman Road",
     coords: { latitude: 13.0418, longitude: 80.2341 },
-    tags: ["Central Chennai", "14 Mins"],
+    tags: ["Central Chennai", "Electronics Shops"],
   },
   {
     id: "velachery",
@@ -109,8 +108,6 @@ export interface HubDistanceMatch {
   nearestHub: ChennaiDispatchHub
   distanceKm: number
   isChennaiMetro: boolean
-  etaMins: number
-  dispatchTier: "Blinkit-Speed Hyperlocal" | "Standard 1-Day Pan-India Air"
 }
 
 export interface GeocodedAddress {
@@ -140,7 +137,7 @@ export function classifyAccuracy(accuracyMeters?: number): AccuracyClassificatio
     return {
       level: "preset",
       label: "Pinned Area",
-      summary: "Using selected zone center — tap Live GPS for live meter accuracy",
+      summary: "Using selected zone center — tap Use my GPS for your exact spot",
     }
   }
   if (accuracyMeters <= 25) {
@@ -272,35 +269,6 @@ export function getSavedAreaPresetId(): string | null {
 }
 
 /**
- * Calculates dynamic minutes based on physical distance from dark store
- * Inspired by Blinkit & Zepto algorithms:
- * - Picking & ESD sealed anti-static packing: 3-5 mins
- * - Hyperlocal two-wheeler transit in Chennai: 2.3 - 2.8 mins / km
- */
-export function calculateDynamicMinutes(distanceKm: number): number {
-  if (distanceKm <= 0.6) return 9
-  if (distanceKm <= 1.8) return 12
-  if (distanceKm <= 3.5) return 15
-  if (distanceKm <= 5.5) return 19
-  if (distanceKm <= 8.5) return 24
-  if (distanceKm <= 12.0) return 29
-  if (distanceKm <= 16.0) return 34
-  if (distanceKm <= 24.0) return 44
-  if (distanceKm <= 40.0) return 55
-  return 1440 // Over 40km: Outside Chennai Express Zone -> 1-Day Pan-India
-}
-
-/**
- * Formats arrival time string, e.g. "10:35 AM"
- */
-export function formatDynamicArrivalTime(minutes: number): string {
-  if (minutes >= 1440) return "Tomorrow, by 12:00 PM"
-  const now = new Date()
-  now.setMinutes(now.getMinutes() + minutes)
-  return now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-}
-
-/**
  * Calculates Great-Circle distance in kilometers between two lat/lng coordinates (Haversine formula).
  */
 export function calculateDistanceKm(
@@ -323,7 +291,7 @@ export function calculateDistanceKm(
 }
 
 /**
- * Finds the nearest Go RoBo dispatch hub and delivery tier based on user coordinates.
+ * Finds the nearest Go RoBo hub, and whether Buzz Delivery reaches these coordinates.
  */
 export function resolveNearestHub(coords: GeoCoordinates): HubDistanceMatch {
   let minDistance = Infinity
@@ -344,16 +312,11 @@ export function resolveNearestHub(coords: GeoCoordinates): HubDistanceMatch {
 
   // Chennai Metro delivery threshold: ~40km from any hub
   const isChennaiMetro = minDistance <= 40
-  const etaMins = calculateDynamicMinutes(minDistance)
 
   return {
     nearestHub: closest,
     distanceKm: minDistance,
     isChennaiMetro,
-    etaMins,
-    dispatchTier: isChennaiMetro
-      ? "Blinkit-Speed Hyperlocal"
-      : "Standard 1-Day Pan-India Air",
   }
 }
 

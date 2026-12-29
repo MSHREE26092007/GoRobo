@@ -56,7 +56,7 @@ export default function BillingPage() {
           Billing, Tax &amp; Delivery Addresses
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Sign in with your mobile number to manage your college lab addresses, tax invoicing details, and download certified GST vouchers.
+          Sign in with your mobile number to manage your college lab addresses, tax invoicing details, and download tax invoices.
         </p>
 
         {authError && (
@@ -86,7 +86,7 @@ export default function BillingPage() {
             className="flex items-center justify-center gap-2 rounded-xl border border-border px-6 py-2.5 text-xs text-muted-foreground hover:text-foreground transition-all"
           >
             <ShoppingBag className="h-4 w-4" />
-            <span>Browse 6,960+ Robotics SKUs</span>
+            <span>Browse robotics parts</span>
           </Link>
         </div>
       </div>
@@ -201,7 +201,7 @@ export default function BillingPage() {
           <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
             <h3 className="text-xs font-bold text-foreground uppercase tracking-wider mb-3 flex items-center gap-2 font-mono">
               <ShieldCheck className="h-4 w-4 text-emerald-500" />
-              <span>Certified Tax Invoices</span>
+              <span>Tax Invoices</span>
             </h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Every Go RoBo order produces a formal digital tax invoice with company GSTIN, HSN codes, and registered business seal.

@@ -23,10 +23,10 @@ import {
 } from "@amazecontinuityprojects/amazeui"
 import { formatINR, type Product } from "@/lib/products"
 import {
-  getHardwareMotionProfile,
   getSceneProductPoster,
 } from "@/lib/hardware-motion"
 import { buildInquiryUrl } from "@/lib/contact"
+import { deliveryTimeText } from "@/lib/store-facts"
 import { useCart } from "@/components/cart-context"
 import { useFlyToCartTrigger } from "@/components/motion/FlyToCartContext"
 
@@ -73,7 +73,6 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
 
   if (!open || !product) return null
 
-  const motionProfile = getHardwareMotionProfile(product.category, product.name)
   const resolvedProductPoster =
     !dialogImgErr && product.image
       ? product.image
@@ -177,7 +176,10 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
               ref={previewContainerRef}
               layoutId={`product-image-${product.id}`}
               onMouseMove={handlePreviewMouseMove}
-              onMouseEnter={() => setIsInspecting(true)}
+              onMouseEnter={(e) => {
+                handlePreviewMouseMove(e)
+                setIsInspecting(true)
+              }}
               onMouseLeave={handlePreviewMouseLeave}
               style={{
                 perspective: 800,
@@ -208,12 +210,12 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                   <div className="size-full flex flex-col items-center justify-center p-4 rounded-xl bg-primary/10 text-primary">
                     <Box className="size-16 mb-2 opacity-80" />
                     <span className="text-sm font-bold uppercase tracking-wider text-center line-clamp-1">{product.category}</span>
-                    <span className="text-xs font-mono opacity-70 mt-1">GoRoBo Genuine</span>
+                    <span className="text-xs font-mono opacity-70 mt-1">Photo coming soon</span>
                   </div>
                 )}
               </motion.div>
 
-              {/* Dynamic Pinout Inspection Loupe Overlay */}
+              {/* Zoom ring. No pin names here: the photo alone cannot tell us them. */}
               <AnimatePresence>
                 {isInspecting && (
                   <motion.div
@@ -229,9 +231,6 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                     <div className="size-full rounded-full border border-white/40 flex items-center justify-center relative">
                       <div className="h-full w-px bg-emerald-400/50" />
                       <div className="w-full h-px bg-emerald-400/50 absolute" />
-                      <span className="absolute -bottom-5 text-[9px] font-mono font-bold bg-background/90 text-emerald-500 px-1 rounded shadow-xs">
-                        {loupePos.x > 50 ? "PIN 1-4 · I/O" : "STAGE · VCC"}
-                      </span>
                     </div>
                   </motion.div>
                 )}
@@ -240,7 +239,7 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
               {/* Inspection prompt badge */}
               <div className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-1.5 rounded-full bg-background/85 px-2.5 py-1 text-[11px] font-mono text-muted-foreground shadow-sm backdrop-blur-sm">
                 <ZoomIn className="size-3 text-emerald-500" />
-                <span>Move cursor to 3D Inspect Pinouts</span>
+                <span>Move over the photo to zoom</span>
               </div>
             </motion.div>
           </div>
@@ -270,17 +269,17 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                   <span className="font-mono text-2xl font-bold text-card-foreground">
                     {formatINR(product.price)}
                   </span>
-                  <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">⚡ Delivered across all Chennai in minutes</span>
+                  <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">⚡ Buzz Delivery in Chennai</span>
                 </div>
                 <span className="inline-flex">
                   <Badge variant={product.inStock ? "success" : "danger"} size="md">
-                    {product.inStock ? "In Stock · Ready for Dispatch" : "Out of Stock"}
+                    {product.inStock ? "In Stock" : "Out of Stock"}
                   </Badge>
                 </span>
                 {product.inStock && (
                   <div className="flex items-center gap-2 rounded-xl bg-amber-500/10 border border-amber-500/20 px-3 py-2 text-xs font-semibold text-amber-700 dark:text-amber-400">
                     <span className="text-sm">⚡</span>
-                    <span><strong>Delivered in Minutes:</strong> Instant hyperlocal express dispatch across Chennai. Express delivery pan-India.</span>
+                    <span><strong>Buzz Delivery</strong> in Chennai, or courier across India. {deliveryTimeText("buzz")}.</span>
                   </div>
                 )}
 
@@ -388,7 +387,7 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                 <div className="rounded-2xl border border-emerald-500/30 bg-black/60 p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-mono font-bold text-emerald-400 flex items-center gap-1.5">
-                      <Cpu className="size-3.5" /> 3D Spatial CAD &amp; Hardware Telemetry
+                      <Cpu className="size-3.5" /> 3D Preview
                     </span>
                     <button
                       type="button"
@@ -403,30 +402,10 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                     </button>
                   </div>
 
-                  {/* Category-calibrated Electrical & Bus Telemetry */}
-                  <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
-                    <div className="p-2 rounded-xl bg-zinc-900/80 border border-zinc-800">
-                      <span className="text-zinc-500 block text-[10px]">Operating Rail</span>
-                      <span className="font-bold text-emerald-400">{motionProfile.operatingRail}</span>
-                    </div>
-                    <div className="p-2 rounded-xl bg-zinc-900/80 border border-zinc-800">
-                      <span className="text-zinc-500 block text-[10px]">Thermal Profile</span>
-                      <span className="font-bold text-amber-400">{motionProfile.thermalProfile}</span>
-                    </div>
-                    <div className="p-2 rounded-xl bg-zinc-900/80 border border-zinc-800">
-                      <span className="text-zinc-500 block text-[10px]">Bus Telemetry</span>
-                      <span className="font-bold text-sky-400">{motionProfile.busInterface}</span>
-                    </div>
-                    <div className="p-2 rounded-xl bg-zinc-900/80 border border-zinc-800">
-                      <span className="text-zinc-500 block text-[10px]">Packaging &amp; Guard</span>
-                      <span className="font-bold text-emerald-300">{motionProfile.protectionClass}</span>
-                    </div>
-                  </div>
-
                   {/* Product Motion Studio Trigger */}
                   <div className="pt-2 border-t border-zinc-800 flex flex-col gap-2">
                     <span className="text-xs text-zinc-300 leading-snug">
-                      Launch the interactive 3D motion preview tailored to {product.name}, its electrical specs, and live dispatch status.
+                      Watch the 3D motion preview for {product.name}.
                     </span>
                     <button
                       type="button"
@@ -434,7 +413,7 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                       className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 py-2.5 px-4 text-xs font-bold transition-all shadow-md cursor-pointer hover:scale-[1.02]"
                     >
                       <Film className="size-3.5" />
-                      <span>Watch Product Motion &amp; Spec Video</span>
+                      <span>Watch Product Motion</span>
                     </button>
                   </div>
                 </div>
@@ -494,7 +473,7 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
           <VideoMotionModal
             isOpen={videoModalOpen}
             onClose={() => setVideoModalOpen(false)}
-            title={`${product.name} — 3D Product & Spec Showcase`}
+            title={`${product.name} — 3D Product Showcase`}
             subtitle={`${product.category} · SKU: GR-${product.id.padStart(4, "0")}`}
             posterSrc={resolvedProductPoster}
             motionScene="product"
@@ -507,8 +486,8 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
               inStock: product.inStock,
               description: product.description,
             }}
-            description={product.description || "Production-grade electronic component verified for high-speed Chennai dispatch, collegiate robotics prototypes, and custom maker builds."}
-            tags={[product.category, ...motionProfile.calloutTags]}
+            description={product.description || product.category}
+            tags={[product.category]}
           />
         )}
       </motion.div>

@@ -220,7 +220,7 @@ export function RoboticsStackSimulator() {
             Build, Simulate &amp; Buy Real Robotics Projects
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Every node below uses real in-stock components from our catalog. Swap parts, simulate signals, or add the full build straight to your cart.
+            Every node below is a part from our catalogue. Swap parts, simulate signals, or add the full build straight to your cart.
           </p>
         </div>
 
@@ -258,7 +258,7 @@ export function RoboticsStackSimulator() {
               {currentPreset.title}
             </div>
             <div className="text-xs text-muted-foreground truncate">
-              {currentPreset.subtitle} · {resolvedKit.length} verified store parts ({analysis.totalUnits} units)
+              {currentPreset.subtitle} · {resolvedKit.length} parts from the store ({analysis.totalUnits} units)
             </div>
           </div>
         </div>

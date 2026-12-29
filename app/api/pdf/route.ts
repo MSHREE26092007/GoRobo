@@ -1,6 +1,7 @@
 import { publicCode } from "@/lib/private-delivery"
 import { NextRequest, NextResponse } from "next/server"
 import { findOrderByTracking } from "@/lib/orders-db"
+import { deliveryLabel } from "@/lib/store-facts"
 import {
   COMPANY_FULL_LEGAL_NAME,
   BRAND_NAME,
@@ -99,14 +100,11 @@ function buildPdfBytes(order: OrderData): Buffer {
 
   const customerName = order?.customer_name || (order as any)?.customerName || (order as any)?.name || "Valued Maker"
   const phone = order?.phone || "+91 91504 74495"
-  const deliveryModeStr =
-    order?.delivery_mode === "buzz"
-      ? "Buzz Delivery (Chennai Express 2-4h)"
-      : order?.delivery_mode === "bolt"
-        ? "Bolt Delivery (Priority 1-2h)"
-        : "Standard Courier (1-3 Days)"
+  const deliveryModeStr = deliveryLabel(
+    order?.delivery_mode === "buzz" || order?.delivery_mode === "bolt" ? order.delivery_mode : "normal"
+  )
 
-  const carrierStr = order.carrier || (order.delivery_mode === "buzz" ? "Dunzo / Porter Express" : "BlueDart Express")
+  const carrierStr = order.carrier || "Not assigned"
 
   const items =
     order.items && order.items.length > 0
@@ -327,7 +325,7 @@ function buildPdfBytes(order: OrderData): Buffer {
     summaryY - 10,
     8,
     "0.05 0.45 0.35",
-    isDelivered ? "VERIFIED DELIVERED & QUALITY INSPECTED" : "DISPATCH QUALITY INSPECTED"
+    isDelivered ? "ORDER DELIVERED" : "ORDER CONFIRMED"
   )
   drawPdfText(
     lines,
@@ -343,7 +341,7 @@ function buildPdfBytes(order: OrderData): Buffer {
     summaryY - 36,
     7,
     "0.35 0.4 0.45",
-    "100% valid for college grants, lab budgets, and GST records"
+    "Keep this invoice for your college or company records"
   )
   drawPdfText(
     lines,
@@ -351,7 +349,7 @@ function buildPdfBytes(order: OrderData): Buffer {
     summaryY - 48,
     7,
     "0.35 0.4 0.45",
-    "Automated Dispatch Engine - SHREE GROUPS OF COMPANIES"
+    "Go RoBo - SHREE GROUPS OF COMPANIES"
   )
   drawPdfText(lines, 50, summaryY - 60, 7, "0.35 0.4 0.45", `Auth Token: ${invoiceId}-VERIFIED`)
 

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useRef, useState, useEffect } from "react"
+import React, { useRef, useState } from "react"
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion"
 import {
   Clock,
@@ -33,26 +33,8 @@ export function ValuePropGrid({ className = "" }: { className?: string }) {
   const [expandedCard, setExpandedCard] = useState<"buzz" | "standard" | null>(null)
   const [mousePos, setMousePos] = useState({ x: -500, y: -500 })
   const [isHovered, setIsHovered] = useState(false)
-  const [etaString, setEtaString] = useState("")
 
   const { isExpressPreview, setIsExpressPreview, toggleExpressPreview, triggerScan } = useExpressMode()
-
-  // Calculate dynamic ETA = Current Time + 30 mins (Common for all)
-  useEffect(() => {
-    const updateEta = () => {
-      const target = new Date(Date.now() + 30 * 60 * 1000)
-      let hours = target.getHours()
-      const minutes = target.getMinutes()
-      const ampm = hours >= 12 ? "PM" : "AM"
-      hours = hours % 12
-      hours = hours ? hours : 12
-      const minutesStr = minutes < 10 ? `0${minutes}` : minutes
-      setEtaString(`${hours}:${minutesStr} ${ampm}`)
-    }
-    updateEta()
-    const interval = setInterval(updateEta, 30000)
-    return () => clearInterval(interval)
-  }, [])
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!containerRef.current) return
@@ -93,7 +75,7 @@ export function ValuePropGrid({ className = "" }: { className?: string }) {
         />
 
         <div className="relative z-10 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {/* 1. EXPANDING "BUZZ 30-MIN CHENNAI" RADAR BANNER (Double prominence / Hero bento cell) */}
+          {/* 1. EXPANDING BUZZ DELIVERY BANNER (Double prominence / Hero bento cell) */}
           <motion.div
             layout
             transition={{ type: "spring", stiffness: 280, damping: 24 }}
@@ -151,28 +133,20 @@ export function ValuePropGrid({ className = "" }: { className?: string }) {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-base font-black text-amber-400 tracking-tight sm:text-lg">
-                        BUZZ &middot; 30 MINS
+                        BUZZ DELIVERY
                       </span>
                       <span className="rounded-full bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                        CHENNAI EXPRESS
+                        CHENNAI ONLY
                       </span>
                     </div>
                     <span className="text-xs text-muted-foreground flex items-center gap-1">
                       <Navigation className="size-3 text-amber-500" />
-                      Instant 30-Min Dispatch to Guindy, OMR, T. Nagar, Anna Nagar &amp; Tambaram
+                      Express delivery to Guindy, OMR, T. Nagar, Anna Nagar &amp; Tambaram
                     </span>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* Dynamic ETA Pill: Current Time + 30 mins */}
-                  {etaString && (
-                    <div className="flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/35 px-3 py-1 text-xs font-mono font-bold text-amber-300 shadow-xs">
-                      <Zap className="size-3.5 fill-amber-400 text-amber-400 animate-pulse" />
-                      <span>Order now &rarr; At your desk in <strong>30 mins ({etaString})</strong></span>
-                    </div>
-                  )}
-
                   {/* Express Preview Toggle Pill */}
                   <button
                     type="button"
@@ -185,10 +159,10 @@ export function ValuePropGrid({ className = "" }: { className?: string }) {
                         ? "bg-amber-500 text-zinc-950 font-bold shadow-[0_0_16px_rgba(245,158,11,0.8)] ring-2 ring-amber-300"
                         : "bg-secondary/70 text-foreground border border-border/80 hover:bg-amber-500/20 hover:border-amber-500/50"
                     }`}
-                    title="Toggle 30-Min Express badges across the whole catalog"
+                    title="Show Buzz badges in the catalogue"
                   >
                     <Sparkles className={`size-3.5 ${isExpressPreview ? "animate-spin text-zinc-950" : "text-amber-500"}`} />
-                    <span>{isExpressPreview ? "⚡ 30-Min Active across Catalog" : "⚡ Preview 30-Min Dispatch"}</span>
+                    <span>{isExpressPreview ? "⚡ Buzz badges on" : "⚡ Show Buzz badges"}</span>
                   </button>
                 </div>
               </div>
@@ -211,11 +185,11 @@ export function ValuePropGrid({ className = "" }: { className?: string }) {
                         </div>
                         <div>
                           <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-xs font-bold text-foreground">00&ndash;05 min</span>
+                            <span className="font-mono text-xs font-bold text-foreground">Packed</span>
                             <CheckCircle2 className="size-3.5 text-amber-400" />
                           </div>
                           <p className="text-xs text-muted-foreground leading-snug">
-                            Component Picked &amp; Bench-Tested
+                            We collect and pack your parts
                           </p>
                         </div>
                       </div>
@@ -227,11 +201,11 @@ export function ValuePropGrid({ className = "" }: { className?: string }) {
                         </div>
                         <div>
                           <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-xs font-bold text-foreground">05&ndash;15 min</span>
+                            <span className="font-mono text-xs font-bold text-foreground">On its way</span>
                             <Truck className="size-3.5 text-amber-400" />
                           </div>
                           <p className="text-xs text-muted-foreground leading-snug">
-                            Instant Dedicated Rider Dispatch
+                            A rider picks up your order
                           </p>
                         </div>
                       </div>
@@ -244,11 +218,11 @@ export function ValuePropGrid({ className = "" }: { className?: string }) {
                           </div>
                           <div>
                             <div className="flex items-center gap-1.5">
-                              <span className="font-mono text-xs font-bold text-foreground">15&ndash;30 min</span>
+                              <span className="font-mono text-xs font-bold text-foreground">At your door</span>
                               <MapPin className="size-3.5 text-emerald-400 animate-bounce" />
                             </div>
                             <p className="text-xs text-emerald-400 font-semibold leading-snug">
-                              At Your Desk in Chennai
+                              Anywhere in Chennai
                             </p>
                           </div>
                         </div>
@@ -272,7 +246,7 @@ export function ValuePropGrid({ className = "" }: { className?: string }) {
             </div>
           </motion.div>
 
-          {/* 2. "STANDARD 1 DAY" PAN-INDIA FLIGHT ARC CARD */}
+          {/* 2. NORMAL DELIVERY CARD */}
           <motion.div
             layout
             transition={{ type: "spring", stiffness: 280, damping: 24 }}
@@ -300,8 +274,8 @@ export function ValuePropGrid({ className = "" }: { className?: string }) {
                   <span className="absolute left-0.5 h-0.5 w-2 rounded-full bg-blue-400 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
                 <div>
-                  <span className="block text-sm font-bold text-foreground">Standard &middot; 1 day</span>
-                  <span className="block text-xs font-medium text-muted-foreground">Pan-India Express Flight</span>
+                  <span className="block text-sm font-bold text-foreground">Normal Delivery</span>
+                  <span className="block text-xs font-medium text-muted-foreground">By courier across India</span>
                 </div>
               </div>
 
@@ -312,7 +286,7 @@ export function ValuePropGrid({ className = "" }: { className?: string }) {
                   className="pt-2 text-[11px] text-blue-400 font-mono font-medium flex items-center justify-between"
                 >
                   <span>Chennai &rarr; Bangalore / Hyd / Mumbai</span>
-                  <span className="font-bold">Next-Day Air</span>
+                  <span className="font-bold">By courier</span>
                 </motion.div>
               )}
             </div>
@@ -372,8 +346,8 @@ export function ValuePropGrid({ className = "" }: { className?: string }) {
                 </div>
               </div>
               <div className="flex flex-col">
-                <span className="text-sm font-bold text-foreground">All Chennai in Minutes</span>
-                <span className="text-xs font-medium text-muted-foreground">Express Hyperlocal &middot; Instant Dispatch</span>
+                <span className="text-sm font-bold text-foreground">All of Chennai</span>
+                <span className="text-xs font-medium text-muted-foreground">Choose Buzz Delivery at checkout</span>
               </div>
             </div>
           </motion.div>

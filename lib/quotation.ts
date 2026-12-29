@@ -2,6 +2,7 @@ import fs from "fs"
 import path from "path"
 import { products, type Product } from "./products"
 import { sendInquiryEmail } from "./email"
+import { deliveryTimeText } from "./store-facts"
 import { escapeHtml } from "./validation"
 
 export interface QuotationItem {
@@ -485,8 +486,8 @@ export function calculateQuotation(
   })
 
   const notes = [
-    "Prices are matched from live Go RoBo inventory with 100% pre-tested QA check.",
-    "⚡ Buzz Delivery available in Chennai (2-4 hours delivery via Dunzo/Porter).",
+    "Prices are taken from the Go RoBo catalogue.",
+    `⚡ Buzz Delivery is available in Chennai. ${deliveryTimeText("buzz")}.`,
     "Official Tax Invoice with HSN breakdown included on order confirmation.",
     "Includes 7-Day Replacement Guarantee for DOA / defective electronic components.",
   ]
@@ -758,8 +759,7 @@ ${itemLines}
 ${dispatchBanner}
 
 *Notes:*
-- ⚡ **Buzz Delivery:** Same-day 2–4 hr express delivery available in Chennai.
-- 📦 **QA Verified:** All microcontrollers, drivers, and sensors are pre-tested before dispatch.
-- 📄 **Tax Invoice:** Certified invoice with itemized breakdown will be issued on order confirmation.
+- ⚡ **Buzz Delivery:** Available in Chennai. ${deliveryTimeText("buzz")}.
+- 📄 **Tax Invoice:** Invoice with itemized breakdown will be issued on order confirmation.
 `.trim()
 }

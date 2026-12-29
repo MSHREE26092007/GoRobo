@@ -222,7 +222,7 @@ export default function EstimatePage() {
 
           <p className="mx-auto mt-5 max-w-2xl text-sm sm:text-base text-blue-200/70 leading-relaxed">
             Describe your robotics or IoT project idea. Our AI will generate a complete
-            Bill of Materials with Indian market pricing — plus a photorealistic 3D concept render.
+            Bill of Materials with estimated prices — plus a photorealistic 3D concept render.
           </p>
 
           {/* Search Input */}
@@ -316,7 +316,7 @@ export default function EstimatePage() {
               <div>
                 <p className="font-semibold text-blue-600 dark:text-blue-400">Go RoBo Intelligent Engine • Component Database & 3D CAD Blueprint</p>
                 <p className="mt-0.5 text-muted-foreground">
-                  Estimate generated using Indian electronics market pricing catalogue. Real-time 3D CAD blueprints are rendered natively for interactive viewing.
+                  These prices are estimates. The price you pay is the one shown on each product page. The 3D drawings are for viewing only.
                 </p>
               </div>
             </div>
@@ -661,7 +661,7 @@ export default function EstimatePage() {
                 icon: Cpu,
                 color: "blue",
                 title: "Structured BOM",
-                desc: "Get a complete Bill of Materials with component names, quantities, and realistic Indian market pricing in INR.",
+                desc: "Get a complete Bill of Materials with component names, quantities, and estimated prices in INR.",
               },
               {
                 icon: Sparkles,
@@ -672,7 +672,7 @@ export default function EstimatePage() {
               {
                 icon: Zap,
                 color: "amber",
-                title: "Instant Sourcing",
+                title: "Easy Sourcing",
                 desc: "One-click to shop matched components from Go RoBo's catalog or WhatsApp the full list to our team.",
               },
             ].map(({ icon: Icon, color, title, desc }) => (

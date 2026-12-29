@@ -159,7 +159,7 @@ export function CatalogPartPickerModal({
               <h2 className="text-base sm:text-lg font-extrabold text-foreground">{title}</h2>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Picking directly from {catalogItems.length.toLocaleString()} verified Go RoBo store components with live INR checkout pricing.
+              Picking directly from {catalogItems.length.toLocaleString()} Go RoBo store components with their catalogue pricing.
             </p>
           </div>
           <button

@@ -16,6 +16,7 @@ import {
   Truck,
 } from "lucide-react"
 import { formatINR } from "@/lib/products"
+import { deliveryLabel } from "@/lib/store-facts"
 import { buildOrderInvoicePdfUrl, sanitizeInvoicePdfFilename } from "@/lib/orders-local"
 import { GoRoboLogo } from "@/components/gorobo-logo"
 import {
@@ -211,7 +212,7 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
           <div className="flex items-center gap-2">
             <BadgeCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <div>
-              <p className="font-bold">Auto-Generated Certified Tax Invoice</p>
+              <p className="font-bold">Computer-Generated Tax Invoice</p>
               <p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">
                 Generated upon delivery verification on {deliveredDate}. Valid for 100% academic reimbursement, hackathon lab funding &amp; GST ITC.
               </p>
@@ -281,11 +282,11 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
                 {order.delivery_mode === "buzz" ? (
                   <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-amber-800 font-semibold">
                     <Zap className="h-3 w-3 text-amber-600 fill-amber-500" />
-                    <span>⚡ Buzz Delivery (Chennai 2-4h Express)</span>
+                    <span>⚡ {deliveryLabel("buzz")}</span>
                   </span>
                 ) : (
                   <span className="rounded bg-slate-200 px-2 py-0.5 text-slate-800 font-semibold">
-                    Standard Courier (1-3 Days)
+                    {deliveryLabel(order.delivery_mode === "bolt" ? "bolt" : "normal")}
                   </span>
                 )}
               </div>
@@ -294,7 +295,7 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
             <div className="mt-2 text-slate-600">
               <span>Status: </span>
               <span className={`font-semibold ${isDelivered ? "text-emerald-700 font-bold" : "text-blue-700"}`}>
-                {isDelivered ? "Delivered & Verified" : (order.status.toUpperCase() || "PROCESSING")}
+                {isDelivered ? "Delivered" : (order.status.toUpperCase() || "PROCESSING")}
               </span>
               <p className="font-mono text-[11px] text-slate-500">
                 AWB/Tracking: {trackingCode} {order.carrier ? `(${order.carrier})` : ""}
@@ -327,7 +328,6 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
                     <td className="py-3 px-3 font-mono text-[11px] text-slate-600">{hsn}</td>
                     <td className="py-3 px-3">
                       <p className="font-semibold text-slate-900">{item.name || item.itemId || "Electronic Component"}</p>
-                      <p className="text-[10px] text-slate-500">Pre-Tested &bull; Quality Checked</p>
                     </td>
                     <td className="py-3 px-3 text-center font-bold text-slate-800">{item.quantity}</td>
                     <td className="py-3 px-3 text-right text-slate-700">{formatINR(itemPrice)}</td>
@@ -345,12 +345,11 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
             <div className="rounded-lg border border-slate-200 p-3 bg-slate-50 text-[11px] text-slate-600">
               <p className="font-bold text-slate-800 mb-1 flex items-center gap-1.5">
                 <ShieldCheck className="h-3.5 w-3.5 text-blue-600" />
-                <span>Go RoBo Quality Guarantee &amp; Policy:</span>
+                <span>Go RoBo Replacement Policy:</span>
               </p>
               <ul className="list-disc pl-4 space-y-0.5">
                 <li>7-day replacement warranty for functionally defective components.</li>
-                <li>Components undergo automated pinout &amp; voltage tests before dispatch.</li>
-                <li>Certified computer-generated tax invoice for college &amp; business reimbursements.</li>
+                <li>Computer-generated tax invoice for college &amp; business reimbursements.</li>
               </ul>
             </div>
           </div>

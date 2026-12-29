@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from "react"
 import { useDeliveryLocation } from "./DeliveryLocationContext"
 import { LocationAccuracyMap } from "./LocationAccuracyMap"
-import { POPULAR_CHENNAI_AREAS, calculateDistanceKm, calculateDynamicMinutes } from "@/lib/geolocation"
+import { POPULAR_CHENNAI_AREAS, calculateDistanceKm } from "@/lib/geolocation"
 import {
   MapPin,
   Crosshair,
@@ -24,7 +24,8 @@ export function LocationPickerModal() {
     coords,
     hubMatch,
     distanceKm,
-    etaMins,
+    deliveryName,
+    deliveryTime,
     isModalOpen,
     closeLocationModal,
     detectCurrentLocation,
@@ -65,7 +66,7 @@ export function LocationPickerModal() {
             </div>
             <div>
               <h3 className="text-base font-bold text-foreground">Select Delivery Location</h3>
-              <p className="text-xs text-muted-foreground">Dynamic delivery minutes calculated from nearest dark store</p>
+              <p className="text-xs text-muted-foreground">See which delivery reaches you</p>
             </div>
           </div>
           <button
@@ -122,7 +123,7 @@ export function LocationPickerModal() {
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Detect live coordinates, inspect accuracy radius on map, and calculate exact ETA
+                  Finds your position and shows it on the map, so you can check it
                 </p>
               </div>
             </div>
@@ -155,9 +156,7 @@ export function LocationPickerModal() {
               <div className="min-w-0">
                 <p className="truncate font-semibold text-foreground">{address.displayName}</p>
                 <p className="text-[11px] font-mono text-muted-foreground">
-                  {distanceKm < 40
-                    ? `⚡ ${etaMins} mins from ${hubMatch.nearestHub.name}`
-                    : "📦 1-Day Pan-India Air Dispatch"}
+                  {deliveryName}: {deliveryTime.toLowerCase()}
                 </p>
               </div>
               <button
@@ -174,23 +173,22 @@ export function LocationPickerModal() {
           <div>
             <div className="flex items-center justify-between mb-2.5">
               <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                Popular Chennai Hardware & Tech Hubs
+                Popular Chennai Areas
               </span>
               <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
-                7 Dark Stores Active
+                {POPULAR_CHENNAI_AREAS.length} areas
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {filteredAreas.map((preset) => {
-                // Calculate real-time minutes for this area
+                // Straight-line distance from Guindy
                 const dist = calculateDistanceKm(
                   preset.coords.latitude,
                   preset.coords.longitude,
                   13.0067,
                   80.2025 // Guindy central anchor
                 )
-                const mins = calculateDynamicMinutes(dist)
                 const isSelected = address.pincode === preset.pincode || address.addressLine.includes(preset.name)
 
                 return (
@@ -209,13 +207,7 @@ export function LocationPickerModal() {
                         <span className="text-xs font-bold text-foreground leading-snug">
                           {preset.name}
                         </span>
-                        {isSelected ? (
-                          <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
-                        ) : (
-                          <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-mono font-black text-emerald-600 dark:text-emerald-400 shrink-0">
-                            ⚡ {mins} MINS
-                          </span>
-                        )}
+                        {isSelected && <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />}
                       </div>
                       <p className="text-[11px] text-muted-foreground mt-1 line-clamp-1">
                         {preset.landmark}
@@ -225,7 +217,7 @@ export function LocationPickerModal() {
                     <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-border/40 text-[10px] font-mono text-muted-foreground">
                       <span>PIN: {preset.pincode}</span>
                       <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                        {dist.toFixed(1)} km
+                        {dist < 0.1 ? "Guindy centre" : `${dist.toFixed(1)} km from Guindy`}
                       </span>
                     </div>
                   </button>
@@ -239,10 +231,10 @@ export function LocationPickerModal() {
         <div className="flex items-center justify-between border-t border-border/80 px-5 py-3 bg-secondary/30 text-[11px] text-muted-foreground">
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="size-3.5 text-emerald-500" />
-            <span>Anti-static ESD sealed packaging on all hyperlocal orders</span>
+            <span>Outside Chennai, we deliver by courier</span>
           </div>
           <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
-            Chennai Express ⚡
+            Buzz in Chennai ⚡
           </span>
         </div>
       </div>

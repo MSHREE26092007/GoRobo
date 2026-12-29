@@ -2,7 +2,7 @@ export const GITHUB_REPO_URL = ""
 export const GITHUB_REPO_API = ""
 
 export const SITE_NAME = "Go RoBo"
-export const SITE_TAGLINE = "Robotics & DIY Electronics Delivered in Minutes."
+export const SITE_TAGLINE = "Robotics & DIY electronics, delivered in Chennai and across India."
 export const SITE_VERSION = "0.2.0"
 export const SITE_PLATFORM = "Web App"
 export const SITE_LAST_UPDATED = "August 2026"

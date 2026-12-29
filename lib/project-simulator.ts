@@ -785,12 +785,12 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
     title: "Autonomous Obstacle-Avoidance 4WD Rover",
     shortLabel: "Obstacle Rover",
     subtitle: "Ultrasonic servo scanner + L298N H-bridge + dual geared drive",
-    badge: "Most Popular",
+    badge: "Good First Build",
     badgeTone: "emerald",
     difficulty: "Beginner",
     buildTime: "2–3 Hours",
     description:
-      "Build, tune obstacle thresholds in the live 2D arena, inspect auto-generated Arduino/ESP32 firmware, and order the verified parts pack for instant delivery.",
+      "Build, tune obstacle thresholds in the live 2D arena, inspect auto-generated Arduino/ESP32 firmware, and order the parts pack.",
     slots: [
       {
         slotId: "rover-brain",
@@ -1234,7 +1234,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
     simMode: "custom",
     title: "Custom Scratch Hardware Sandbox",
     shortLabel: "Custom Sandbox",
-    subtitle: "Start with an MCU & breadboard — attach any parts from 6,960+ SKUs",
+    subtitle: "Start with an MCU & breadboard — attach any parts from the catalogue",
     badge: "Open Workbench",
     badgeTone: "cyan",
     difficulty: "Intermediate",

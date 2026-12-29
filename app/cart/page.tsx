@@ -55,6 +55,7 @@ import { GoRoboLogo } from "@/components/gorobo-logo"
 import { ResponsiveButton } from "@/components/responsive-button"
 import { CONTACT_EMAIL, CONTACT_PHONE, WHATSAPP_CHANNEL_URL } from "@/lib/contact"
 import { SHOW_BUZZ_EXTRA_CHARGES } from "@/lib/site"
+import { deliveryTimeText } from "@/lib/store-facts"
 import {
   formatResolvedAddress,
   requestBrowserLocation,
@@ -78,10 +79,6 @@ export default function CartPage() {
   const { user, isAuthenticated, openAuthModal, saveAddress } = useAuth()
   const {
     address: liveDeliveryAddress,
-    etaFormatted,
-    etaArrival,
-    distanceKm: liveDistanceKm,
-    hubMatch: liveHubMatch,
     openLocationModal,
   } = useDeliveryLocation()
 
@@ -134,13 +131,13 @@ export default function CartPage() {
       setDeliveryMode("buzz")
       setLocationStatus({
         type: "success",
-        text: `📍 Chennai Metro Detected: ~${match.distanceKm.toFixed(1)} km from ${match.nearestHub.name}${accuracyTag}. Selected ~${match.etaMins} min Buzz Delivery!`,
+        text: `📍 You are in Chennai: nearest hub ${match.nearestHub.name}${accuracyTag}. Buzz Delivery selected.`,
       })
     } else {
       setDeliveryMode("normal")
       setLocationStatus({
         type: "info",
-        text: `📍 Located ~${match.distanceKm.toFixed(1)} km from Chennai Hub${accuracyTag}. Standard 1-Day Pan-India Air Courier selected.`,
+        text: `📍 You are outside our Chennai area${accuracyTag}. Normal Delivery by courier selected.`,
       })
     }
   }
@@ -380,7 +377,7 @@ export default function CartPage() {
         ) : (
           <div className="grid gap-8 lg:grid-cols-12">
             {/* Left Column: Items List, Delivery Options & Customer Info */}
-            <div className="flex flex-col gap-6 lg:col-span-7">
+            <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
               {/* 1. Items Card */}
               <Card className="overflow-hidden">
                 <CardHeader
@@ -556,11 +553,11 @@ export default function CartPage() {
                         </Text>
                       </div>
                       <Badge variant="default" size="sm">
-                        1&ndash;2 Days
+                        All India
                       </Badge>
                     </div>
                     <Text className="pl-6.5 text-xs text-muted-foreground">
-                      Standard fulfillment timeline across Chennai &amp; India.
+                      By courier, in Chennai and across India. {deliveryTimeText("normal")}.
                     </Text>
                   </div>
 
@@ -588,21 +585,21 @@ export default function CartPage() {
                         </div>
                         <Text className="flex items-center gap-1.5 text-sm font-bold text-foreground">
                           <Zap className="size-3.5 fill-amber-500 text-amber-500" aria-hidden="true" />
-                          Buzz Delivery ({etaFormatted})
+                          Buzz Delivery
                         </Text>
                       </div>
-                      <Badge variant="warning" size="sm" className="font-mono font-bold">
-                        ⚡ {etaFormatted}
+                      <Badge variant="warning" size="sm" >
+                        Chennai only
                       </Badge>
                     </div>
                     <Text className="pl-6.5 text-xs text-muted-foreground">
-                      Express priority dispatch from {liveHubMatch.nearestHub.name} (~{liveDistanceKm.toFixed(1)} km) &bull; Arrives by {etaArrival}.{SHOW_BUZZ_EXTRA_CHARGES ? " Extra delivery charges apply." : ""}
+                      Express two-wheeler delivery inside Chennai. {deliveryTimeText("buzz")}.{SHOW_BUZZ_EXTRA_CHARGES ? " Extra delivery charges apply." : ""}
                     </Text>
                   </div>
 
                   {deliveryMode === "buzz" && (
                     <Alert variant="warning" className="text-xs">
-                      <strong>⚡ Buzz Delivery — {etaFormatted} (Arriving by {etaArrival}):</strong> Dispatched from {liveHubMatch.nearestHub.name}. Delivering to {liveDeliveryAddress.addressLine ? liveDeliveryAddress.addressLine.split(",")[0] : "your location"} (~{liveDistanceKm.toFixed(1)} km).{SHOW_BUZZ_EXTRA_CHARGES ? " Extra delivery fees apply based on location and courier rates." : ""}
+                      <strong>⚡ Buzz Delivery is for Chennai addresses.</strong> We confirm the delivery time with you once the order is placed.{SHOW_BUZZ_EXTRA_CHARGES ? " Extra delivery fees apply based on location and courier rates." : ""}
                     </Alert>
                   )}
                 </CardContent>
@@ -791,7 +788,7 @@ export default function CartPage() {
                           ) : (
                             <>
                               <Navigation className="size-3" />
-                              <span>Live GPS</span>
+                              <span>Use my GPS</span>
                             </>
                           )}
                         </button>
