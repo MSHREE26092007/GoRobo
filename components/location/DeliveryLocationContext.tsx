@@ -138,7 +138,12 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
 
     try {
       const liveCoords = await requestBrowserLocation()
-      if (gen !== selectionGenRef.current) return
+      if (gen !== selectionGenRef.current) {
+        // The browser's late answer was noted as the current place: put back the one chosen meanwhile.
+        const chosen = getSavedAddress()
+        if (chosen) saveLocationInMemory(chosen.coordinates)
+        return
+      }
       setCoords(liveCoords)
       setIsLocationChosen(true)
 
@@ -183,13 +188,22 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
   }, [])
 
   const confirmLocation = useCallback(() => {
+    // The pin has moved but its address is not here yet: keep the pin, and let the lookup save it.
+    if (address.coordinates !== coords) {
+      void updateCoordinates(coords)
+      setIsModalOpen(false)
+      return
+    }
+    // A GPS answer still on its way must not replace the place being confirmed.
+    selectionGenRef.current += 1
+    setIsDetecting(false)
     setIsLocationChosen(true)
     saveAddress(address)
     // A named area is remembered between visits; an exact pin never is.
     const area = POPULAR_CHENNAI_AREAS.find((p) => p.coords === address.coordinates)
     if (area) saveAreaPresetId(area.id)
     setIsModalOpen(false)
-  }, [address])
+  }, [address, coords, updateCoordinates])
 
   // Preset Area Selector (e.g. Guindy, T. Nagar, Anna Nagar, OMR, etc.)
   const selectAreaPreset = useCallback((presetId: string) => {
