@@ -80,16 +80,16 @@ export function AutomationSequence() {
     let last = share()
     let frame = 0
     let then = 0
+    /** Where this scroll sent the film last. The caption waits for that picture; `onTimeUpdate` shows the final one. */
+    let asked: number | null = null
     const follow = (time: number) => {
       const at = film.tick(Math.min(Math.max(time - then, 0) / 1000, 0.1))
       then = time
       if (at !== null) {
         // One jump at a time: asking for more than the device can decode shows nothing at all.
-        // The caption waits with the picture.
-        if (!el.seeking || !film.scrubbing) {
-          el.currentTime = at
-          show(at)
-        }
+        const ready = !el.seeking
+        if (ready && asked !== null) show(asked) // its picture is up now
+        if (ready || !film.scrubbing) el.currentTime = asked = at
       }
       frame = film.scrubbing ? requestAnimationFrame(follow) : 0
       if (!frame && film.playing) play(el)
@@ -100,6 +100,7 @@ export function AutomationSequence() {
       last = now
       if (!film.scrubbing || frame) return
       el.pause()
+      asked = null
       then = performance.now()
       frame = requestAnimationFrame(follow)
     }

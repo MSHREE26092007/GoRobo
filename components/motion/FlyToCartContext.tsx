@@ -4,13 +4,13 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { createPortal } from "react-dom"
 import { getOrderSoundsEnabled, primeOrderAudio } from "@/lib/order-sounds"
 import { playLanding, playPickAndPlace } from "@/lib/store-sounds"
-import { CLAW_PICTURES, ENDS, GRIPS, LANDS, GONE, PickAndPlace, type Flight } from "./PickAndPlace"
+import { ENDS, LANDS, LIFTS, PhotoFlight, type Flight } from "./PhotoFlight"
 import styles from "./moments.module.css"
 
 const emptySubscribe = () => () => {}
 const useIsClient = () => useSyncExternalStore(emptySubscribe, () => true, () => false)
 
-/** More clicks than this at once still fill the cart, without another gripper. */
+/** More clicks than this at once still fill the cart, without another photo in the air. */
 const MAX_FLIGHTS = 3
 
 type TriggerFlyToCart = (
@@ -55,7 +55,8 @@ function isRectVisibleInViewport(rect: DOMRect, headerHeight = 48): boolean {
   )
 }
 
-function pickBestTargetRect(registeredEl: HTMLElement | null): DOMRect | null {
+/** The icon of the cart button that is on the screen. */
+function pickCartIcon(registeredEl: HTMLElement | null): Element | null {
   const candidates: (Element | null)[] = [
     registeredEl,
     document.querySelector('[data-floating-cart="true"]'),
@@ -67,10 +68,26 @@ function pickBestTargetRect(registeredEl: HTMLElement | null): DOMRect | null {
 
   for (const el of candidates) {
     if (!el) continue
-    const rect = el.getBoundingClientRect()
-    if (isRectVisibleInViewport(rect, 0)) {
-      return rect
-    }
+    if (isRectVisibleInViewport(el.getBoundingClientRect(), 0)) return el.querySelector("svg") ?? el
+  }
+  return null
+}
+
+/** Size of a photo that is not on the page, such as the one for a whole kit. */
+const TILE = 72
+
+/** Most of it is on the screen, below the header. A copy of a half-hidden photo would pop up over the header. */
+function isMostlyVisible({ top, bottom, height }: DOMRect, headerHeight = 56) {
+  return Math.min(bottom, window.innerHeight) - Math.max(top, headerHeight) > height * 0.75
+}
+
+/** The product's photo inside `source`, if it has loaded and can be seen. */
+function findPhoto(source: HTMLElement | null | undefined, image?: string): DOMRect | null {
+  if (!source || !image) return null
+  const pictures = source instanceof HTMLImageElement ? [source] : Array.from(source.querySelectorAll("img"))
+  for (const el of pictures) {
+    const rect = el.getAttribute("src") === image && el.naturalWidth ? el.getBoundingClientRect() : null
+    if (rect && isRectVisibleInViewport(rect) && isMostlyVisible(rect)) return rect
   }
   return null
 }
@@ -97,7 +114,7 @@ function FlightLayer({ launchRef }: { launchRef: React.RefObject<((flight: Fligh
 
   return createPortal(
     <div data-fly-to-cart-portal="true" className={styles.layer} aria-hidden="true">
-      {flights.map((flight) => <PickAndPlace key={flight.id} {...flight} />)}
+      {flights.map((flight) => <PhotoFlight key={flight.id} {...flight} />)}
     </div>,
     document.body,
   )
@@ -116,10 +133,7 @@ export function FlyToCartProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const underWay = flights.current
-    // The gripper (10 KB) should be there for the first click.
-    const preload = setTimeout(() => CLAW_PICTURES.forEach((src) => { new Image().src = src }), 2500)
     return () => {
-      clearTimeout(preload)
       underWay.forEach((timers) => timers.forEach(clearTimeout))
       if (bounceTimerRef.current) clearTimeout(bounceTimerRef.current)
     }
@@ -144,29 +158,33 @@ export function FlyToCartProvider({ children }: { children: React.ReactNode }) {
       if (typeof window === "undefined") return
 
       const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      const cartRect = pickBestTargetRect(cartButtonRef.current)
-      const visible = [sourceElement, fallbackElement].find((el) => el && isRectVisibleInViewport(el.getBoundingClientRect()))
-      const source = visible ?? sourceElement ?? fallbackElement
-      const flies = !still && !!cartRect && !!source && flights.current.size < MAX_FLIGHTS
+      const cart = pickCartIcon(cartButtonRef.current)
+      const photo = findPhoto(sourceElement, imageSrc)
+      // Without a photo on the page, the flight starts at the button that was pressed.
+      const source = fallbackElement ?? sourceElement
+      const flies = !still && !!cart && !!(photo ?? source) && flights.current.size < MAX_FLIGHTS
 
       // Browsers only allow sound that starts from the click itself.
       if (!silent && getOrderSoundsEnabled("customer")) {
         void primeOrderAudio().then((ready) => {
           if (!ready) return
-          if (flies) playPickAndPlace(GRIPS, LANDS)
+          if (flies) playPickAndPlace(LIFTS, LANDS)
           else playLanding()
         })
       }
 
-      if (cartRect && source) {
-        const from = source.getBoundingClientRect()
+      if (cart && (photo ?? source)) {
+        const { left, top, width, height } = photo ?? source!.getBoundingClientRect()
         launchRef.current?.({
           id: ++flightId.current,
-          from: [from.left + from.width / 2, from.top + from.height / 2],
-          cart: [cartRect.left + cartRect.width / 2, cartRect.top + cartRect.height / 2],
-          image: imageSrc,
+          from: photo
+            ? { left, top, width, height }
+            : { left: left + (width - TILE) / 2, top: top + (height - TILE) / 2, width: TILE, height: TILE },
+          cart,
+          image: imageSrc?.includes("placeholder") ? undefined : imageSrc,
+          loaded: !!photo,
           quantity,
-          still: !flies, // only the "+1"
+          still: !flies,
         })
       }
       if (!flies) {
@@ -175,7 +193,7 @@ export function FlyToCartProvider({ children }: { children: React.ReactNode }) {
       }
       const timers = [
         setTimeout(triggerCartImpact, LANDS * 1000),
-        setTimeout(() => flights.current.delete(timers), GONE * 1000),
+        setTimeout(() => flights.current.delete(timers), LANDS * 1000 + 50),
       ]
       flights.current.add(timers)
     },
