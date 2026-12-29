@@ -77,11 +77,13 @@ const HEADROOM = 112
 export function frame(hubs: readonly Point[], view: View): Camera {
   const [xs, ys] = [hubs.map((h) => h.x), hubs.map((h) => h.y)]
   const camera = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2, units: CLOSE }
+  // A low map, on a phone held sideways, has less room to give. This must stay below half the height, or nothing ever fits.
+  const headroom = Math.min(HEADROOM, view.height * 0.3)
   const fits = () => hubs.every((h) => {
     const p = project(h, camera, view)
-    return Math.abs(p.x) < view.width * 0.37 && p.y > HEADROOM - view.height / 2 && p.y < view.height * 0.36
+    return Math.abs(p.x) < view.width * 0.37 && p.y > headroom - view.height / 2 && p.y < view.height * 0.36
   })
-  while (!fits()) camera.units *= 1.03
+  while (camera.units < MAP.width && !fits()) camera.units *= 1.03
   return camera
 }
 

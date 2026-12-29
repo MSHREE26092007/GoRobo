@@ -25,6 +25,8 @@ type Props = {
   stop: number
   /** Keep going from hub to hub. */
   touring: boolean
+  /** The visitor paused the tour: stay right here, also in the middle of a flight. */
+  held: boolean
   /** No flights: go straight to the hub. */
   still: boolean
   onNext: () => void
@@ -32,7 +34,7 @@ type Props = {
 }
 
 /** A real map of Chennai, leaning back, with the hubs standing on it. */
-export function HubMap({ hubs, stop, touring, still, onNext, onPick }: Props) {
+export function HubMap({ hubs, stop, touring, held, still, onNext, onPick }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const pins = useRef<(HTMLButtonElement | null)[]>([])
@@ -49,7 +51,7 @@ export function HubMap({ hubs, stop, touring, still, onNext, onPick }: Props) {
     return () => made.destroy()
   }, [hubs])
 
-  useEffect(() => { map.current?.show({ stop, touring, still }) }, [hubs, stop, touring, still])
+  useEffect(() => { map.current?.show({ stop, touring, held, still }) }, [hubs, stop, touring, held, still])
 
   return (
     <div ref={box} className={styles.hubMap} data-state={state}>
@@ -80,7 +82,7 @@ function createMap({ box, canvas, pins, hubs, onNext, onState }: {
   const g = canvas.getContext("2d", { alpha: false })
   let view: View = { width: 0, height: 0 }
   let ratio = 1
-  let wanted = { stop: -1, touring: false, still: true }
+  let wanted = { stop: -1, touring: false, held: false, still: true }
   let camera: Camera | undefined
   let target: Camera | undefined
   let fly: (t: number) => Camera = () => camera!
@@ -125,8 +127,9 @@ function createMap({ box, canvas, pins, hubs, onNext, onState }: {
     request = 0
     const step = Math.min(now - last, 250)
     last = now
-    const { touring, still, stop } = wanted
-    if (clock < FLY) {
+    const { touring, held, still, stop } = wanted
+    const flying = clock < FLY && !held
+    if (flying) {
       clock += step
       camera = fly(ease(between(clock / FLY)))
     } else if (touring && target) {
@@ -137,7 +140,7 @@ function createMap({ box, canvas, pins, hubs, onNext, onState }: {
       if (t === 1 && !passedOn) { passedOn = true; onNext() }
     }
     const fading = paint(now, still)
-    if (clock < FLY || touring || fading) wake()
+    if (flying || touring || fading) wake()
   }
 
   /** One step from `now` to `want`. */

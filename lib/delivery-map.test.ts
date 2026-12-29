@@ -80,6 +80,13 @@ describe("framing", () => {
     }
   })
 
+  it.each([216, 173, 60])("finds a picture on a phone held sideways, with a map only %i pixels high", (height) => {
+    const v = { width: 800, height }
+    const hubs = hubsToShow(true)
+    const camera = frame(hubs, v)
+    for (const hub of hubs) expect(Math.abs(project(hub, camera, v).y)).toBeLessThan(height / 2)
+  })
+
   it("shows a neighbourhood, not a single building, when there is one hub", () => {
     const [hub] = hubsToShow(true)
     const camera = frame([hub], view)
