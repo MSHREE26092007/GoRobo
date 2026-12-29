@@ -33,6 +33,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { HyperlocalRadarView } from "@/components/HyperlocalRadarView"
+import { OrderHubMap } from "@/components/3d/DeliveryMap"
 import { CustomerOrderTrackingView } from "@/components/location/CustomerOrderTrackingView"
 
 // ── Types ──
@@ -998,6 +999,10 @@ function TrackContent() {
               onRefresh={handleRefreshHyperlocal}
               isRefreshing={isScrapingLive}
             />
+
+            {/* ── HUB LOCATIONS: no order has a GPS position, so there is no rider to show ── */}
+            {!order.is_completed && !order.is_cancelled && <OrderHubMap />}
+
             {/* ── CARD 4: COMPONENT MANIFEST BREAKDOWN ── */}
             <div className="rounded-3xl border border-white/10 bg-black/40 backdrop-blur-xl overflow-hidden">
               <button
