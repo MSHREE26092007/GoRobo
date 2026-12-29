@@ -31,14 +31,29 @@ describe("assembly playhead", () => {
     expect(head.step).toBe(0)
   })
 
-  it("moves on faster when the visitor scrolls down, and back when they scroll up", () => {
+  it("eases a large scroll in either direction without skipping the whole build", () => {
     const head = new Playhead()
     head.scroll(0.5)
     run(head, 0.5)
-    expect(head.at).toBeGreaterThan(0.48)
+    expect(head.at).toBeGreaterThan(0.2)
+    expect(head.at).toBeLessThan(0.3)
+    run(head, 1)
+    expect(head.at).toBeCloseTo(0.53, 1)
     head.scroll(-0.4)
-    run(head, 0.5)
+    run(head, 1)
     expect(head.at).toBeLessThan(0.2)
+  })
+
+  it("does not add autoplay to a continuous scroll, then resumes", () => {
+    const head = new Playhead()
+    for (let i = 0; i < 30; i++) {
+      head.scroll(0.01)
+      run(head, 0.1)
+    }
+    run(head, 0.4)
+    expect(head.at).toBeCloseTo(0.3, 2)
+    run(head, 3)
+    expect(head.at).toBeCloseTo(0.39, 2)
   })
 
   it("stays between start and finish however far the visitor scrolls", () => {

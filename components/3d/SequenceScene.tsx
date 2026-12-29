@@ -6,7 +6,7 @@ import * as THREE from "three"
 import { armRest, RoboticArm, type ArmControl } from "./RoboticArm"
 import { Dust, GroundShade, LabFloor, Workshop } from "./LabBackdrop"
 import type { GroundShift } from "./Environment"
-import { damp, step, useModel } from "./Model"
+import { damp, motionStep, step, useModel } from "./Model"
 import { Stage, useStage } from "./Stage"
 import { SonarPings } from "./SonarPings"
 import { PARTS, type PartName, type SequenceState } from "./sequence-state"
@@ -66,7 +66,8 @@ function Assembly({ state, road }: { state: RefObject<SequenceState>; road: Grou
   useFrame((_, delta) => {
     const s = state.current
     const dt = step(delta)
-    time.current += dt
+    const motion = motionStep(delta)
+    time.current += motion
     s.play?.(dt)
     const t = time.current
     if (!rover.current || !armGroup.current) return
@@ -98,7 +99,7 @@ function Assembly({ state, road }: { state: RefObject<SequenceState>; road: Grou
     rover.current.position.set(drive * 0.55, RIDE_HEIGHT, drive * 0.25)
     rover.current.rotation.y = -drive * HEADING + (1 - s.enter.deck_lower) * 0.35
     // Going back in the story rolls the wheels back, then they keep rolling once driving, over a floor that slides by.
-    const roll = drive > 0.98 ? dt * CRUISE : 0
+    const roll = drive > 0.98 ? motion * CRUISE : 0
     road.current.x += roll * WHEEL_RADIUS * Math.cos(HEADING)
     road.current.y += roll * WHEEL_RADIUS * Math.sin(HEADING)
     wheelTurn.current -= (drive - lastDrive.current) * (0.9 / WHEEL_RADIUS) + roll

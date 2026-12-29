@@ -4,7 +4,7 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type RefObject }
 import { useFrame, useLoader, useThree } from "@react-three/fiber"
 import * as THREE from "three"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
-import { damp, step } from "./Model"
+import { damp, motionStep, step } from "./Model"
 import { SceneBoundary, type SceneProps } from "./SceneLoader"
 import { ReadySignal, Stage, useStage } from "./Stage"
 import { StudioShadow } from "./StudioShadow"
@@ -127,7 +127,7 @@ function Turntable({ file, turn, onBroken }: { file: string; turn: RefObject<Tur
     const v = view.current
     v.idle += dt
     // Turns by itself until someone takes over, and picks up again later.
-    if (!v.dragging && !reducedMotion && v.idle > 0.9) turn.current.yaw += dt * 0.42
+    if (!v.dragging && !reducedMotion && v.idle > 1.5) turn.current.yaw += motionStep(delta) * 0.42
     turn.current.pitch = THREE.MathUtils.clamp(turn.current.pitch, ...PITCH)
     v.yaw = damp(v.yaw, turn.current.yaw, 9, dt)
     v.pitch = damp(v.pitch, turn.current.pitch, 9, dt)

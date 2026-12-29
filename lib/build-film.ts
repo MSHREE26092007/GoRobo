@@ -22,16 +22,20 @@ export const BUILD_FILM: { label: string; wide: Cut; tall: Cut; steps: readonly 
 
 export const stepAt = (time: number) => Math.max(0, BUILD_FILM.steps.findLastIndex((from) => from <= time))
 
-/** How quickly the picture catches up with the scrolling. */
-const FOLLOW = 14
+/** Stretch both 17.5-second cuts to a 30-second loop. Captions still use media time. */
+export const BUILD_PLAYBACK_RATE = 17.5 / 30
+
+/** Ease a wheel tick and take at least two seconds to traverse the full build. */
+const FOLLOW = 7
+const MAX_SPEED = 0.5
 /** Seconds without scrolling after which the film plays by itself again. */
-const QUIET = 0.2
-/** Closer than this, in seconds, the picture has caught up. While playing it always trails a little. */
-const NEAR = { playing: 0.1, paused: 0.01 }
+const QUIET = 0.6
+/** Close enough to resume normal playback, in media seconds. */
+const NEAR = 0.04
 
 /**
- * Where the visitor's scrolling takes the film. The film plays by itself, and
- * scrolling pushes it along or back on top of that, so it never stands still.
+ * Scrolling takes control of the film until the picture catches up.
+ * The video player handles autoplay on either side of the scroll.
  */
 export class FilmHead {
   playing = true
@@ -59,9 +63,13 @@ export class FilmHead {
   tick(dt: number): number | null {
     if (this.goal === null) return null
     this.quiet += dt
-    if (this.playing) this.goal += dt
-    this.at += (this.goal - this.at) * (1 - Math.exp(-FOLLOW * dt))
-    if (this.quiet > QUIET && Math.abs(this.goal - this.at) < (this.playing ? NEAR.playing : NEAR.paused)) this.goal = null
+    const change = (this.goal - this.at) * (1 - Math.exp(-FOLLOW * dt))
+    const limit = this.end * MAX_SPEED * dt
+    this.at += Math.max(-limit, Math.min(limit, change))
+    if (this.quiet >= QUIET && Math.abs(this.goal - this.at) < NEAR) {
+      this.at = this.goal
+      this.goal = null
+    }
     return this.at
   }
 }

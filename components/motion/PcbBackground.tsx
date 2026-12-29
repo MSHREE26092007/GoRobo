@@ -2,6 +2,8 @@
 
 import React, { useEffect, useRef } from "react"
 
+import { motionStep } from "@/lib/scene-pacing"
+
 interface Point {
   x: number
   y: number
@@ -190,7 +192,7 @@ export function PcbBackground({ className = "" }: { className?: string }) {
         return
       }
 
-      const dt = Math.min(64, now - lastTime)
+      const dt = motionStep((now - lastTime) / 1000)
       lastTime = now
 
       if (ctx) {
@@ -239,7 +241,7 @@ export function PcbBackground({ className = "" }: { className?: string }) {
             const trace = traces[pkt.traceIndex]
             if (!trace) continue
 
-            pkt.progress += pkt.speed * (dt / 16.6)
+            pkt.progress += pkt.speed * dt * 60
             if (pkt.progress > 1) {
               pkt.progress = 0
             }

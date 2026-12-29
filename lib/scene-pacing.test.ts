@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { addLoss, drawingDensity, FrameGovernor, isHopeless, isModestGpu, isSoftwareGpu, NO_LOSSES, PIXEL_BUDGET, QUALITY, STILLS } from "./scene-pacing"
+import { addLoss, drawingDensity, FrameGovernor, isHopeless, isModestGpu, isSoftwareGpu, motionStep, NO_LOSSES, step, PIXEL_BUDGET, QUALITY, STILLS } from "./scene-pacing"
 
 function run(governor: FrameGovernor, ms: number | ((i: number) => number), frames: number, from = 0) {
   let now = from
@@ -10,6 +10,23 @@ function run(governor: FrameGovernor, ms: number | ((i: number) => number), fram
   }
   return changes
 }
+
+describe("scene motion", () => {
+  it.each([30, 60, 120, 144])("paces automatic movement independently of input at %i Hz", (hz) => {
+    let elapsed = 0
+    let motion = 0
+    for (let i = 0; i < hz; i++) {
+      elapsed += step(1 / hz)
+      motion += motionStep(1 / hz)
+    }
+    expect(elapsed).toBeCloseTo(1)
+    expect(motion).toBeCloseTo(0.6)
+  })
+
+  it("does not catch up in a burst after a background tab resumes", () => {
+    expect(motionStep(30)).toBeCloseTo(motionStep(0.05))
+  })
+})
 
 describe("frame governor", () => {
   it("keeps full quality at 60, 120 and 144 frames per second", () => {

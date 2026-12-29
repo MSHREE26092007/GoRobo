@@ -7,7 +7,7 @@ import { courseZ, groundHeight, PERIOD, roverPose } from "@/lib/terrain"
 import { Backdrop, Ground } from "./Environment"
 import { GroundShade } from "./LabBackdrop"
 import { Fixed, Quadcopter, Rover, type Spot } from "./Machines"
-import { damp, step } from "./Model"
+import { damp, motionStep } from "./Model"
 import { Camera, type Shot } from "./MissionsScene"
 import { SonarPings } from "./SonarPings"
 import { useShadowAt, useStage } from "./Stage"
@@ -62,7 +62,7 @@ export function TerrainMission() {
   // Ahead of the camera and the rover, so both see the same position in every frame.
   useFrame((_, delta) => {
     if (reducedMotion) return
-    x.current += SPEED * step(delta)
+    x.current += SPEED * motionStep(delta)
     if (x.current > PERIOD) x.current -= PERIOD // the ground repeats, so nobody sees this
   }, -2)
   useShadowAt(() => [x.current, 0])
@@ -121,7 +121,7 @@ function DustTrail({ at, count }: { at: RefObject<number>; count: number }) {
   }, [])
   useEffect(() => () => texture.dispose(), [texture])
   useFrame(({ camera }, delta) => {
-    const dt = reducedMotion ? 0 : step(delta)
+    const dt = reducedMotion ? 0 : motionStep(delta)
     // Dust already in the air moves back with the rover when the ground repeats.
     if (at.current < last.current - PERIOD / 2) for (const p of puffs) p.p.x -= PERIOD
     last.current = at.current

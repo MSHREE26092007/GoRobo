@@ -1,5 +1,6 @@
 "use client";
 
+import { motionStep } from "@/lib/scene-pacing";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import {
@@ -407,13 +408,15 @@ export function AstraCinematicPlayer() {
     let scanAngle = 0;
     let lastPing = 0;
 
-    const render = () => {
+    let previous = performance.now();
+    const render = (now: number) => {
       ctx.fillStyle = "rgba(4, 9, 20, 0.4)";
       ctx.fillRect(0, 0, width, height);
 
       const cx = width / 2;
       const cy = height / 2;
-      scanAngle += 0.04;
+      scanAngle += 2.4 * motionStep((now - previous) / 1000);
+      previous = now;
 
       const nowTs = Date.now();
       if (nowTs - lastPing > 2200) {
@@ -465,7 +468,7 @@ export function AstraCinematicPlayer() {
       animId = requestAnimationFrame(render);
     };
 
-    render();
+    animId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(animId);
   }, [mode]);
 

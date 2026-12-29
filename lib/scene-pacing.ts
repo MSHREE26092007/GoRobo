@@ -1,5 +1,11 @@
 /** Decisions that keep the homepage's 3D scenes smooth. No DOM or three.js, so they can be tested alone. */
 
+/** Wall-clock seconds for interaction, capped to avoid jumps after a hidden tab. */
+export const step = (delta: number) => Math.min(Math.max(delta, 0), 1 / 20)
+
+/** Automatic movement runs on a slower clock. Keep input and drawing at full speed. */
+export const motionStep = (delta: number) => step(delta) * 0.6
+
 export type QualityStep = {
   /** Share of the full drawing resolution. */
   resolution: number

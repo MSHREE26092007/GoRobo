@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
-import { BUILD_FILM, FilmHead, stepAt } from "./build-film"
+import { BUILD_FILM, BUILD_PLAYBACK_RATE, FilmHead, stepAt } from "./build-film"
 import { SEQUENCE_STEPS } from "./homepage-experience"
 
 const END = 16
@@ -50,14 +50,25 @@ describe("scrolling through the build film", () => {
     expect(second).toBeGreaterThan(first)
   })
 
-  it("never runs slower than playing by itself while scrolling down slowly", () => {
+  it("does not add autoplay to slow scrolling", () => {
     const head = new FilmHead(END)
     let at = 3
     for (let i = 0; i < 60; i++) {
       head.scroll(0.0005, at)
       at = head.tick(FRAME) ?? at
     }
-    expect(at).toBeGreaterThan(3.95)
+    expect(at).toBeLessThan(3.5)
+    expect(run(head, 1).at(-1)).toBeCloseTo(3 + 60 * 0.0005 * END)
+  })
+
+  it("limits a sudden jump at any refresh rate", () => {
+    for (const hz of [30, 60, 120, 144]) {
+      const head = new FilmHead(END)
+      head.scroll(1, 0)
+      let at = 0
+      for (let i = 0; i < hz; i++) at = head.tick(1 / hz) ?? at
+      expect(at).toBeCloseTo(END / 2)
+    }
   })
 
   it("hands back to the player soon after the scrolling stops", () => {
@@ -78,7 +89,8 @@ describe("scrolling through the build film", () => {
       head.scroll(0.03, at)
       at = head.tick(FRAME) ?? at
     }
-    expect(at).toBeGreaterThan(END)
+    // Let the final seek settle before native playback continues past the build.
+    expect(run(head, 2).at(-1)).toBeCloseTo(END)
     expect(head.scrubbing).toBe(false)
   })
 
@@ -143,5 +155,6 @@ describe.each([
     const bytes = readFileSync(path(cut.src))
     const seconds = box(bytes, "mvhd", 16) / box(bytes, "mvhd", 12)
     expect(BUILD_FILM.finish).toBeLessThan(seconds - 1)
+    expect(seconds / BUILD_PLAYBACK_RATE).toBeCloseTo(30, 1)
   })
 })

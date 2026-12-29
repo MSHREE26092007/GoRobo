@@ -305,7 +305,7 @@
 .missionTabs button:hover, .missionTabs button[aria-pressed="true"] { color: var(--text); }
 .missionTime { display: block; height: 3px; margin-bottom: 0.7rem; border-radius: 2px; background: var(--line-strong); overflow: hidden; }
 .missionTabs button[aria-pressed="true"] .missionTime { background: rgba(255, 138, 61, 0.4); }
-.missionTime > span { display: block; height: 100%; background: var(--orange); transform-origin: left; animation: fill 8s linear paused; }
+.missionTime > span { display: block; height: 100%; background: var(--orange); transform-origin: left; animation: fill 12s linear paused; }
 .missionTabs button[aria-pressed="true"] .missionTime:empty { background: var(--orange); }
 .missions[data-running]:has(.liveReady) .missionTime > span { animation-play-state: running; }
 @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -399,7 +399,7 @@
 
 /* ── Parts belt ── */
 .belt { position: relative; padding-top: 0.5rem; overflow: clip; }
-.beltTrack { display: flex; width: max-content; animation: belt 34s linear infinite; }
+.beltTrack { display: flex; width: max-content; animation: belt 56s linear infinite; }
 .belt:has(:focus-visible) .beltTrack, .belt[data-stopped] .beltTrack { animation-play-state: paused; }
 /* Not on touch screens, where a tap would count as hovering and leave the belt stopped. */
 @media (hover: hover) { .belt:hover .beltTrack { animation-play-state: paused; } }

@@ -5,9 +5,9 @@ import { flightAt, flightScale, type Point } from "@/lib/cart-flight"
 import styles from "./moments.module.css"
 
 /** Seconds after the click. The sound follows the same times. */
-export const LIFTS = 0.2
-export const LANDS = 0.9
-export const ENDS = 1.5
+export const LIFTS = 0.25
+export const LANDS = 1.15
+export const ENDS = LANDS + 0.65
 
 export type Flight = {
   id: number
