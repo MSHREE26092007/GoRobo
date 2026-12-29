@@ -1,13 +1,32 @@
 "use client"
 
 import React from "react"
+import { usePathname } from "next/navigation"
 import { Mic, Radio, Sparkles } from "lucide-react"
+import { usesEdgeTabs } from "@/lib/edge-tabs"
 import { useVoiceAgent } from "./VoiceAgentContext"
 
 export function FloatingVoiceButton() {
   const { openVoiceAgent, isOpen } = useVoiceAgent()
+  const edgeTab = usesEdgeTabs(usePathname())
 
   if (isOpen) return null
+
+  if (edgeTab) {
+    return (
+      <button
+        type="button"
+        onClick={() => openVoiceAgent()}
+        className="group fixed bottom-[76px] right-0 z-40 hidden h-12 cursor-pointer items-center rounded-l-2xl bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 px-1.5 text-xs font-bold text-white shadow-lg md:flex"
+        aria-label="Talk to Go RoBo AI Voice Agent"
+      >
+        <Mic className="size-5 shrink-0" aria-hidden="true" />
+        <span className="max-w-0 overflow-hidden whitespace-nowrap transition-all duration-300 group-hover:max-w-40 group-hover:px-2 group-focus-visible:max-w-40 group-focus-visible:px-2 motion-reduce:transition-none">
+          AI Voice Agent
+        </span>
+      </button>
+    )
+  }
 
   return (
     <div className="fixed bottom-[76px] right-5 z-40 hidden md:flex items-center">
