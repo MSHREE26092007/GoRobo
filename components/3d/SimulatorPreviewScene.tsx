@@ -9,6 +9,7 @@ import { Fixed, Quadcopter, type Spot } from "./Machines"
 import { damp, step, useModel } from "./Model"
 import { pointer, ReadySignal, Stage, useStage } from "./Stage"
 import { SonarPings } from "./SonarPings"
+import { reachTo } from "@/lib/sonar-reach"
 import type { SceneProps } from "./SceneLoader"
 
 export type PreviewKind = "rover" | "drone" | ModelId
@@ -36,6 +37,7 @@ function RoverRun() {
     // Nearest crate ahead, and which side of the lane to pass it on.
     let near = Infinity
     let lane = 0
+    let reach = 1.5
     track.current!.children.forEach((c, i) => {
       const x = LANE / 2 - ((v.distance + i * (LANE / 3)) % LANE)
       c.position.x = x
@@ -43,11 +45,12 @@ function RoverRun() {
       if (ahead > -1.9 && ahead < near) {
         near = ahead
         lane = i % 2 ? 0.62 : -0.62
+        reach = reachTo(x, v.side - c.position.z)
       }
     })
     v.seen = damp(v.seen, near < 1.9 ? 1 : 0.55, 8, dt)
     // The sound stops at the crate.
-    v.reach = damp(v.reach, near < 1.9 ? THREE.MathUtils.clamp(near - 0.25, 0.35, 1.5) : 1.5, 10, dt)
+    v.reach = damp(v.reach, reach, 10, dt)
     const speed = near < 0.9 && near > 0 && Math.abs(v.side - lane) > 0.25 ? 1.1 : 2.7
     const before = v.side
     v.side = damp(v.side, near < 1.9 ? lane : 0, 4.2, dt)

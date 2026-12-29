@@ -109,7 +109,19 @@ export function SignalTest({ mode, thrustToWeight, area, onSignal }: {
     engine.current?.move(next);
   };
   const send = () => (engine.current ? engine.current.ping() : signal.current());
-  const drag = (e: React.PointerEvent) => { if (engine.current) choose(engine.current.distanceAt(e.clientX, e.clientY)); };
+  const grab = (e: React.PointerEvent) => {
+    if (!engine.current) return;
+    dragging.current = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const mouse = e.pointerType === "mouse";
+    const at = engine.current.grab(e.clientX, e.clientY, mouse);
+    if (mouse) choose(at); // A finger may only want to scroll the page.
+  };
+  const drag = (e: React.PointerEvent) => {
+    if (!dragging.current || !engine.current) return;
+    const at = engine.current.drag(e.clientX, e.clientY);
+    if (at !== value) choose(at);
+  };
 
   const limits = LIMITS[mode];
   const reached = limits?.find((l) => value < l.at);
@@ -134,8 +146,8 @@ export function SignalTest({ mode, thrustToWeight, area, onSignal }: {
           <canvas
             ref={canvas}
             aria-hidden="true"
-            onPointerDown={(e) => { dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); if (e.pointerType === "mouse") drag(e); }}
-            onPointerMove={(e) => { if (dragging.current) drag(e); }}
+            onPointerDown={grab}
+            onPointerMove={drag}
             onPointerUp={() => { dragging.current = false; }}
             onPointerCancel={() => { dragging.current = false; }}
           />

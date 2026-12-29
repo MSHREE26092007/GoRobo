@@ -22,12 +22,15 @@ function pinRow(brain: ResolvedBuildComponent, part: ResolvedBuildComponent, mod
   return generatePinoutConnections(mode, [brain, part])[0]
 }
 
-/** One part for each stage. A stage the kit has nothing for is left out. */
-export function stageParts(kit: readonly ResolvedBuildComponent[], mode: SimulationMode): StagePart[] {
-  const first = (role: ResolvedBuildComponent["role"]) => kit.find((c) => c.role === role)
+/**
+ * One part for each stage. A stage the kit has nothing for is left out.
+ * `original` is the kit before the visitor swapped parts. It decides which slot a card shows, so that a swap stays on its card.
+ */
+export function stageParts(kit: readonly ResolvedBuildComponent[], mode: SimulationMode, original = kit): StagePart[] {
+  const first = (role: ResolvedBuildComponent["role"]) => original.find((c) => c.role === role)
   const brain = first("brain")
   const driver = first("driver")
-  const movers = kit.filter((c) => c.role === "actuator")
+  const movers = original.filter((c) => c.role === "actuator")
   // Behind a driver, show what the driver moves rather than something the controller moves by itself.
   const fed = driver && brain && movers.find((c) => !pinRow(brain, c, mode))
   const parts: [StageKey, ResolvedBuildComponent | undefined][] = [
@@ -37,7 +40,10 @@ export function stageParts(kit: readonly ResolvedBuildComponent[], mode: Simulat
     ["actuator", fed || movers[0]],
     ["power", first("power")],
   ]
-  return parts.flatMap(([key, part]) => (part ? [{ key, part }] : []))
+  return parts.flatMap(([key, slot]) => {
+    const part = slot && kit.find((c) => c.instanceId === slot.instanceId)
+    return part ? [{ key, part }] : []
+  })
 }
 
 const countPins = (pins: string) => pins.split(/[,/+]/).length

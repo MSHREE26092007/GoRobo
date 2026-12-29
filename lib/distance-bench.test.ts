@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { boxAt, cover, FAR, NEAR, onPicture, VIEWS, waves, WAVE_SPEED } from "@/lib/distance-bench"
+import { boxAt, cover, FAR, NEAR, onPicture, VIEWS, waves, WAVE_SPEED, groundAt, nearestTo, onBox } from "@/lib/distance-bench"
 
 const views = Object.entries(VIEWS)
 
@@ -69,5 +69,34 @@ describe("the picture in its frame", () => {
     expect(c.scale).toBeCloseTo(0.8)
     expect(c.x).toBeCloseTo(-140)
     expect(c.y).toBeCloseTo(0)
+  })
+})
+
+describe("taking hold of the box", () => {
+  const each = Object.entries(VIEWS)
+  it.each(each)("finds the spot on the bench under a point of the %s picture", (_, view) => {
+    for (const [x, y] of [[20, -14], [60, 0], [95, 12]]) {
+      const p = onPicture(view, [x, y, 0])
+      const spot = groundAt(view, p.x, p.y)!
+      expect(spot.x).toBeCloseTo(x, 3)
+      expect(spot.y).toBeCloseTo(y, 3)
+    }
+  })
+  it("finds no spot above the horizon", () => {
+    expect(groundAt(VIEWS.wide, 800, -4000)).toBeNull()
+  })
+  it.each(each)("knows the box from the bench in the %s picture", (_, view) => {
+    for (const cm of [10, 32, 90]) {
+      const middle = onPicture(view, [cm + 7, 0, 9])
+      expect(onBox(view, cm, middle.x, middle.y)).toBe(true)
+      const ahead = onPicture(view, [cm < 50 ? cm + 45 : cm - 45, 0, 0])
+      expect(onBox(view, cm, ahead.x, ahead.y)).toBe(false)
+    }
+  })
+  it.each(each)("leaves the box where it is until the pointer moves, in the %s picture", (_, view) => {
+    for (const cm of [5, 32, 60, 100]) {
+      const foot = onPicture(view, [cm, 0, 0])
+      expect(nearestTo(view, foot.x, foot.y)).toBe(cm)
+    }
   })
 })

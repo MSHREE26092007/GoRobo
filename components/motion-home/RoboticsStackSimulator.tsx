@@ -77,9 +77,9 @@ export function RoboticsStackSimulator() {
   );
 
   // Resolve full preset kit cleanly against real store catalog items + apply user swaps
+  const originalKit = useMemo(() => buildProjectFromPreset(currentPreset, catalogItems), [currentPreset, catalogItems]);
   const resolvedKit = useMemo<ResolvedBuildComponent[]>(() => {
-    const base = buildProjectFromPreset(currentPreset, catalogItems);
-    return base.map((item) => {
+    return originalKit.map((item) => {
       const overrideKey = `${selectedPresetId}:${item.instanceId}`;
       const swapped = customOverrides[overrideKey];
       if (!swapped) return item;
@@ -89,10 +89,10 @@ export function RoboticsStackSimulator() {
         spec: inferComponentSpec(swapped, item.role),
       };
     });
-  }, [currentPreset, catalogItems, selectedPresetId, customOverrides]);
+  }, [originalKit, selectedPresetId, customOverrides]);
 
   // Five parts of the kit, and the wires between them as in the simulator's pin list.
-  const stages = useMemo(() => stageParts(resolvedKit, currentPreset.simMode), [resolvedKit, currentPreset.simMode]);
+  const stages = useMemo(() => stageParts(resolvedKit, currentPreset.simMode, originalKit), [resolvedKit, currentPreset.simMode, originalKit]);
   const wires = useMemo(() => kitWires(stages, currentPreset.simMode), [stages, currentPreset.simMode]);
   const wireOf = (key: StageKey) => wires.find((w) => (w.from === "brain" ? w.to : w.from === "driver" ? w.to : w.from) === key);
 
@@ -114,6 +114,14 @@ export function RoboticsStackSimulator() {
     () => resolvedKit.filter((c) => !c.product.inStock && c.qty > 0),
     [resolvedKit]
   );
+  const openSwap = (part: ResolvedBuildComponent) =>
+    setSwapPicker({
+      isOpen: true,
+      slotKey: part.role,
+      instanceId: part.instanceId,
+      category: part.product.category,
+      title: `Swap ${part.roleLabel}`,
+    });
   const isIncompleteKit = missingKitParts.length > 0 || inStockKit.length === 0;
 
   const handleAddKitToCart = (e: React.MouseEvent<HTMLElement>) => {
@@ -256,6 +264,23 @@ export function RoboticsStackSimulator() {
         </div>
       </div>
 
+      {/* Not every part of a kit has a card below, so each one that holds up the order can be swapped here. */}
+      {missingKitParts.length > 0 && (
+        <div className={styles.missing}>
+          <p>Out of stock in this kit. Swap {missingKitParts.length > 1 ? "these parts" : "this part"} to order it.</p>
+          <ul>
+            {missingKitParts.map((part) => (
+              <li key={part.instanceId}>
+                <span>{part.product.name}</span>
+                <button type="button" className={styles.swap} onClick={() => openSwap(part)}>
+                  <RefreshCw className="size-3.5" aria-hidden="true" /> Swap <span className="sr-only">{part.roleLabel}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <SignalTest
         key={currentPreset.id}
         mode={currentPreset.simMode}
@@ -308,13 +333,7 @@ export function RoboticsStackSimulator() {
                     className={styles.swap}
                     onClick={() => {
                       setActiveStageKey(key);
-                      setSwapPicker({
-                        isOpen: true,
-                        slotKey: part.role,
-                        instanceId: part.instanceId,
-                        category: part.product.category,
-                        title: `Swap ${part.roleLabel}`,
-                      });
+                      openSwap(part);
                     }}
                   >
                     <RefreshCw className="size-3.5" aria-hidden="true" /> Swap

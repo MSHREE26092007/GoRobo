@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { echoMs, kitWires, reaction, signalSteps, stageParts } from "@/lib/kit-wires"
+import { reachTo } from "@/lib/sonar-reach"
 import { products } from "@/lib/products"
 import { buildProjectFromPreset, generatePinoutConnections, SIMULATOR_PRESETS } from "@/lib/project-simulator"
 
@@ -22,6 +23,16 @@ describe("the five parts on show", () => {
   it("show the rover's drive motors, which its motor driver feeds", () => {
     const parts = stageParts(kit("autonomous-rover"), "rover")
     expect(parts.find((s) => s.key === "actuator")!.part.slotId).toBe(kit("autonomous-rover").find((c) => c.roleLabel === "BO Geared Drive Motors")!.slotId)
+  })
+
+  it("stay on their cards after a swap, so that it can be undone there", () => {
+    const original = kit("autonomous-rover")
+    const servo = original.find((c) => c.instanceId.includes("turret"))!
+    const motors = stageParts(original, "rover").find((s) => s.key === "actuator")!.part
+    const swapped = original.map((c) => (c.instanceId === motors.instanceId ? { ...c, product: servo.product, spec: servo.spec } : c))
+    const shown = stageParts(swapped, "rover", original).find((s) => s.key === "actuator")!.part
+    expect(shown.instanceId).toBe(motors.instanceId)
+    expect(shown.product.id).toBe(servo.product.id)
   })
 
   it("survive a kit with parts missing", () => {
@@ -103,5 +114,19 @@ describe("the reaction", () => {
   it("has the same limits as the full simulator", () => {
     const arena = readFileSync("components/simulator/SimulationArena.tsx", "utf8")
     for (const rule of ["env.distanceCm < 25", "env.distanceCm < 50", "obstacleTooClose ? 72 : obstacleWarn ? 58 : 88", "env.distanceCm < 45", "env.moisturePct < 35", "effectiveLiftRatio >= 1.05", "effectiveLiftRatio >= 0.9", "activeThrottle < 15"]) expect(arena).toContain(rule)
+  })
+})
+
+describe("the sound waves of the 3D rover", () => {
+  it("end at the front of a crate in their way", () => {
+    // The sensor is at x = 0.12 and a crate is 0.575 long. The smallest wave already starts 0.12 ahead of the sensor.
+    expect(0.12 + 0.12 + reachTo(1.2, 0)).toBeCloseTo(1.2 - 0.575 / 2)
+  })
+  it("go on past a crate beside the rover", () => {
+    expect(reachTo(1.2, 1.04)).toBe(1.5)
+    expect(reachTo(-0.4, 0)).toBe(1.5)
+  })
+  it("never shrink to nothing", () => {
+    expect(reachTo(0.6, 0)).toBeGreaterThan(0.1)
   })
 })

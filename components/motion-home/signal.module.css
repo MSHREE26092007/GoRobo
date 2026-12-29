@@ -1,5 +1,5 @@
 /* The distance test and the wired part cards of the project simulator on the homepage. */
-.test, .kit {
+.test, .kit, .missing {
   --accent: #34d399;
   --accent-ink: #04130c;
   --warn: #ffb454;
@@ -57,6 +57,13 @@
 .send:hover, .pause:hover { border-color: var(--accent); background: #18222e; }
 .send:focus-visible, .pause:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* ── Parts that hold up the order ── */
+.missing { margin-top: 1rem; padding: 0.9rem 1rem; border: 1px solid color-mix(in oklab, var(--warn) 55%, var(--border)); border-radius: 1rem; background: color-mix(in oklab, var(--warn) 9%, var(--card)); color: var(--card-foreground); font-size: 0.86rem; }
+.missing p { font-weight: 600; }
+.missing li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.5rem; }
+.missing li > span { min-width: 0; overflow-wrap: anywhere; }
+.missing .swap { flex: none; min-height: 2.75rem; }
+
 /* ── Part cards and their cables ── */
 .frame { container-type: inline-size; margin-top: 1.5rem; }
 .kit { position: relative; display: grid; gap: 0.75rem; padding-left: 40px; }
@@ -83,14 +90,14 @@
 .glow { position: absolute; inset: -1px; border-radius: inherit; opacity: 0; pointer-events: none; box-shadow: inset 0 0 0 1px var(--accent), 0 0 22px -4px var(--accent); }
 .pick { position: absolute; inset: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
 .pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.photo { position: relative; grid-row: span 2; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 0.6rem; background: #fff; overflow: clip; color: #3a4450; }
+.photo { position: relative; pointer-events: none; grid-row: span 2; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 0.6rem; background: #fff; overflow: clip; color: #3a4450; }
 .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 4px; }
 .about { min-width: 0; }
 .about small { display: block; font-size: 0.78rem; color: var(--muted-foreground); }
 .about h4 { margin: 0.1rem 0 0.25rem; font-size: 0.92rem; font-weight: 650; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .pins { overflow-wrap: anywhere; font-size: 0.78rem; line-height: 1.4; color: var(--muted-foreground); }
 .pins b { font-weight: 600; color: var(--foreground); }
-.foot { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.92rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.foot { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.92rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .swap { position: relative; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.25rem; padding: 0 0.7rem; border: 1px solid var(--border); border-radius: 0.55rem; background: transparent; color: var(--foreground); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 .swap:hover { border-color: var(--accent); }
 .swap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

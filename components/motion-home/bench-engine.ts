@@ -1,4 +1,4 @@
-import { boxAt, COLUMNS, cover, FAR, NEAR, onPicture, waves, WAVE_SPEED, type BenchView } from "@/lib/distance-bench"
+import { boxAt, COLUMNS, cover, FAR, groundAt, NEAR, nearestTo, onBox, onPicture, waves, WAVE_SPEED, type BenchView } from "@/lib/distance-bench"
 
 /** Where the box goes by itself: clear, slowing down, too close, and back. */
 const STOPS = [32, 74, 17, 46, 92, 24]
@@ -60,6 +60,8 @@ export function createBench(canvas: HTMLCanvasElement, tag: HTMLElement, { view,
   let gone = false
   let request = 0
   let last = 0
+  /** From the foot of the box to where it is held. */
+  let hold = { x: 0, y: 0 }
 
   /** The way across the beam that the camera sees at full length, so that the waves never look like flat lines. */
   const lean = (() => {
@@ -217,6 +219,12 @@ export function createBench(canvas: HTMLCanvasElement, tag: HTMLElement, { view,
   })
   seen.observe(canvas)
 
+  /** A point of the window as a point of the picture. */
+  const inside = (x: number, y: number) => {
+    const r = canvas.getBoundingClientRect()
+    return { x: (x - r.left - place.x) / place.scale, y: (y - r.top - place.y) / place.scale }
+  }
+
   return {
     set(next: { active: boolean; playing: boolean; touring: boolean }) {
       active = next.active
@@ -240,17 +248,25 @@ export function createBench(canvas: HTMLCanvasElement, tag: HTMLElement, { view,
       flight = 0
       wake()
     },
-    /** The distance under a point of the picture. */
-    distanceAt(x: number, y: number) {
-      const r = canvas.getBoundingClientRect()
-      let best = NEAR
-      let gap = Infinity
-      for (let d = NEAR; d <= FAR; d++) {
-        const p = at(d + 7, -10)
-        const away = Math.hypot(p.x - (x - r.left), (p.y - (y - r.top)) * 0.35)
-        if (away < gap) { gap = away; best = d }
+    /**
+     * Takes hold of the box at a point of the window and tells the distance it then stands at.
+     * `leap` brings it to a point beside it first; a finger only ever moves it along.
+     */
+    grab(x: number, y: number, leap: boolean) {
+      const p = inside(x, y)
+      let to = cm
+      if (leap && !onBox(view, cm, p.x, p.y)) {
+        const spot = groundAt(view, p.x, p.y)
+        if (spot) to = Math.round(Math.min(FAR, Math.max(NEAR, spot.x)))
       }
-      return best
+      const foot = onPicture(view, [to, 0, 0])
+      hold = { x: p.x - foot.x, y: p.y - foot.y }
+      return Math.round(to)
+    },
+    /** The distance for the box while it is held. */
+    drag(x: number, y: number) {
+      const p = inside(x, y)
+      return nearestTo(view, p.x - hold.x, p.y - hold.y)
     },
     stop() {
       gone = true

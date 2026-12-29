@@ -59,3 +59,36 @@ export function cover(size: readonly number[], width: number, height: number) {
   const scale = Math.max(width / size[0], height / size[1])
   return { scale, x: (width - size[0] * scale) / 2, y: (height - size[1] * scale) / 2 }
 }
+
+/** The spot on the bench under a point of the picture, or null above the horizon. */
+export function groundAt({ camera, size }: BenchView, px: number, py: number) {
+  const [u, v] = [px / size[0], py / size[1]]
+  const [a, b] = [camera[0].map((n, i) => n - u * camera[2][i]), camera[1].map((n, i) => n - v * camera[2][i])]
+  const d = a[0] * b[1] - a[1] * b[0]
+  const x = (a[1] * b[3] - a[3] * b[1]) / d
+  const y = (a[3] * b[0] - a[0] * b[3]) / d
+  const [, , far] = camera
+  return Number.isFinite(x + y) && far[0] * x + far[1] * y + far[3] > 0 ? { x, y } : null
+}
+
+/** Length, width and height of the box, as in the script. Its near side stands at the distance. */
+const BOX = [15, 21, 18]
+
+/** Whether a point of the picture lies on the box, give or take a finger. */
+export function onBox(view: BenchView, cm: number, px: number, py: number) {
+  const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => onPicture(view, [cm + (i & 1) * BOX[0], (i & 2 ? 0.5 : -0.5) * BOX[1], i & 4 ? BOX[2] : 0]))
+  const [xs, ys] = [corners.map((c) => c.x), corners.map((c) => c.y)]
+  return px > Math.min(...xs) - 8 && px < Math.max(...xs) + 8 && py > Math.min(...ys) - 8 && py < Math.max(...ys) + 8
+}
+
+/** The distance at which the foot of the box comes closest to a point. Sideways counts more, because up and down scrolls the page. */
+export function nearestTo(view: BenchView, px: number, py: number) {
+  let best = NEAR
+  let gap = Infinity
+  for (let cm = NEAR; cm <= FAR; cm++) {
+    const p = onPicture(view, [cm, 0, 0])
+    const away = Math.hypot(p.x - px, (p.y - py) * 0.35)
+    if (away < gap) { gap = away; best = cm }
+  }
+  return best
+}
