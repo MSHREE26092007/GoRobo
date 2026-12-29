@@ -591,7 +591,7 @@
 .simulatorInfo label > span { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.9rem; padding: 0 0.75rem; color: var(--mute); font-weight: 550; transition: background-color 160ms ease, color 160ms ease; }
 .simulatorInfo label small { font-size: 0.82rem; font-weight: 400; color: var(--mute); }
 .simulatorInfo label:hover > span { color: var(--text); }
-.simulatorInfo input:checked + span { color: var(--text); background: var(--panel-2); box-shadow: inset 3px 0 0 var(--orange); }
+.simulatorInfo input:checked + span { color: var(--text); background: var(--panel-2); box-shadow: inset 3px 0 0 var(--accent); }
 .simulatorInfo input:focus-visible + span { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
 /* ── Finale ── */

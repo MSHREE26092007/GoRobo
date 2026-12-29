@@ -1,21 +1,19 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Activity,
   ArrowRight,
   Battery,
   CheckCircle2,
+  Cog,
   Cpu,
   Eye,
   Play,
-  Radio,
   RefreshCw,
   ShoppingBag,
   ShoppingCart,
-  Sliders,
   Sparkles,
   Zap,
 } from "lucide-react";
@@ -32,23 +30,23 @@ import {
   inferComponentSpec,
 } from "@/lib/project-simulator";
 import { CatalogPartPickerModal } from "@/components/simulator/CatalogPartPickerModal";
-import { AstraTiltCard } from "./AstraTiltCard";
+import { kitWires, stageParts, type StageKey } from "@/lib/kit-wires";
+import { KitWires, type WiresHandle } from "./KitWires";
+import { SignalTest } from "./SignalTest";
+import styles from "./signal.module.css";
 
 const HOMEPAGE_PRESETS = SIMULATOR_PRESETS.filter((p) => p.id !== "custom-sandbox");
 
-const STAGE_SLOTS: {
-  key: "brain" | "sensor" | "driver" | "actuator" | "power";
-  stageNum: string;
-  glow: "emerald" | "cyan" | "amber" | "violet" | "sky";
-  busLabel: string;
-  icon: React.ReactNode;
-}[] = [
-  { key: "brain", stageNum: "01", glow: "emerald", busLabel: "MCU / Bus Master", icon: <Cpu className="size-5 text-emerald-400" /> },
-  { key: "sensor", stageNum: "02", glow: "cyan", busLabel: "Input Telemetry", icon: <Eye className="size-5 text-cyan-400" /> },
-  { key: "driver", stageNum: "03", glow: "amber", busLabel: "Driver / Relay", icon: <Zap className="size-5 text-amber-400" /> },
-  { key: "actuator", stageNum: "04", glow: "violet", busLabel: "Motion / Load", icon: <Activity className="size-5 text-purple-400" /> },
-  { key: "power", stageNum: "05", glow: "sky", busLabel: "Energy & Buck", icon: <Battery className="size-5 text-emerald-400" /> },
-];
+/** Shown for a part without a photo. */
+const STAGE_ICONS: Record<StageKey, React.ReactNode> = {
+  brain: <Cpu className="size-7" />,
+  sensor: <Eye className="size-7" />,
+  driver: <Zap className="size-7" />,
+  actuator: <Cog className="size-7" />,
+  power: <Battery className="size-7" />,
+};
+
+const photoOf = (product: Product) => (product.image && !product.image.includes("_placeholder") ? product.image : null);
 
 export function RoboticsStackSimulator() {
   const router = useRouter();
@@ -57,9 +55,7 @@ export function RoboticsStackSimulator() {
   const triggerFlyToCart = useFlyToCartTrigger();
 
   const [selectedPresetId, setSelectedPresetId] = useState<string>(HOMEPAGE_PRESETS[0].id);
-  const [activeStageKey, setActiveStageKey] = useState<"brain" | "sensor" | "driver" | "actuator" | "power">("brain");
-  const [isPulsing, setIsPulsing] = useState<boolean>(false);
-  const [simSensorVal, setSimSensorVal] = useState<number>(32);
+  const [activeStageKey, setActiveStageKey] = useState<StageKey>("brain");
   const [cartNotice, setCartNotice] = useState<string | null>(null);
   const [customOverrides, setCustomOverrides] = useState<Record<string, Product>>({});
   const [swapPicker, setSwapPicker] = useState<{
@@ -71,6 +67,9 @@ export function RoboticsStackSimulator() {
   }>({ isOpen: false, slotKey: null, instanceId: null, category: null, title: "" });
 
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const kitRef = useRef<HTMLDivElement | null>(null);
+  const wiresRef = useRef<WiresHandle | null>(null);
+  const runSignal = useCallback(() => wiresRef.current?.run(), []);
 
   const currentPreset = useMemo(
     () => HOMEPAGE_PRESETS.find((p) => p.id === selectedPresetId) ?? HOMEPAGE_PRESETS[0],
@@ -92,22 +91,14 @@ export function RoboticsStackSimulator() {
     });
   }, [currentPreset, catalogItems, selectedPresetId, customOverrides]);
 
-  // Pick one representative card for each of the 5 core stack stages
-  const stageNodes = useMemo(() => {
-    return STAGE_SLOTS.map((stage) => {
-      const match =
-        resolvedKit.find((c) => c.role === stage.key) ||
-        (stage.key === "actuator" ? resolvedKit.find((c) => c.role === "display") : undefined) ||
-        resolvedKit[0];
-      return {
-        ...stage,
-        component: match,
-      };
-    });
-  }, [resolvedKit]);
+  // Five parts of the kit, and the wires between them as in the simulator's pin list.
+  const stages = useMemo(() => stageParts(resolvedKit, currentPreset.simMode), [resolvedKit, currentPreset.simMode]);
+  const wires = useMemo(() => kitWires(stages, currentPreset.simMode), [stages, currentPreset.simMode]);
+  const wireOf = (key: StageKey) => wires.find((w) => (w.from === "brain" ? w.to : w.from === "driver" ? w.to : w.from) === key);
 
-  const activeStage = stageNodes.find((s) => s.key === activeStageKey) || stageNodes[0];
-  const activeComponent = activeStage?.component;
+  const activeStage = stages.find((s) => s.key === activeStageKey) || stages[0];
+  const activeComponent = activeStage?.part;
+  const activeWire = activeStage && wireOf(activeStage.key);
 
   const analysis = useMemo(
     () => analyzeProjectBuild(resolvedKit, currentPreset.simMode),
@@ -124,38 +115,6 @@ export function RoboticsStackSimulator() {
     [resolvedKit]
   );
   const isIncompleteKit = missingKitParts.length > 0 || inStockKit.length === 0;
-
-  // Interactive simulated response pill right inside homepage simulator
-  const liveResponseLabel = useMemo(() => {
-    if (currentPreset.simMode === "drone") {
-      const twr = analysis.thrustToWeightRatio ?? 1.5;
-      return simSensorVal >= 45
-        ? `Throttle ${simSensorVal}% · Hover/Climb Ready (${twr}:1 TWR)`
-        : `Throttle ${simSensorVal}% · Ground Idle Spin`;
-    }
-    if (currentPreset.simMode === "garden") {
-      return simSensorVal < 35
-        ? `Soil ${simSensorVal}% (Dry) ➔ Relay ON · Water Pump Irrigating`
-        : `Soil ${simSensorVal}% (Wet) ➔ Relay OFF · Standby`;
-    }
-    if (currentPreset.simMode === "lock") {
-      return simSensorVal >= 50
-        ? "Authorized RFID UID Match ➔ Relay Latched · 12V Solenoid Unlocked"
-        : "Standby ➔ Tap Card on RC522 Reader to Unlock";
-    }
-    return simSensorVal < 25
-      ? `Object at ${simSensorVal}cm ➔ Avoiding Obstacle · L298N Turning Right`
-      : `Path Clear (${simSensorVal}cm) ➔ Cruise Forward · PWM 85%`;
-  }, [currentPreset.simMode, simSensorVal, analysis.thrustToWeightRatio]);
-
-  useEffect(() => {
-    setSimSensorVal(currentPreset.simMode === "garden" ? 26 : currentPreset.simMode === "drone" ? 62 : 32);
-  }, [currentPreset.id, currentPreset.simMode]);
-
-  const triggerSignalPulse = () => {
-    setIsPulsing(true);
-    setTimeout(() => setIsPulsing(false), 2200);
-  };
 
   const handleAddKitToCart = (e: React.MouseEvent<HTMLElement>) => {
     if (isIncompleteKit) {
@@ -203,7 +162,7 @@ export function RoboticsStackSimulator() {
   return (
     <div
       ref={containerRef}
-      className="relative overflow-hidden rounded-3xl border border-border/80 bg-card/95 p-6 sm:p-8 backdrop-blur-xl shadow-2xl"
+      className="relative overflow-clip rounded-3xl border border-border/80 bg-card/95 p-6 sm:p-8 shadow-2xl"
     >
       {/* Decorative ambient glowing orbs */}
       <div className="pointer-events-none absolute -left-20 -top-20 size-72 rounded-full bg-emerald-500/10 blur-3xl" />
@@ -249,10 +208,7 @@ export function RoboticsStackSimulator() {
       {/* Sub-header telemetry & Purchase Actions Bar */}
       <div className="mt-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4 rounded-2xl bg-secondary/30 border border-border/60 p-4">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="flex size-3 relative shrink-0">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full size-3 bg-emerald-500" />
-          </span>
+          <span className="size-3 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
           <div className="min-w-0">
             <div className="text-sm font-bold text-foreground truncate">
               {currentPreset.title}
@@ -264,25 +220,19 @@ export function RoboticsStackSimulator() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={triggerSignalPulse}
-            disabled={isPulsing}
-            className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all cursor-pointer ${
-              isPulsing
-                ? "border-emerald-500 bg-emerald-500/20 text-emerald-400 shadow-sm shadow-emerald-500/30"
-                : "border-border/80 bg-card hover:border-emerald-500/50 hover:bg-secondary text-foreground"
-            }`}
+          <Link
+            href={`/simulator?preset=${encodeURIComponent(currentPreset.id)}`}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-border/80 bg-card hover:border-emerald-500/50 hover:bg-secondary px-3 py-2 text-xs sm:min-h-0 sm:w-auto font-bold text-foreground transition-all"
           >
-            <Radio className={`size-3.5 text-emerald-400 ${isPulsing ? "animate-pulse" : ""}`} />
-            <span>{isPulsing ? "Transmitting..." : "Pulse Bus"}</span>
-          </button>
+            <Play className="size-3.5 text-emerald-400 fill-current" />
+            <span>Open the full simulator</span>
+          </Link>
 
           <button
             type="button"
             onClick={handleAddKitToCart}
             disabled={isIncompleteKit}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-3.5 py-2 text-xs font-bold text-emerald-400 transition-all cursor-pointer disabled:opacity-40"
+            className="inline-flex min-h-11 flex-auto items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 transition-all cursor-pointer disabled:opacity-40 sm:min-h-0 sm:flex-none"
             title={missingKitParts.length > 0 ? `${missingKitParts.length} kit part(s) out of stock — swap them first` : undefined}
           >
             <ShoppingCart className="size-3.5" />
@@ -297,7 +247,7 @@ export function RoboticsStackSimulator() {
             type="button"
             onClick={handleBuyKitNow}
             disabled={isIncompleteKit}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 px-4 py-2 text-xs font-black text-black shadow-md shadow-emerald-500/20 transition-all cursor-pointer disabled:opacity-40"
+            className="inline-flex min-h-11 flex-auto items-center justify-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 px-4 py-2 text-xs font-black text-black shadow-md shadow-emerald-500/20 transition-all cursor-pointer disabled:opacity-40 sm:min-h-0 sm:flex-none"
             title={missingKitParts.length > 0 ? `${missingKitParts.length} kit part(s) out of stock — swap them first` : undefined}
           >
             <ShoppingBag className="size-3.5" />
@@ -306,60 +256,13 @@ export function RoboticsStackSimulator() {
         </div>
       </div>
 
-      {/* Live Inline Simulation Slider Bar */}
-      <div className="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-cyan-500/25 bg-cyan-500/5 px-4 py-3">
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          <Sliders className="size-4 text-cyan-400 shrink-0" />
-          <div className="flex-1 max-w-xs">
-            <div className="flex justify-between text-[11px] font-medium mb-1">
-              <span className="text-muted-foreground">
-                {currentPreset.simMode === "drone"
-                  ? "Test Throttle Input:"
-                  : currentPreset.simMode === "garden"
-                    ? "Test Soil Moisture:"
-                    : currentPreset.simMode === "lock"
-                      ? "Simulate RFID Tap:"
-                      : "Test Obstacle Distance:"}
-              </span>
-              <span className="font-mono font-bold text-cyan-400">
-                {currentPreset.simMode === "lock"
-                  ? simSensorVal >= 50
-                    ? "Authorized Card"
-                    : "Idle"
-                  : currentPreset.simMode === "rover" || currentPreset.simMode === "radar"
-                    ? `${simSensorVal} cm`
-                    : `${simSensorVal}%`}
-              </span>
-            </div>
-            <input
-              type="range"
-              min={5}
-              max={100}
-              value={simSensorVal}
-              aria-label="Simulate sensor input"
-              onChange={(e) => {
-                setSimSensorVal(Number(e.target.value));
-                if (!isPulsing) triggerSignalPulse();
-              }}
-              className="w-full accent-cyan-400 cursor-pointer"
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between md:justify-end gap-3">
-          <span className="font-mono text-xs font-bold text-emerald-400">
-            {liveResponseLabel}
-          </span>
-          <Link
-            href={`/simulator?preset=${encodeURIComponent(currentPreset.id)}`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 px-3.5 py-1.5 text-xs font-bold text-foreground transition-all"
-          >
-            <Play className="size-3.5 text-emerald-400 fill-current" />
-            <span>Open Full 2D Simulator &amp; Code</span>
-            <ArrowRight className="size-3.5" />
-          </Link>
-        </div>
-      </div>
+      <SignalTest
+        key={currentPreset.id}
+        mode={currentPreset.simMode}
+        thrustToWeight={analysis.thrustToWeightRatio ?? 0}
+        area={containerRef}
+        onSignal={runSignal}
+      />
 
       {/* Cart confirmation banner */}
       {cartNotice && (
@@ -374,92 +277,50 @@ export function RoboticsStackSimulator() {
         </div>
       )}
 
-      {/* 5 Stage Connected Component Cards */}
-      <div className="mt-7 relative">
-        <div className="hidden lg:block absolute left-8 right-8 top-1/2 -translate-y-1/2 h-8 pointer-events-none z-0">
-          <svg className="w-full h-8 overflow-visible" preserveAspectRatio="none">
-            <line x1="5%" y1="50%" x2="95%" y2="50%" stroke="currentColor" strokeWidth="2" className="text-emerald-500/20" />
-            <line x1="5%" y1="50%" x2="95%" y2="50%" stroke="currentColor" strokeWidth="2.5" className="text-emerald-400 animate-circuit-flow" />
-            {isPulsing && (
-              <line
-                x1="5%"
-                y1="50%"
-                x2="95%"
-                y2="50%"
-                stroke="currentColor"
-                strokeWidth="4"
-                className="text-cyan-300 animate-laser-sweep"
-                style={{ filter: "drop-shadow(0 0 8px rgba(6, 182, 212, 0.8))" }}
-              />
-            )}
-          </svg>
-        </div>
-
-        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-          {stageNodes.map(({ key, stageNum, glow, busLabel, icon, component }) => {
-            if (!component) return null;
-            const isActive = activeStageKey === key;
+      {/* Five parts of the kit, wired together */}
+      <div className={styles.frame}>
+        <div ref={kitRef} className={styles.kit}>
+          <KitWires box={kitRef} wires={wires} handle={wiresRef} />
+          {stages.map(({ key, part }) => {
+            const photo = photoOf(part.product);
+            const wire = wireOf(key);
+            const current = activeStage?.key === key;
             return (
-              <AstraTiltCard
-                key={`${key}-${component.product.id}`}
-                glowColor={glow}
-                onClick={() => setActiveStageKey(key)}
-                className={`group flex flex-col justify-between rounded-2xl border p-4 transition-all cursor-pointer ${
-                  isActive
-                    ? "border-emerald-500 bg-emerald-500/10 shadow-lg shadow-emerald-500/15 ring-2 ring-emerald-500/40 scale-[1.02]"
-                    : "border-border/80 bg-background/90 hover:border-emerald-500/50 hover:bg-secondary/40"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="flex size-9 items-center justify-center rounded-xl bg-card border border-border/80 shadow-xs transition-transform group-hover:scale-110">
-                      {icon}
-                    </div>
-                    <span className="text-[11px] font-mono font-bold text-muted-foreground uppercase tracking-wider">
-                      {stageNum}
-                    </span>
-                  </div>
-                  <span className="rounded-md bg-secondary/80 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground truncate max-w-[100px]">
-                    {component.spec.interfaces[0] || busLabel}
-                  </span>
+              <article key={key} data-stage={key} className={styles.card} data-current={current || undefined}>
+                <span data-glow className={styles.glow} aria-hidden="true" />
+                <button type="button" className={styles.pick} aria-pressed={current} aria-label={`Details of ${part.product.name}`} onClick={() => setActiveStageKey(key)} />
+                <div className={styles.photo}>
+                  {photo ? <img src={photo} alt="" width={104} height={104} loading="lazy" decoding="async" /> : STAGE_ICONS[key]}
                 </div>
-
-                <div className="mb-3">
-                  <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-                    {component.roleLabel}
-                  </span>
-                  <h4 className="text-sm font-bold text-foreground line-clamp-2 mt-0.5">
-                    {component.product.name}
-                  </h4>
-                  <p className="text-[11px] text-muted-foreground line-clamp-1 mt-1">
-                    {component.spec.voltageLabel} · Qty {component.qty}
-                  </p>
+                <div className={styles.about}>
+                  <small>{part.roleLabel}{part.qty > 1 ? `, ${part.qty} pieces` : ""}</small>
+                  <h4>{part.product.name}</h4>
+                  {wire?.partPin && (
+                    <p className={styles.pins}>
+                      <b>{wire.partPin}</b>{wire.controllerPin && <> to <b>{wire.controllerPin}</b></>}
+                    </p>
+                  )}
                 </div>
-
-                <div className="mt-auto pt-3 border-t border-border/60 flex items-center justify-between">
-                  <span className="font-mono text-sm font-extrabold text-foreground">
-                    {formatINR(component.product.price * component.qty)}
-                  </span>
+                <div className={styles.foot}>
+                  <span>{formatINR(part.product.price * part.qty)}</span>
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
+                    className={styles.swap}
+                    onClick={() => {
                       setActiveStageKey(key);
                       setSwapPicker({
                         isOpen: true,
-                        slotKey: component.role,
-                        instanceId: component.instanceId,
-                        category: component.product.category,
-                        title: `Swap ${component.roleLabel}`,
+                        slotKey: part.role,
+                        instanceId: part.instanceId,
+                        category: part.product.category,
+                        title: `Swap ${part.roleLabel}`,
                       });
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg bg-secondary hover:bg-emerald-500/20 px-2 py-1 text-[10px] font-bold text-foreground transition-colors cursor-pointer"
                   >
-                    <RefreshCw className="size-3 text-cyan-400" />
-                    <span>Swap</span>
+                    <RefreshCw className="size-3.5" aria-hidden="true" /> Swap
                   </button>
                 </div>
-              </AstraTiltCard>
+              </article>
             );
           })}
         </div>
@@ -467,17 +328,17 @@ export function RoboticsStackSimulator() {
 
       {/* Active Node Detail Spotlight Banner */}
       {activeComponent && (
-        <div className="mt-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5 backdrop-blur-md">
+        <div className="mt-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5">
           <div className="flex items-start gap-3.5">
             <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-card border border-border overflow-hidden p-1 shadow-sm">
-              {activeComponent.product.image && !activeComponent.product.image.includes("_placeholder") ? (
+              {photoOf(activeComponent.product) ? (
                 <img
                   src={activeComponent.product.image}
                   alt={activeComponent.product.name}
                   className="size-full object-contain"
                 />
               ) : (
-                activeStage.icon
+                STAGE_ICONS[activeStage.key]
               )}
             </div>
             <div>
@@ -496,7 +357,7 @@ export function RoboticsStackSimulator() {
                 {activeComponent.product.name}
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {activeComponent.pinHint} · {activeComponent.spec.voltageLabel}
+                {activeWire?.partPin && `${activeWire.partPin}${activeWire.controllerPin ? ` to ${activeWire.controllerPin}` : ""} · `}{activeComponent.spec.voltageLabel}
               </p>
             </div>
           </div>

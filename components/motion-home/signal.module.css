@@ -1,0 +1,122 @@
+/* The distance test and the wired part cards of the project simulator on the homepage. */
+.test, .kit {
+  --accent: #34d399;
+  --accent-ink: #04130c;
+  --warn: #ffb454;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Distance test ── */
+.test { margin-top: 1rem; border: 1px solid var(--border); border-radius: 1rem; overflow: clip; background: #0b1017; color: #eef3fa; }
+.bench { position: relative; aspect-ratio: 1600 / 500; background: #0b1017; overflow: clip; }
+.bench img, .bench canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bench img { object-fit: cover; }
+.bench canvas { touch-action: pan-y; cursor: ew-resize; }
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.4rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.86rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: background-color 250ms var(--ease);
+}
+.tag[data-alert] { background: var(--warn); }
+
+.controls { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 1.15fr) auto; align-items: center; gap: 1rem 1.75rem; padding: 1rem 1.25rem; }
+.slider { display: grid; gap: 0.5rem; font-size: 0.86rem; color: #b9c6d9; }
+.slider span { display: flex; justify-content: space-between; gap: 1rem; }
+.slider strong { color: #eef3fa; font-variant-numeric: tabular-nums; }
+.slider input { appearance: none; width: 100%; height: 1.75rem; margin: -0.35rem 0; background: transparent; cursor: pointer; }
+.slider input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--at), #33404f var(--at)); }
+.slider input::-moz-range-track { height: 4px; border-radius: 2px; background: #33404f; }
+.slider input::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+.slider input::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -8px; border: 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #cfd8e3 60%, #9aa7b6); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.6); }
+.slider input::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #cfd8e3 60%, #9aa7b6); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.6); }
+.slider input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 0.5rem; }
+/* Each mark ends at its reading: everything to the left of it is below. The thumb is 20 px wide. */
+.slider .limits { position: relative; display: block; height: 1.1rem; }
+.limits i { position: absolute; top: 0; right: calc(10px + (100% - 20px) * (1 - var(--at))); padding: 0.1rem 0.4rem 0 0; border-right: 1px solid #566577; font-size: 0.75rem; font-style: normal; line-height: 1.2; color: #93a3b8; white-space: nowrap; transition: color 250ms var(--ease), border-color 250ms var(--ease); }
+.limits i[data-on] { color: #8ff0c0; border-color: var(--accent); }
+.reaction { display: grid; gap: 0.2rem; font-size: 0.95rem; line-height: 1.45; }
+.reaction strong { font-weight: 650; }
+.reaction[data-alert] strong { color: var(--warn); }
+.reaction small { font-size: 0.82rem; color: #9fb0c5; font-variant-numeric: tabular-nums; }
+.buttons { display: flex; gap: 0.6rem; }
+.send, .pause { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; border: 1px solid #33404f; border-radius: 0.7rem; background: #131b25; color: #eef3fa; font-size: 0.86rem; font-weight: 600; white-space: nowrap; cursor: pointer; transition: border-color 200ms var(--ease), background-color 200ms var(--ease); }
+.send { padding: 0 1rem; }
+.send svg { color: var(--accent); }
+.pause { width: 2.75rem; }
+.send:hover, .pause:hover { border-color: var(--accent); background: #18222e; }
+.send:focus-visible, .pause:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ── Part cards and their cables ── */
+.frame { container-type: inline-size; margin-top: 1.5rem; }
+.kit { position: relative; display: grid; gap: 0.75rem; padding-left: 40px; }
+.wires { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.wires svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; }
+.light {
+  position: absolute;
+  left: -46px;
+  top: calc(var(--wide) / -2 - 5px);
+  width: 62px;
+  height: calc(var(--wide) + 10px);
+  transform-origin: 46px 50%;
+  opacity: 0;
+  border-radius: 999px;
+  background:
+    radial-gradient(9px 45% at 46px 50%, #f2fff9 0%, rgba(140, 255, 205, 0.95) 45%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, rgba(52, 211, 153, 0.12) 25%, rgba(52, 211, 153, 0.75) 74%, transparent 100%);
+  filter: blur(1.2px);
+}
+
+.card { position: relative; z-index: 1; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 0 0.9rem; padding: 0.8rem; border: 1px solid var(--border); border-radius: 0.9rem; background: var(--card); color: var(--card-foreground); transition: border-color 200ms var(--ease); }
+.card:hover { border-color: color-mix(in oklab, var(--accent) 45%, var(--border)); }
+.card[data-current] { border-color: var(--accent); }
+.glow { position: absolute; inset: -1px; border-radius: inherit; opacity: 0; pointer-events: none; box-shadow: inset 0 0 0 1px var(--accent), 0 0 22px -4px var(--accent); }
+.pick { position: absolute; inset: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
+.pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.photo { position: relative; grid-row: span 2; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 0.6rem; background: #fff; overflow: clip; color: #3a4450; }
+.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+.about { min-width: 0; }
+.about small { display: block; font-size: 0.78rem; color: var(--muted-foreground); }
+.about h4 { margin: 0.1rem 0 0.25rem; font-size: 0.92rem; font-weight: 650; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.pins { overflow-wrap: anywhere; font-size: 0.78rem; line-height: 1.4; color: var(--muted-foreground); }
+.pins b { font-weight: 600; color: var(--foreground); }
+.foot { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.92rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.swap { position: relative; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.25rem; padding: 0 0.7rem; border: 1px solid var(--border); border-radius: 0.55rem; background: transparent; color: var(--foreground); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.swap:hover { border-color: var(--accent); }
+.swap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@container (max-width: 320px) {
+  .card { grid-template-columns: 60px minmax(0, 1fr); gap: 0 0.7rem; }
+  .photo { grid-row: auto; width: 60px; height: 60px; }
+  .foot { grid-column: 1 / -1; }
+}
+@container (min-width: 800px) {
+  .kit { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 0 106px; }
+  .card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; gap: 0.75rem; }
+  .photo { grid-row: auto; width: 100%; height: 104px; }
+  .photo img { padding: 8px; }
+  .foot { grid-column: 1; margin-top: 0; }
+}
+
+/* The same condition as TALL in components/3d/video-support.ts. */
+@media (max-width: 820px), (max-width: 1100px) and (orientation: portrait) {
+  .bench { aspect-ratio: 900 / 720; }
+  .controls { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
+}
+/* Too narrow for all three side by side. */
+@media (min-width: 821px) and (max-width: 1179px) and (orientation: landscape) {
+  .controls { grid-template-columns: minmax(0, 1fr) auto; }
+  .reaction { grid-row: 2; grid-column: 1 / -1; }
+}
+/* Room for the longest reaction, so that the page below does not jump while the box moves. */
+@media (max-width: 480px) { .reaction { align-content: start; min-height: 5.6rem; } }
