@@ -133,7 +133,10 @@ describe.each([
 
   it("has a full picture at least every 8 frames, so scrolling back is smooth", () => {
     const bytes = readFileSync(path(cut.src))
-    expect(box(bytes, "stsz", 8) / box(bytes, "stss", 4)).toBeLessThanOrEqual(8)
+    const full = Array.from({ length: box(bytes, "stss", 4) }, (_, i) => box(bytes, "stss", 8 + i * 4))
+    const next = [...full.slice(1), box(bytes, "stsz", 8) + 1]
+    expect(full[0]).toBe(1)
+    expect(Math.max(...next.map((n, i) => n - full[i]))).toBeLessThanOrEqual(8)
   })
 
   it("runs on past the finish, which is where scrolling ends", () => {

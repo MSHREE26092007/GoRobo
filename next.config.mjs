@@ -1,4 +1,5 @@
-/** @type {import('next').NextConfig} */
+import { existsSync, readdirSync } from 'node:fs';
+
 const isProd = process.env.NODE_ENV === 'production';
 
 const extraApiOrigins = [
@@ -34,12 +35,19 @@ const cspDirectives = [
   ...(isProd ? ["upgrade-insecure-requests"] : []),
 ].join('; ');
 
+// Real 3D models of products. A product without one shows its photo. See docs/product-models.md.
+const productModels = existsSync('public/models/products')
+  ? readdirSync('public/models/products').filter((file) => file.endsWith('.glb'))
+  : [];
+
+/** @type {import('next').NextConfig} */
 const nextConfig = {
   ...(process.env.STATIC_EXPORT === 'true' ? { output: 'export' } : {}),
   productionBrowserSourceMaps: false,
   env: {
     // Placeholder footage shows on Vercel previews and in development, never on the live shop.
     SHOW_PLACEHOLDER_MEDIA: process.env.VERCEL_ENV === 'preview' || !isProd ? '1' : '',
+    PRODUCT_MODELS: productModels.join(','),
   },
   images: {
     unoptimized: true,

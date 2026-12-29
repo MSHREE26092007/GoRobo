@@ -348,10 +348,11 @@
   cursor: pointer;
   transition: background-color 160ms ease, color 160ms ease;
 }
-.tabs img { width: 3.1rem; height: 3.1rem; border-radius: 0.4rem; object-fit: cover; background: var(--panel); opacity: 0.75; transition: opacity 160ms ease; }
+.thumb { flex: none; width: 3.1rem; height: 3.1rem; border-radius: 0.4rem; background: #fff; opacity: 0.78; overflow: clip; transition: opacity 160ms ease; }
+.thumb img { width: 100%; height: 100%; object-fit: contain; }
 .tabs button:hover { color: var(--text); background: var(--panel); }
-.tabs button[aria-selected="true"] { color: var(--text); background: var(--panel-2); }
-.tabs button[aria-selected="true"] img { opacity: 1; }
+.tabs button[aria-selected="true"] { color: var(--text); background: var(--panel-2); box-shadow: inset 2px 0 0 var(--accent); }
+.tabs button:hover .thumb, .tabs button[aria-selected="true"] .thumb { opacity: 1; }
 .panel {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(16rem, 1fr);
@@ -361,9 +362,21 @@
   background: var(--panel);
   overflow: clip;
 }
-.viewer { position: relative; min-height: 22rem; isolation: isolate; }
-.posterProduct { background-size: cover; }
-.turnButtons { position: absolute; left: 1rem; bottom: 1rem; display: none; gap: 0.5rem; }
+/* A light photo studio, shared by the photo and the 3D model so one can fade into the other. */
+.viewer {
+  position: relative;
+  min-height: 22rem;
+  isolation: isolate;
+  background: radial-gradient(110% 95% at 50% 36%, #f6f8fa 18%, #e1e6ec 58%, #b7c1cd 100%);
+}
+/* Multiplied, so the photo's own white background disappears into the studio. */
+.productPhoto { object-fit: contain; padding: clamp(0.75rem, 2.5vw, 2rem); mix-blend-mode: multiply; animation: photoIn 520ms var(--ease); }
+@keyframes photoIn { from { opacity: 0; transform: scale(0.965); } }
+.viewer:has(.liveReady) .productPhoto { opacity: 0; transition: opacity 700ms ease; }
+.noPhoto { position: absolute; inset: 0; display: grid; place-items: center; color: #4a5768; }
+.noPoster { display: none; }
+.turnButtons { position: absolute; left: 1rem; bottom: 1rem; display: none; align-items: center; gap: 0.5rem; }
+.turnButtons span { margin-left: 0.4rem; color: #3b4757; font-size: 0.85rem; }
 .viewer:has(.liveReady) .turnButtons { display: flex; }
 .turnButtons button {
   display: grid;
@@ -383,7 +396,6 @@
 .productInfo dt { color: var(--mute); font-size: 0.85rem; margin-bottom: 0.25rem; }
 .price { margin-top: 0.4rem; font-weight: 700; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 .price span { margin-left: 0.5rem; color: var(--orange); font-size: 0.85rem; }
-.productInfo small { color: var(--mute); font-size: 0.8rem; line-height: 1.5; }
 
 /* ── Parts belt ── */
 .belt { position: relative; padding-top: 0.5rem; overflow: clip; }
@@ -504,6 +516,7 @@
   .showcase { grid-template-columns: minmax(0, 1fr); }
   .tabs { flex-direction: row; margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter); overflow-x: auto; scrollbar-width: none; }
   .tabs button { flex: none; flex-direction: column; gap: 0.35rem; padding: 0.4rem 0.6rem 0.55rem; font-size: 0.82rem; }
+  .tabs button[aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--accent); }
   .viewer { min-height: 20rem; }
   .lab { height: 19rem; }
   .labLabels button { padding: 0.3rem 0.5rem; font-size: 0.72rem; }
@@ -513,7 +526,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .experience *, .finale * { transition-duration: 1ms !important; }
-  .missionCut { animation: none; }
+  .missionCut, .productPhoto { animation: none; }
   .beltTrack { animation: none; }
   .belt { overflow-x: auto; }
   .beltTrack ul[aria-hidden], .beltPause { display: none; }

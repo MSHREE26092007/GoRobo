@@ -8,3 +8,5 @@ The light probes, backdrops and grass in `env/` are derived from these panoramas
 - Aircraft Workshop 01
 - Kiara 1 Dawn
 - Spruit Sunrise
+
+Models of real products go in `products/`. See `docs/product-models.md`, and add their author and licence here.
