@@ -14,6 +14,7 @@ import {
 } from "@amazecontinuityprojects/amazeui"
 import { ResponsiveButton } from "@/components/responsive-button"
 import { useCart } from "@/components/cart-context"
+import { isDrawing } from "@/lib/product-picture"
 import { formatINR, type Product } from "@/lib/products"
 import { TiltProductCard } from "@/components/motion/TiltProductCard"
 import { useFlyToCartTrigger } from "@/components/motion/FlyToCartContext"
@@ -134,7 +135,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
               {!imgError && product.image && !product.image.includes("_placeholder") ? (
                 <Image
                   src={product.image}
-                  alt={product.name}
+                  alt={isDrawing(product.image) ? `Drawing, not a photo: ${product.name}` : product.name}
                   loading="lazy"
                   onError={() => setImgError(true)}
                   className="size-full object-contain transition-transform duration-300 group-hover:scale-105"
@@ -334,7 +335,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
               {!imgError && product.image && !product.image.includes("_placeholder") ? (
                 <Image
                   src={product.image}
-                  alt={product.name}
+                  alt={isDrawing(product.image) ? `Drawing, not a photo: ${product.name}` : product.name}
                   loading="lazy"
                   onError={() => setImgError(true)}
                   className="size-full object-contain drop-shadow-sm transition-transform duration-300"
@@ -343,7 +344,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
                 <div className={`size-full flex flex-col items-center justify-center p-3 rounded-xl ${fallback.color}`}>
                   <FallbackIcon className="size-10 mb-2 opacity-80" />
                   <span className="text-xs font-black uppercase tracking-wider text-center line-clamp-1">{fallback.label}</span>
-                  <span className="text-[10px] font-mono opacity-60 mt-0.5">Photo coming soon</span>
+                  <span className="text-[10px] font-mono opacity-60 mt-0.5">No photo yet</span>
                 </div>
               )}
             </motion.div>

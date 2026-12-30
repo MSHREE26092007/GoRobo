@@ -1,4 +1,5 @@
 import type { CreateOrderInput, Order } from "@/lib/orders-local"
+import { ownPicture } from "@/lib/product-picture"
 import { products as localProducts, type Product } from "@/lib/products"
 
 type ServerOrderInserter = (input: CreateOrderInput) => Promise<Order>
@@ -71,7 +72,7 @@ export type FetchItemsResult = { items: Product[]; source: CatalogFetchSource }
 
 let clientCatalogCache: { items: Product[]; source: CatalogFetchSource; cachedAt: number } | null = null
 const CLIENT_CACHE_TTL = 30 * 1000 // 30 seconds browser cache so Admin price edits show up quickly
-const CLIENT_ITEMS_STORAGE_KEY = "gorobo_items_cache_v3"
+const CLIENT_ITEMS_STORAGE_KEY = "gorobo_items_cache_v4"
 
 /**
  * Fetches the live GoRoBo catalog together with its reported source tier.
@@ -126,10 +127,7 @@ export async function fetchItemsWithSource(): Promise<FetchItemsResult | null> {
         category: item.category,
         description: item.description,
         price: Number(item.price),
-        image:
-          (local && local.image) ||
-          item.image ||
-          "/images/products/_placeholder.svg",
+        image: ownPicture({ name: item.name, category: item.category, image: local?.image || item.image }),
         inStock: item.inStock !== false,
       }
     })

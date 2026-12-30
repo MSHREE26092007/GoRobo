@@ -21,7 +21,7 @@ const cspDirectives = [
   `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
-  "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com https://robu-prod-media.s3.ap-south-1.amazonaws.com https://api.dicebear.com https://images.unsplash.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
+  "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com https://api.dicebear.com https://images.unsplash.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
   `connect-src 'self' http://127.0.0.1:8732/compile https://go-robo.vercel.app https://gorobo.vercel.app https://gorobo-admin.vercel.app https://gorobo.in https://*.supabase.co wss://*.supabase.co https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com${
     extraApiOrigins ? ` ${extraApiOrigins}` : ''
   }${

@@ -1,3 +1,5 @@
+import { ownPicture } from "@/lib/product-picture"
+
 export type Product = {
   id: string
   name: string
@@ -382,7 +384,7 @@ export const products: Product[] = raw.map((p, i) => ({
   category: p.category,
   description: p.description,
   price: applyMargin(p.price!),
-  image: p.image,
+  image: ownPicture(p),
   inStock: p.inStock !== false,
 }))
 

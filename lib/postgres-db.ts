@@ -1,4 +1,5 @@
 import { readDelivery } from "./private-delivery"
+import { ownPicture } from "./product-picture"
 import type { Product } from "./products"
 import {
   HISTORICAL_CUTOFF_ISO,
@@ -526,7 +527,7 @@ export async function pgFetchAllProducts(): Promise<Product[]> {
         category: mapped.category,
         description: mapped.description,
         price: mapped.price,
-        image: mapped.image,
+        image: ownPicture(mapped),
         inStock: mapped.inStock,
       })
     }
@@ -623,7 +624,7 @@ export async function pgFindProduct(query: string): Promise<Product | null> {
     category: m.category,
     description: m.description,
     price: m.price,
-    image: m.image,
+    image: ownPicture(m),
     inStock: m.inStock,
   }
 }

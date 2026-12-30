@@ -1,3 +1,4 @@
+import { isDrawing } from "@/lib/product-picture"
 import type { Product } from "@/lib/products"
 
 /**
@@ -104,7 +105,7 @@ export type Photo = { large: string; thumb: string }
 export function showcasePhotos(product: Product | null, entry: ShowcaseItem): Photo[] {
   const copy = { large: `/images/showcase/${entry.id}.webp`, thumb: `/images/showcase/${entry.id}-thumb.webp` }
   const image = product?.image
-  const own = image && image !== entry.photo ? [{ large: image, thumb: image }] : []
+  const own = image && image !== entry.photo && !isDrawing(image) ? [{ large: image, thumb: image }] : []
   return !product || isPictured(product, entry) ? [...own, copy] : own
 }
 
@@ -208,7 +209,7 @@ export const BELT_CATEGORIES = [
   "Robotics & DIY Kits", "Electronic Components",
 ]
 
-/** Up to `limit` in-stock products with a photo: one per belt category, then other categories. */
+/** Up to `limit` in-stock products with a picture: one per belt category, then other categories. */
 export function pickBeltProducts(items: Product[], limit = 14): Product[] {
   const first = new Map<string, Product>()
   for (const p of items) {

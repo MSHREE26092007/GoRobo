@@ -1,6 +1,7 @@
 import fs from "fs"
 import path from "path"
 import { getSupabaseAdmin, isSupabaseReachable, markSupabaseUnavailable } from "./supabase-server"
+import { ownPicture } from "./product-picture"
 import { products as bundledProducts, type Product } from "./products"
 import {
   isPostgresConfigured,
@@ -25,13 +26,15 @@ export interface DbProduct {
 }
 
 export function mapDbProductToProduct(row: any): Product {
+  const name = String(row.name || "")
+  const category = String(row.category || "General")
   return {
     id: String(row.id),
-    name: String(row.name || ""),
-    category: String(row.category || "General"),
+    name,
+    category,
     description: String(row.description || ""),
     price: Number(row.price) || 0,
-    image: row.image || "/images/products/_placeholder.svg",
+    image: ownPicture({ name, category, image: row.image }),
     inStock: row.in_stock !== false,
   }
 }
