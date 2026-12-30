@@ -79,7 +79,7 @@ describe("3D homepage content", () => {
     })
 
     it("never passes a drawing off as a photo", () => {
-      const drawing = "/images/parts/motor.svg"
+      const drawing = "/images/parts/motor.webp"
       expect(showcasePhotos({ ...other, image: drawing }, entry)).toEqual([])
       expect(showcasePhotos({ ...exact, image: drawing }, entry)).toEqual([small])
     })

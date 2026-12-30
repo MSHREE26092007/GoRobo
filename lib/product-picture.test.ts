@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
-import { DRAWINGS, drawingOf, isDrawing, isUploaded, ownPicture } from "@/lib/product-picture"
+import { clipOf, DRAWINGS, drawingOf, isDrawing, isUploaded, ownPicture, photosFirst } from "@/lib/product-picture"
 import { mapDbProductToProduct } from "@/lib/products-db"
 import { products } from "@/lib/products"
 
@@ -14,13 +14,13 @@ describe("a product's picture", () => {
 
   it("is never another shop's photo", () => {
     for (const image of [OTHER_SHOP, "https://example.com/a.jpg", "//example.com/a.jpg", "http://robu.in/a.png"]) {
-      expect(ownPicture({ ...esc, image }), image).toBe("/images/parts/esc.svg")
+      expect(ownPicture({ ...esc, image }), image).toBe("/images/parts/esc.webp")
     }
   })
 
   it("is a drawing when there is no photo", () => {
     for (const image of [undefined, null, "", "/images/products/_placeholder.svg", "/images/place-holder-img.png"]) {
-      expect(ownPicture({ ...esc, image })).toBe("/images/parts/esc.svg")
+      expect(ownPicture({ ...esc, image })).toBe("/images/parts/esc.webp")
     }
   })
 
@@ -31,13 +31,27 @@ describe("a product's picture", () => {
   })
 
   it("is worked out where products leave the database and in the bundled list", () => {
-    expect(mapDbProductToProduct({ id: 1, ...esc, image: OTHER_SHOP }).image).toBe("/images/parts/esc.svg")
+    expect(mapDbProductToProduct({ id: 1, ...esc, image: OTHER_SHOP }).image).toBe("/images/parts/esc.webp")
     expect(products.filter((p) => p.image.includes("_placeholder"))).toEqual([])
   })
 
-  it("can be told apart from a photo", () => {
+  it("can be told apart from a photo, also in a cart saved when it was still a line drawing", () => {
+    expect(isDrawing("/images/parts/esc.webp")).toBe(true)
     expect(isDrawing("/images/parts/esc.svg")).toBe(true)
     expect(isDrawing("/images/products/esc.png")).toBe(false)
+  })
+
+  it("has a turning clip only when it is a 3D picture", () => {
+    expect(clipOf("/images/parts/esc.webp")).toBe("/images/parts/esc.mp4")
+    expect(clipOf("/images/parts/esc.svg")).toBeNull()
+    expect(clipOf("/images/products/esc.webp")).toBeNull()
+    expect(clipOf("/product-photos/GRB-0001/0123456789ab.webp")).toBeNull()
+  })
+
+  it("puts real photos first and leaves the order alone otherwise", () => {
+    const list = ["/images/parts/a.webp", "/images/products/b.png", "/images/parts/c.webp", "/product-photos/GRB-0004/d.webp"].map((image, id) => ({ id, image }))
+    expect(photosFirst(list).map((p) => p.id)).toEqual([1, 3, 0, 2])
+    expect(list.map((p) => p.id)).toEqual([0, 1, 2, 3])
   })
 })
 
@@ -75,13 +89,14 @@ describe("the drawing of a part", () => {
     expect(drawingOf({ name, category })).toBe(drawing)
   })
 
-  it("exists for every type, is small, and says that it is a drawing", () => {
+  it("exists for every type as a picture and a turning clip, both small", () => {
     for (const name of DRAWINGS) {
-      const file = join(PUBLIC, `images/parts/${name}.svg`)
-      expect(statSync(file).size, name).toBeLessThan(8 * 1024)
-      expect(readFileSync(file, "utf8"), name).toContain(">DRAWING</text>")
+      expect(statSync(join(PUBLIC, `images/parts/${name}.webp`)).size, name).toBeLessThan(60 * 1024)
+      expect(statSync(join(PUBLIC, `images/parts/${name}.mp4`)).size, name).toBeLessThan(260 * 1024)
+      // Carts saved before the 3D pictures still point to these.
+      expect(existsSync(join(PUBLIC, `images/parts/${name}.svg`)), name).toBe(true)
     }
-    expect(readdirSync(join(PUBLIC, "images/parts")).sort()).toEqual([...DRAWINGS].map((name) => `${name}.svg`).sort())
+    expect(readdirSync(join(PUBLIC, "images/parts")).sort()).toEqual(DRAWINGS.flatMap((name) => [`${name}.mp4`, `${name}.svg`, `${name}.webp`]).sort())
   })
 })
 
