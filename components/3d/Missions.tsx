@@ -8,14 +8,13 @@ import { useCatalog } from "@/components/catalog-context"
 import { MISSIONS, posterUrl, resolveZoneCategory } from "@/lib/homepage-experience"
 import { SceneLoader } from "./SceneLoader"
 import { useInView, useReducedMotion } from "./scene-tier"
-import { scrollToId } from "./scroll-to"
 import styles from "./experience.module.css"
 
 const MissionsScene = dynamic(() => import("./MissionsScene"), { ssr: false })
 
 /** Four machines at work. Moves on by itself until someone picks a mission or pauses. */
 export function Missions() {
-  const { items, setActiveCategory, setSearchQuery } = useCatalog()
+  const { items, showCategory } = useCatalog()
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(true)
   const section = useRef<HTMLElement>(null)
@@ -48,7 +47,7 @@ export function Missions() {
           <p>{mission.body}</p>
           <div className={styles.actions}>
             {found && (
-              <button type="button" className={styles.primary} onClick={() => { setSearchQuery(""); setActiveCategory(found.category); scrollToId("catalog-section") }}>
+              <button type="button" className={styles.primary} onClick={() => showCategory(found.category)}>
                 Browse {found.category}
               </button>
             )}

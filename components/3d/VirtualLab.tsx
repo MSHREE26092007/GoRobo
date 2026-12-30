@@ -7,24 +7,17 @@ import { ArrowRight, X } from "lucide-react"
 import { useCatalog } from "@/components/catalog-context"
 import { LAB_ZONES, resolveZoneCategory } from "@/lib/homepage-experience"
 import { SceneLoader } from "./SceneLoader"
-import { scrollToId } from "./scroll-to"
 import type { ZoneId } from "./VirtualLabScene"
 import styles from "./experience.module.css"
 
 const VirtualLabScene = dynamic(() => import("./VirtualLabScene"), { ssr: false })
 
 export function VirtualLab() {
-  const { items, setActiveCategory, setSearchQuery } = useCatalog()
+  const { items, showCategory } = useCatalog()
   const [selected, setSelected] = useState<ZoneId | null>(null)
   const labels = useRef<(HTMLElement | null)[]>([])
   const sceneProps = useMemo(() => ({ selected, onSelect: setSelected, labels }), [selected])
   const categories = useMemo(() => LAB_ZONES.map((z) => resolveZoneCategory(items, z)), [items])
-
-  const browse = (category: string) => {
-    setSearchQuery("")
-    setActiveCategory(category)
-    scrollToId("catalog-section")
-  }
 
   return (
     <section className={styles.section} aria-labelledby="lab-title">
@@ -59,7 +52,7 @@ export function VirtualLab() {
               <h3><button type="button" aria-pressed={selected === z.id} onClick={() => setSelected(selected === z.id ? null : z.id)}>{z.title}</button></h3>
               <p>{z.summary}</p>
               {found && (
-                <button type="button" className={styles.zoneLink} onClick={() => browse(found.category)}>
+                <button type="button" className={styles.zoneLink} onClick={() => showCategory(found.category)}>
                   Browse {found.category} <span>{found.count.toLocaleString("en-IN")}</span>
                 </button>
               )}

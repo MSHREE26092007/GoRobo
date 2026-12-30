@@ -104,7 +104,7 @@ const CATEGORIES: CategoryShowcaseItem[] = [
 ];
 
 export function CategoryMotionExplorer() {
-  const { setActiveCategory, items, source } = useCatalog();
+  const { showCategory, items, source } = useCatalog();
 
   // Counted from the loaded catalogue, so a card never promises more than its filter shows.
   const counts = useMemo(() => {
@@ -113,14 +113,6 @@ export function CategoryMotionExplorer() {
     for (const item of items) perCategory.set(item.category, (perCategory.get(item.category) ?? 0) + 1);
     return perCategory;
   }, [items, source]);
-
-  const handleSelectCategory = (categoryName: string) => {
-    setActiveCategory(categoryName);
-    const el = document.getElementById("catalog-section");
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth" });
-    }
-  };
 
   return (
     <section className="relative overflow-hidden py-14 border-t border-border/80">
@@ -144,11 +136,7 @@ export function CategoryMotionExplorer() {
           </div>
 
           <button
-            onClick={() => {
-              setActiveCategory(null);
-              const el = document.getElementById("catalog-section");
-              if (el) el.scrollIntoView({ behavior: "smooth" });
-            }}
+            onClick={() => showCategory(null)}
             className="self-start md:self-auto flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
           >
             <span>View All Categories</span>
@@ -162,7 +150,7 @@ export function CategoryMotionExplorer() {
             <AstraTiltCard
               key={cat.id}
               glowColor={cat.glow}
-              onClick={() => handleSelectCategory(cat.categoryName)}
+              onClick={() => showCategory(cat.categoryName)}
               className={`group flex flex-col justify-between rounded-3xl border border-border/80 bg-gradient-to-b ${cat.accentColor} p-6 backdrop-blur-md transition-all cursor-pointer shadow-lg hover:shadow-2xl ${cat.glowColor}`}
             >
               {/* Top row */}

@@ -438,7 +438,7 @@ const PRINT_MATERIALS = [
 
 export default function ProjectsHubPage() {
   const router = useRouter()
-  const { items: catalogItems, setActiveCategory } = useCatalog()
+  const { items: catalogItems, showCategory } = useCatalog()
   const { addItem, count: cartCount } = useCart()
   const triggerFlyToCart = useFlyToCartTrigger()
 
@@ -578,8 +578,8 @@ export default function ProjectsHubPage() {
 
   // Filter main store catalog
   const handleBrowseCatalogCategory = (category: string) => {
-    setActiveCategory(category)
-    router.push(`/?category=${encodeURIComponent(category)}#catalog-section`)
+    showCategory(category)
+    router.push("/", { scroll: false })
   }
 
   // Build WhatsApp URL with selected BOM items
