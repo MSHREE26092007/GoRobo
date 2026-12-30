@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "reac
 import { useFrame } from "@react-three/fiber"
 import * as THREE from "three"
 import type { ModelId } from "@/lib/homepage-experience"
-import { step, useModel, type ModelNodes } from "./Model"
+import { motionStep, useModel, type ModelNodes } from "./Model"
 import { useStage } from "./Stage"
 
 type V3 = [number, number, number]
@@ -80,7 +80,7 @@ export function Quadcopter({ move, scale = 0.075, children }: { move: (body: THR
     return [p.x, p.y + 1.65, p.z] as V3
   }), [nodes])
   useFrame((_, delta) => {
-    const dt = reducedMotion ? 0 : step(delta)
+    const dt = reducedMotion ? 0 : motionStep(delta)
     t.current += dt
     // Not a multiple of the frame rate, so the blades never appear to stand still.
     for (let i = 0; i < 4; i++) nodes[`prop_${i}`].rotation.y += dt * 47 * (i % 2 ? 1 : -1)
@@ -110,7 +110,7 @@ export function Rover({ move, scale = 0.1, children }: { move: (body: THREE.Grou
   const body = useRef<THREE.Group>(null)
   const t = useRef(0)
   useFrame((_, delta) => {
-    const dt = reducedMotion ? 0 : step(delta)
+    const dt = reducedMotion ? 0 : motionStep(delta)
     t.current += dt
     const roll = move(body.current!, t.current, dt) / (3.25 * scale)
     for (let i = 0; i < 4; i++) nodes[`wheel_${i}`].rotation.z -= roll
@@ -124,12 +124,12 @@ export function Rover({ move, scale = 0.1, children }: { move: (body: THREE.Grou
   )
 }
 
-/** Clock shared by the parts of one scene. Stops for reduced motion and off screen. */
+/** Animation time for the moving parts of a scene. Stops for reduced motion. */
 export function useSceneTime(rate = 1): RefObject<number> {
   const { reducedMotion } = useStage()
   const time = useRef(0)
   useFrame((_, delta) => {
-    if (!reducedMotion) time.current += step(delta) * rate
+    if (!reducedMotion) time.current += motionStep(delta) * rate
   }, -2)
   return time
 }

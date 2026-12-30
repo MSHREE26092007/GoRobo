@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react"
 import { useFrame } from "@react-three/fiber"
 import * as THREE from "three"
+import { useSceneTime } from "./Machines"
 import { useStage } from "./Stage"
 
 const COUNT = 3
@@ -44,7 +45,8 @@ export function SonarPings({ strength, reach = 1.7, turn, ...props }: Props) {
   const shape = useMemo(() => arc(), [])
   useEffect(() => () => shape.dispose(), [shape])
   const eye = useRef(new THREE.Vector3())
-  useFrame(({ clock, camera }) => {
+  const time = useSceneTime()
+  useFrame(({ camera }) => {
     const s = reducedMotion ? 0 : strength()
     group.current!.visible = s > 0.02
     if (turn) aim.current!.rotation.y = turn()
@@ -53,7 +55,7 @@ export function SonarPings({ strength, reach = 1.7, turn, ...props }: Props) {
     group.current!.rotation.x = Math.atan2(-seen.y, seen.z)
     const far = read(reach)
     group.current!.children.forEach((o, i) => {
-      const t = (clock.elapsedTime * 1.3 + i / COUNT) % 1
+      const t = (time.current * 1.3 + i / COUNT) % 1
       o.scale.setScalar(0.12 + t * far)
       ;((o as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = Math.sin(Math.PI * t) * s
     })

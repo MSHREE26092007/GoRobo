@@ -71,7 +71,10 @@ export function scorePickAndPlace(gripsAt: number, landsAt: number): Sound[] {
 }
 
 /** When each step of the order scene happens, in seconds. Picture and sound share it. */
-export const LAUNCH = { drops: [0.25, 0.43, 0.61], lid: 0.85, tape: 1.35, droneIn: 1.2, grab: 1.85, lift: 1.98, away: 2.95, end: 3.2 } as const
+export const LAUNCH = {
+  dropTime: 0.38, drops: [0.42, 0.7, 0.98],
+  lid: 1.2, tape: 1.85, droneIn: 1.7, grab: 2.5, lift: 2.7, tune: 3.4, away: 3.95, end: 4.2,
+} as const
 
 export function scorePackAndLaunch(parts: number): Sound[] {
   const { drops, lid, tape, droneIn, grab, lift, end } = LAUNCH
@@ -82,8 +85,8 @@ export function scorePackAndLaunch(parts: number): Sound[] {
       ...metal(at, 620 + i * 90, 0.022, 0.12),
     ]),
     // Cardboard flaps, then the tape.
-    { kind: "noise", at: lid + 0.2, length: 0.09, level: 0.15, filter: "lowpass", from: 700 },
-    { kind: "noise", at: lid + 0.42, length: 0.11, level: 0.2, filter: "lowpass", from: 560 },
+    { kind: "noise", at: lid + (tape - lid) * 0.4, length: 0.09, level: 0.15, filter: "lowpass", from: 700 },
+    { kind: "noise", at: lid + (tape - lid) * 0.84, length: 0.11, level: 0.2, filter: "lowpass", from: 560 },
     { kind: "noise", at: tape, length: 0.24, level: 0.13, filter: "bandpass", from: 1500, to: 4200, attack: 0.02 },
     // Propellers come in, take the load, and climb away.
     { kind: "tone", at: droneIn, length: lift - droneIn + 0.1, level: 0.09, shape: "sawtooth", from: 92, to: 122, attack: 0.4, cutoff: 760, wobble: [21, 25] },

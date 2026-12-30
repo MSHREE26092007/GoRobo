@@ -6,7 +6,6 @@ import {
   MessageSquare,
   X,
   Minimize2,
-  Maximize2,
   Send,
   Bot,
   User,
@@ -23,6 +22,8 @@ import {
   Check,
   Mic,
 } from "lucide-react"
+import { DesktopShortcut } from "./desktop-shortcut"
+import { MobileShortcuts } from "./mobile-shortcuts"
 import { useVoiceAgent } from "@/components/voice/VoiceAgentContext"
 import { CallButton } from "@/components/CallButton"
 import { useAuth } from "@/components/auth-context"
@@ -76,7 +77,8 @@ type ActiveView = "chat" | "email" | "quote"
 export function ChatBotWidget() {
   const { openAuthModal } = useAuth()
   const { openVoiceAgent } = useVoiceAgent()
-  const edgeTab = usesEdgeTabs(usePathname())
+  const pathname = usePathname()
+  const edgeTab = usesEdgeTabs(pathname)
   const [isOpen, setIsOpen] = useState(false)
   const [isMinimized, setIsMinimized] = useState(false)
   const [activeView, setActiveView] = useState<ActiveView>("chat")
@@ -338,47 +340,59 @@ export function ChatBotWidget() {
 
   return (
     <>
-      {/* Floating Trigger Button (Bottom-Right) */}
-      {!isOpen && (
-        <button
-          onClick={() => {
+      {(!isOpen || isMinimized) && (
+        <MobileShortcuts
+          key={pathname}
+          compact={edgeTab || pathname === "/arduino"}
+          onChat={() => {
             setIsOpen(true)
             setIsMinimized(false)
           }}
-          className={`fixed bottom-20 md:bottom-5 z-40 flex h-12 items-center justify-center bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-xl shadow-blue-500/25 ${
-            edgeTab
-              ? "group right-0 rounded-l-2xl px-1.5"
-              : "right-4 md:right-5 w-12 md:w-auto md:gap-2 md:px-3.5 rounded-full transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-blue-500/40 active:scale-95"
-          }`}
-          aria-label="Open Go RoBo AI Assistant"
-        >
-          <Bot className={edgeTab ? "h-5 w-5 shrink-0" : "h-6 w-6"} />
-          <span
-            className={`max-w-0 overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 ${
+        />
+      )}
+      {/* Desktop launcher */}
+      {(!isOpen || isMinimized) && (
+        <DesktopShortcut name="chat">
+          <button
+            type="button"
+            data-default-tab={edgeTab ? "" : undefined}
+            title="AI chat · Drag to move or dock at an edge · Home to reset"
+            onClick={() => {
+              setIsOpen(true)
+              setIsMinimized(false)
+            }}
+            className={`relative flex h-12 items-center justify-center bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-xl shadow-blue-500/25 ${
               edgeTab
-                ? "group-hover:max-w-48 group-hover:px-2 group-focus-visible:max-w-48 group-focus-visible:px-2 motion-reduce:transition-none"
-                : "group-hover:max-w-xs md:max-w-xs"
+                ? "group rounded-l-2xl px-1.5"
+                : "w-12 md:w-auto md:gap-2 md:px-3.5 rounded-full transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-blue-500/40 active:scale-95"
             }`}
+            aria-label={isMinimized ? "Maximize chat" : "Open Go RoBo AI Assistant"}
           >
-            Ask AI &amp; Get Quote
-          </span>
-          {!edgeTab && (
-            <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-emerald-500"></span>
+            <Bot className={edgeTab ? "h-5 w-5 shrink-0" : "h-6 w-6"} />
+            <span
+              data-shortcut-label=""
+              className={`max-w-0 overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 ${
+                edgeTab
+                  ? "group-hover:max-w-48 group-hover:px-2 group-focus-visible:max-w-48 group-focus-visible:px-2 motion-reduce:transition-none"
+                  : "group-hover:max-w-xs md:max-w-xs"
+              }`}
+            >
+              {isMinimized ? "Resume chat" : "Ask AI & Get Quote"}
             </span>
-          )}
-        </button>
+            {!edgeTab && (
+              <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-emerald-500"></span>
+              </span>
+            )}
+          </button>
+        </DesktopShortcut>
       )}
 
       {/* Main Chatbot Floating Window */}
-      {isOpen && (
+      {isOpen && !isMinimized && (
         <div
-          className={`fixed right-4 bottom-20 z-50 flex flex-col rounded-2xl border border-border bg-card shadow-2xl transition-all duration-300 sm:right-6 md:bottom-6 ${
-            isMinimized
-              ? "h-16 w-80 overflow-hidden"
-              : "h-[620px] max-h-[75vh] md:max-h-[85vh] w-[95vw] sm:w-[440px]"
-          }`}
+          className="fixed right-4 bottom-20 z-50 flex flex-col rounded-2xl border border-border bg-card shadow-2xl transition-all duration-300 sm:right-6 md:bottom-6 h-[620px] max-h-[75vh] md:max-h-[85vh] w-[calc(100vw-2rem)] sm:w-[440px]"
           role="dialog"
           aria-modal="true"
         >
@@ -403,11 +417,11 @@ export function ChatBotWidget() {
 
             <div className="flex items-center gap-1">
               <button
-                onClick={() => setIsMinimized(!isMinimized)}
+                onClick={() => setIsMinimized(true)}
                 className="rounded-lg p-1.5 hover:bg-white/10 transition-colors"
-                aria-label={isMinimized ? "Maximize chat" : "Minimize chat"}
+                aria-label="Minimize chat"
               >
-                {isMinimized ? <Maximize2 className="h-4 w-4" /> : <Minimize2 className="h-4 w-4" />}
+                <Minimize2 className="h-4 w-4" />
               </button>
               <button
                 onClick={() => setIsOpen(false)}
@@ -419,8 +433,6 @@ export function ChatBotWidget() {
             </div>
           </div>
 
-          {!isMinimized && (
-            <>
               {/* Top Navigation Tabs */}
               <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-2 py-1.5 text-xs">
                 <div className="flex items-center gap-1">
@@ -1001,8 +1013,6 @@ export function ChatBotWidget() {
                   </form>
                 </div>
               )}
-            </>
-          )}
         </div>
       )}
     </>

@@ -33,8 +33,8 @@ const RemotionViewport = dynamic(
   }
 )
 
-const TOTAL_FRAMES = 240
 const COMPOSITION_FPS = 30
+const TOTAL_FRAMES = 12 * COMPOSITION_FPS
 
 interface VideoMotionModalProps {
   isOpen: boolean

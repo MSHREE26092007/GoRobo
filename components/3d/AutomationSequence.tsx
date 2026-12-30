@@ -3,9 +3,9 @@
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ArrowRight, Pause, Play } from "lucide-react"
-import { BUILD_FILM, FilmHead, stepAt } from "@/lib/build-film"
+import { BUILD_FILM, BUILD_PLAYBACK_RATE, FilmHead, stepAt } from "@/lib/build-film"
 import { SEQUENCE_STEPS } from "@/lib/homepage-experience"
-import { useReducedMotion, useSettled } from "./scene-tier"
+import { useInView, useReducedMotion, useSettled } from "./scene-tier"
 import { TALL, useDeviceAllowsVideo, useTall } from "./video-support"
 import styles from "./experience.module.css"
 
@@ -30,7 +30,8 @@ export function AutomationSequence() {
   const [reading, setReading] = useState(false)
   /** On the way here, so worth fetching the film. Stays true, so it is fetched once. */
   const [near, setNear] = useState(false)
-  const [onScreen, setOnScreen] = useState(false)
+  const stage = useRef<HTMLDivElement>(null)
+  const onScreen = useInView(stage)
   /** The file whose picture is up, so that turning a phone brings the still back until the other one plays. */
   const [drawn, setDrawn] = useState("")
   const [failed, setFailed] = useState("")
@@ -47,21 +48,20 @@ export function AutomationSequence() {
 
   const play = useCallback((el: HTMLVideoElement) => {
     // Phones refuse to start a video by itself in battery saver. The button then offers it, and scrolling still works.
+    el.defaultPlaybackRate = BUILD_PLAYBACK_RATE
+    el.playbackRate = BUILD_PLAYBACK_RATE
     el.play().catch((e: DOMException) => { if (e.name === "NotAllowedError") setPlaying(false) })
   }, [])
 
   useEffect(() => {
     const el = section.current
     if (!el) return
-    const here = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting))
     const soon = new IntersectionObserver(([e]) => { if (e.isIntersecting) setNear(true) }, { rootMargin: "100% 0px" })
-    here.observe(el)
     // The section starts right below the title, so being close says little. Scrolling does.
     const watch = () => soon.observe(el)
     if (window.scrollY > 0) watch()
     else window.addEventListener("scroll", watch, { passive: true, once: true })
     return () => {
-      here.disconnect()
       soon.disconnect()
       window.removeEventListener("scroll", watch)
     }
@@ -123,7 +123,7 @@ export function AutomationSequence() {
 
   return (
     <section ref={section} className={still ? styles.sequenceStill : styles.sequence} aria-labelledby="sequence-title">
-      <div className={styles.sequenceStage}>
+      <div ref={stage} className={styles.sequenceStage}>
         <div role="img" aria-label={BUILD_FILM.label} className={styles.buildFilm}>
           <picture>
             <source media={TALL} srcSet={still ? BUILD_FILM.tall.still : BUILD_FILM.tall.poster} />

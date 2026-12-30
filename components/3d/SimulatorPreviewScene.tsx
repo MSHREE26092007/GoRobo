@@ -5,8 +5,8 @@ import { useFrame, useThree } from "@react-three/fiber"
 import * as THREE from "three"
 import type { ModelId } from "@/lib/homepage-experience"
 import { Dust, GroundShade, LabFloor, Workshop } from "./LabBackdrop"
-import { Fixed, Quadcopter, type Spot } from "./Machines"
-import { damp, step, useModel } from "./Model"
+import { Fixed, Quadcopter, useSceneTime, type Spot } from "./Machines"
+import { damp, motionStep, step, useModel } from "./Model"
 import { pointer, ReadySignal, Stage, useStage } from "./Stage"
 import { SonarPings } from "./SonarPings"
 import { reachTo } from "@/lib/sonar-reach"
@@ -32,7 +32,7 @@ function RoverRun() {
 
   useFrame((_, delta) => {
     if (reducedMotion) return
-    const dt = step(delta)
+    const dt = motionStep(delta)
     const v = s.current
     // Nearest crate ahead, and which side of the lane to pass it on.
     let near = Infinity
@@ -97,16 +97,15 @@ function DroneRun() {
 /** A single board or sensor on the bench, turning slowly. */
 function BoardRun({ model }: { model: ModelId }) {
   const { root } = useModel(model)
-  const { reducedMotion } = useStage()
+  const time = useSceneTime()
   const body = useRef<THREE.Group>(null)
   const fit = useMemo(() => {
     const box = new THREE.Box3().setFromObject(root)
     const k = 1.45 / (box.getSize(new THREE.Vector3()).length() / 2)
     return { k, offset: box.getCenter(new THREE.Vector3()).multiplyScalar(-k).toArray() as [number, number, number] }
   }, [root])
-  useFrame(({ clock }) => {
-    if (reducedMotion) return
-    const t = clock.elapsedTime
+  useFrame(() => {
+    const t = time.current
     body.current!.rotation.y = 0.5 + Math.sin(t * 1.1) * 0.6
     body.current!.position.y = 1.4 + Math.sin(t * 1.8) * 0.07
   })

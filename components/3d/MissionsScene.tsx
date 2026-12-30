@@ -9,7 +9,7 @@ import { LineMission } from "./MissionLine"
 import { WarehouseMission } from "./MissionWarehouse"
 import { SolarMission, TerrainMission } from "./MissionsOutdoor"
 import { surfaceUrl, type Place } from "./Environment"
-import { damp, step } from "./Model"
+import { damp, motionStep, step } from "./Model"
 import { pointer, Stage, useStage } from "./Stage"
 import type { SceneProps } from "./SceneLoader"
 
@@ -43,7 +43,7 @@ export function Camera({ shot }: { shot: Shot }) {
   const look = useMemo(() => new THREE.Vector3(), [])
   useFrame((_, delta) => {
     const dt = step(delta)
-    if (!reducedMotion) t.current += dt
+    if (!reducedMotion) t.current += motionStep(delta)
     const { from, to } = shot(t.current, size.width / size.height > 1.05)
     lean.current.x = damp(lean.current.x, pointer.x, 4, dt)
     lean.current.y = damp(lean.current.y, pointer.y, 4, dt)

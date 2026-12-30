@@ -27,7 +27,7 @@ function Diorama({ selected, onSelect, labels }: { selected: ZoneId | null; onSe
   const lab = useModel("lab")
   const { reducedMotion } = useStage()
   const { camera, size, gl } = useThree()
-  const time = useRef(0)
+  const time = useSceneTime(1.6)
   const widths = useRef<number[]>([])
   const arm = useRef<ArmControl>(armRest())
   const crates = useRef<THREE.Group>(null)
@@ -44,7 +44,6 @@ function Diorama({ selected, onSelect, labels }: { selected: ZoneId | null; onSe
 
   useFrame((_, delta) => {
     const dt = step(delta)
-    if (!reducedMotion) time.current += dt * 1.9
     const t = time.current
 
     crates.current!.children.forEach((c, i) => { c.position.x = 0.95 + ((t * 0.42 + i * 1.42) % 5.7) })
@@ -54,11 +53,11 @@ function Diorama({ selected, onSelect, labels }: { selected: ZoneId | null; onSe
     const phase = (t * 0.3) % 1
     const side = phase < 0.5 ? 1 : -1
     const local = (phase % 0.5) * 2
-    const dip = Math.sin(Math.PI * THREE.MathUtils.clamp((local - 0.3) / 0.5, 0, 1))
-    const swing = side * (0.75 - 1.5 * THREE.MathUtils.smoothstep(local, 0.82, 1))
+    const dip = Math.sin(Math.PI * THREE.MathUtils.clamp((local - 0.08) / 0.5, 0, 1))
+    const swing = side * (0.75 - 1.5 * THREE.MathUtils.smoothstep(local, 0.6, 1))
     arm.current.target = [Math.cos(swing) * 1.75, 1.75 - dip * 1.15, Math.sin(swing) * 1.75]
     arm.current.pitch = -1.25 - dip * 0.3
-    arm.current.grip = local > 0.55 ? (side > 0 ? 0 : 1) : side > 0 ? 1 : 0
+    arm.current.grip = local > 0.33 ? (side > 0 ? 0 : 1) : side > 0 ? 1 : 0
 
     // Step back on narrower screens so the whole view still fits.
     const aspect = size.width / size.height

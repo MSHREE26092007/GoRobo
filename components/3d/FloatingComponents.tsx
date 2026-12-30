@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react"
 import { useFrame } from "@react-three/fiber"
 import * as THREE from "three"
 import type { ModelId } from "@/lib/homepage-experience"
-import { step, useModel } from "./Model"
+import { motionStep, useModel } from "./Model"
 import { useStage } from "./Stage"
 
 export type Floater = {
@@ -41,7 +41,7 @@ function FloatingPart({ model, part, position, rotation = [0, 0, 0], scale, spin
   useFrame((_, delta) => {
     const g = group.current
     if (!g) return
-    const dt = step(delta)
+    const dt = motionStep(delta)
     age.current += dt
     const t = age.current
     const grow = reducedMotion ? 1 : easeOut(THREE.MathUtils.clamp((t - delay) / 0.7, 0, 1))

@@ -55,6 +55,5 @@ export function Model({ id, children, ...props }: ModelProps) {
   )
 }
 
-/** Next animation-loop step, capped so a paused scene never jumps on return. */
-export const step = (delta: number) => Math.min(delta, 1 / 20)
+export { motionStep, step } from "@/lib/scene-pacing"
 export const damp = THREE.MathUtils.damp
