@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { BUILD_FILM, BUILD_PLAYBACK_RATE, FilmHead, stepAt } from "./build-film"
 import { SEQUENCE_STEPS } from "./homepage-experience"
+import { BUILD_TALL } from "@/components/3d/video-support"
 
 const END = 16
 const FRAME = 1 / 60
@@ -156,5 +157,18 @@ describe.each([
     const seconds = box(bytes, "mvhd", 16) / box(bytes, "mvhd", 12)
     expect(BUILD_FILM.finish).toBeLessThan(seconds - 1)
     expect(seconds / BUILD_PLAYBACK_RATE).toBeCloseTo(30, 1)
+  })
+})
+
+describe("the cut for upright screens", () => {
+  it("goes with the layout for upright screens", () => {
+    const css = readFileSync(join(process.cwd(), "components/3d/experience.module.css"), "utf8")
+    const layout = css.slice(css.lastIndexOf("@media", css.indexOf("  .sequence { height: 300svh; }")))
+    expect(layout.startsWith(`@media ${BUILD_TALL} {`)).toBe(true)
+  })
+
+  it("is not for a phone held sideways", () => {
+    // Either of these picks the upright cut.
+    expect(BUILD_TALL.split(", ")).toEqual(["(max-width: 820px) and (min-height: 501px)", "(max-width: 1100px) and (orientation: portrait)"])
   })
 })

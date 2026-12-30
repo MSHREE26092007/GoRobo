@@ -6,7 +6,7 @@ import { ArrowRight, Pause, Play } from "lucide-react"
 import { BUILD_FILM, BUILD_PLAYBACK_RATE, FilmHead, stepAt } from "@/lib/build-film"
 import { SEQUENCE_STEPS } from "@/lib/homepage-experience"
 import { useInView, useReducedMotion, useSettled } from "./scene-tier"
-import { TALL, useDeviceAllowsVideo, useTall } from "./video-support"
+import { BUILD_TALL, TALL, useDeviceAllowsVideo, useTall } from "./video-support"
 import styles from "./experience.module.css"
 
 /**
@@ -22,7 +22,7 @@ export function AutomationSequence() {
   const reduced = useReducedMotion()
   const settled = useSettled()
   const allowed = useDeviceAllowsVideo()
-  const tall = useTall()
+  const tall = useTall(BUILD_TALL)
   const { src } = tall ? BUILD_FILM.tall : BUILD_FILM.wide
   const [current, setCurrent] = useState(0)
   const [playing, setPlaying] = useState(true)
@@ -126,7 +126,7 @@ export function AutomationSequence() {
       <div ref={stage} className={styles.sequenceStage}>
         <div role="img" aria-label={BUILD_FILM.label} className={styles.buildFilm}>
           <picture>
-            <source media={TALL} srcSet={still ? BUILD_FILM.tall.still : BUILD_FILM.tall.poster} />
+            <source media={still ? TALL : BUILD_TALL} srcSet={still ? BUILD_FILM.tall.still : BUILD_FILM.tall.poster} />
             <img src={still ? BUILD_FILM.wide.still : BUILD_FILM.wide.poster} alt="" loading="lazy" />
           </picture>
           {live && (
