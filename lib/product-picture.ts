@@ -130,6 +130,9 @@ const FOLDER = "/images/parts/"
 
 export const isDrawing = (image: string) => image.startsWith(FOLDER)
 
+/** A photo that staff added on the staff screen. See lib/product-photos.ts. */
+export const isUploaded = (image: string) => image.startsWith("/product-photos/")
+
 /** Stored with the site, or uploaded by staff to the shop's own storage. */
 const isOwn = (image: string) => (/^\/(?!\/)/.test(image) || /^https:\/\/[a-z0-9-]+\.supabase\.co\//.test(image)) && !/place-?holder/.test(image)
 

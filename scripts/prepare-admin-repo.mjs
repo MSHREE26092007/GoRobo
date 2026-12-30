@@ -55,6 +55,7 @@ const packageJson = {
     "next": "16.3.0",
     "react": "^19",
     "react-dom": "^19",
+    "sharp": "0.35.6",
     "tailwind-merge": "^3.3.1",
     "xlsx": "^0.18.5"
   },
@@ -139,6 +140,9 @@ copyFile('lib/site.ts')
 copyFile('lib/rate-limit.ts')
 copyFile('lib/email.ts')
 copyFile('lib/products.ts')
+copyFile('lib/product-picture.ts')
+copyFile('lib/product-photos.ts')
+copyFile('lib/shrink-photo.ts')
 
 // 3. Components
 copyFile('components/HyperlocalRadarView.tsx')
@@ -148,6 +152,9 @@ copyFile('components/gorobo-logo.tsx')
 // 4. Admin UI Pages
 copyFile('app/admin/AdminClientDashboard.tsx')
 copyFile('app/admin/AdminComponentsTab.tsx')
+copyFile('app/admin/ProductPhotoField.tsx')
+copyFile('app/api/admin/components/photo/route.ts')
+copyFile('app/product-photos/[id]/[file]/route.ts')
 copyFile('app/admin/AdminInvoicesTab.tsx')
 copyFile('app/admin/layout.tsx')
 copyFile('app/admin/page.tsx')

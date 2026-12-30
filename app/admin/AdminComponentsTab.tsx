@@ -18,6 +18,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react"
 import { ownPicture } from "@/lib/product-picture"
+import { ProductPhotoField } from "./ProductPhotoField"
 
 export interface ComponentItem {
   id: string
@@ -122,6 +123,11 @@ export function AdminComponentsTab() {
     setEditMargin(item.margin || Math.max(0, (item.price || 0) - (item.base_price || 0)))
     setEditInStock(item.inStock !== false)
     setErrorNotice(null)
+  }
+
+  const showNewPhoto = (id: string, image: string) => {
+    setEditItem((item) => (item?.id === id ? { ...item, image } : item))
+    setComponents((prev) => prev.map((c) => (c.id === id ? { ...c, image } : c)))
   }
 
   const handlePriceChange = (val: number) => {
@@ -444,16 +450,22 @@ export function AdminComponentsTab() {
                     {/* Item info */}
                     <td className="py-3.5 pl-4 pr-3">
                       <div className="flex items-center gap-3">
-                        <div className="size-10 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/40 p-1">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(it)}
+                          aria-label={`Edit photo, price and stock of ${it.name}`}
+                          className="size-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/40 p-1 transition-colors hover:border-cyan-400"
+                        >
                           <img
                             src={ownPicture(it)}
-                            alt={it.name}
+                            alt=""
+                            loading="lazy"
                             className="size-full object-contain"
                             onError={(e) => {
                               ;(e.target as HTMLImageElement).src = "/images/products/_placeholder.svg"
                             }}
                           />
-                        </div>
+                        </button>
                         <div className="min-w-[220px] max-w-xl">
                           <p className="whitespace-normal break-words leading-snug font-medium text-white" title={it.name}>
                             {it.name}
@@ -517,7 +529,7 @@ export function AdminComponentsTab() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-400 transition-colors hover:bg-cyan-500/20 hover:text-white"
                       >
                         <Edit3 className="size-3.5" />
-                        <span>Edit Price</span>
+                        <span>Edit</span>
                       </button>
                     </td>
                   </tr>
@@ -559,15 +571,16 @@ export function AdminComponentsTab() {
       {/* ── Price Changing Modal ── */}
       {editItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-zinc-950 p-6 shadow-2xl">
+          <div role="dialog" aria-label="Edit photo, price and stock" className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-white/15 bg-zinc-950 p-4 shadow-2xl sm:p-6">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div className="flex items-center gap-2 text-white">
                 <Edit3 className="size-5 text-cyan-400" />
-                <h3 className="text-base font-semibold">Edit Component Price & Stock</h3>
+                <h3 className="text-base font-semibold">Edit photo, price and stock</h3>
               </div>
               <button
                 onClick={() => setEditItem(null)}
+                aria-label="Close"
                 className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
               >
                 <X className="size-5" />
@@ -583,22 +596,13 @@ export function AdminComponentsTab() {
 
             {/* Body */}
             <div className="mt-4 space-y-4">
-              {/* Product preview */}
-              <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
-                <div className="size-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/40 p-1">
-                  <img
-                    src={ownPicture(editItem)}
-                    alt={editItem.name}
-                    className="size-full object-contain"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <p className="whitespace-normal break-words leading-snug text-sm font-semibold text-white">{editItem.name}</p>
-                  <p className="text-xs text-slate-400">
-                    ID: <span className="font-mono text-cyan-400">{editItem.id}</span> • {editItem.category}
-                  </p>
-                </div>
+              <div>
+                <p className="whitespace-normal break-words leading-snug text-sm font-semibold text-white">{editItem.name}</p>
+                <p className="text-xs text-slate-400">
+                  ID: <span className="font-mono text-cyan-400">{editItem.id}</span> • {editItem.category}
+                </p>
               </div>
+              <ProductPhotoField key={editItem.id} part={editItem} onChange={(image) => showNewPhoto(editItem.id, image)} />
 
               {/* Selling Price */}
               <div>
@@ -714,7 +718,7 @@ export function AdminComponentsTab() {
                 ) : (
                   <>
                     <Check className="size-3.5" />
-                    <span>Save Changes</span>
+                    <span>Save price and stock</span>
                   </>
                 )}
               </button>
