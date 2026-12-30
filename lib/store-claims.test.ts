@@ -29,8 +29,15 @@ function sourceFiles(dir: string): string[] {
   })
 }
 
+type Words = { line: number; text: string; listenedFor: boolean }
+
+/** `q.includes("same-day")` is a word the shop listens for in a question, not one it says. */
+function isListenedFor(node: ts.Node): boolean {
+  return ts.isCallExpression(node.parent) && ts.isPropertyAccessExpression(node.parent.expression) && node.parent.expression.name.text === "includes"
+}
+
 /** The words in a file: JSX text and string literals, never comments or code. */
-function wordsIn(path: string): { line: number; text: string }[] {
+function wordsIn(path: string): Words[] {
   const source = ts.createSourceFile(
     path,
     readFileSync(join(ROOT, path), "utf8"),
@@ -38,12 +45,12 @@ function wordsIn(path: string): { line: number; text: string }[] {
     true,
     path.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
   )
-  const found: { line: number; text: string }[] = []
+  const found: Words[] = []
   const visit = (node: ts.Node) => {
     if (ts.isJsxText(node) || ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
       node.text.split("\n").forEach((part, i) => {
         const text = part.replace(/\s+/g, " ").trim()
-        if (text) found.push({ line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1 + i, text })
+        if (text) found.push({ line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1 + i, text, listenedFor: isListenedFor(node) })
       })
     }
     ts.forEachChild(node, visit)
@@ -76,12 +83,12 @@ const UNPROVEN: [string, RegExp][] = [
 
 /** Saying that the shop has no GST number is not claiming one. */
 const HONEST_NO = /not a gst tax invoice|no gst number|no gst is (?:charged|added)|\*\*gst:\*\*|GST இன்வாய்ஸ் அல்ல|GST इनवॉइस नहीं है|no fixed return or replacement offer/gi
-/** Words the assistant listens for, not words it says. */
-const LISTENS_FOR = /^[a-z-]+$|\bhints="/
+/** Hints that help the phone service recognise what a caller says. */
+const CALL_HINTS = /\bhints="/
 
-function claimsIn(entries: { where: string; text: string }[], claims = UNPROVEN) {
-  return entries.flatMap(({ where, text }) => {
-    if (LISTENS_FOR.test(text)) return []
+function claimsIn(entries: { where: string; text: string; listenedFor?: boolean }[], claims = UNPROVEN) {
+  return entries.flatMap(({ where, text, listenedFor }) => {
+    if (listenedFor || CALL_HINTS.test(text)) return []
     const said = text.replace(HONEST_NO, "")
     const hit = claims.find(([, pattern]) => pattern.test(said))
     return hit ? [`${where} ${hit[0]}: ${text.slice(0, 140)}`] : []
@@ -128,6 +135,9 @@ describe("claims the shop makes to customers", () => {
       "Free delivery above ₹999",
       "Flat ₹50 All-India Courier",
       "In Stock",
+      "in-stock",
+      "same-day",
+      "warranty",
       "Ready to ship",
     ]) {
       expect(flagged(claim), claim).toBe(true)
@@ -153,21 +163,27 @@ describe("claims the shop makes to customers", () => {
       .filter((path) => !NOT_SHOWN_TO_CUSTOMERS.some((skip) => skip.test(relative("", path))))
     expect(files.length).toBeGreaterThan(100)
 
-    const claims = claimsIn(files.flatMap((path) => wordsIn(path).map(({ line, text }) => ({ where: `${path}:${line}`, text }))))
+    const claims = claimsIn(files.flatMap((path) => wordsIn(path).map(({ line, ...words }) => ({ where: `${path}:${line}`, ...words }))))
     expect(claims).toEqual([])
   })
 
   it("shows staff no tax number either, because their invoices go to customers", () => {
     const tax = UNPROVEN.filter(([name]) => name.startsWith("a tax registration"))
     expect(tax.length).toBe(2)
-    const screens = sourceFiles("app/admin").flatMap((path) => wordsIn(path).map(({ line, text }) => ({ where: `${path}:${line}`, text })))
+    const screens = sourceFiles("app/admin").flatMap((path) => wordsIn(path).map(({ line, ...words }) => ({ where: `${path}:${line}`, ...words })))
     expect(claimsIn(screens, tax)).toEqual([])
   })
 
   it("does not publish where the parts or their prices come from", () => {
     const folder = join(ROOT, "public/data/catalog")
     const manifest = JSON.parse(readFileSync(join(folder, "manifest.json"), "utf8"))
-    expect(Object.keys(manifest).sort()).toEqual(["apiLastUpdate", "count", "files", "generatedAt", "rev"])
+    expect(manifest).not.toHaveProperty("pricingRule")
+    expect(JSON.stringify(manifest)).not.toMatch(/robu|markup/i)
+
+    // The supplier's own price next to ours would show the markup.
+    const parts: object[] = JSON.parse(readFileSync(join(folder, manifest.files.index), "utf8"))
+    const fields = new Set(parts.flatMap(Object.keys))
+    expect([...fields].sort()).toEqual(["category", "description", "id", "image", "inStock", "name", "price"])
   })
 
   it("has no unproven claim in the app listing or the assistant's knowledge", () => {

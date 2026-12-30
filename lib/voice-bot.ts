@@ -411,14 +411,15 @@ function buildLocalReply(query: string, context: string): string {
   if (q.match(/esp32|arduino|microcontroller|nodemcu/)) {
     return "We sell ESP32 and Arduino boards. The ESP32 has WiFi and Bluetooth, so it is great for IoT projects. Today's price and availability are on the product page. Would you like our team to call you back with a quote?"
   }
+  // Before delivery: "it was delivered broken" is about the fault.
+  if (q.match(/warranty|return|defect|broken|damaged|faulty|replace/)) {
+    return FAULT_NOTE
+  }
   if (q.match(/deliver|buzz|ship|express/)) {
     return `We offer normal delivery all over India, and express Buzz Delivery inside Chennai. Normal Delivery: ${deliveryTimeText("normal")}. Buzz Delivery: ${deliveryTimeText("buzz")}. ${DELIVERY_CHARGE_NOTE} Which delivery would you prefer?`
   }
   if (q.match(/price|cost|how much|rate/)) {
     return "Today's price for every part is on its product page. Can I help you find a specific component?"
-  }
-  if (q.match(/warranty|return|defect|broken|replace/)) {
-    return FAULT_NOTE
   }
   if (q.match(/invoice|bill|tax/)) {
     return INVOICE_NOTE

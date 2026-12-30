@@ -494,10 +494,13 @@ function CustomerOrderTrackingContent({
             {orderTotalPrice > 0 && (
               <div className="flex flex-col sm:items-end rounded-2xl border border-white/15 bg-black/50 px-4 py-2 backdrop-blur-md">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                  Order Total Price
+                  Total without delivery
                 </span>
                 <span className="font-mono text-lg sm:text-xl font-black text-white tabular-nums">
                   {formattedOrderPrice}
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  We confirm the delivery charge separately
                 </span>
               </div>
             )}

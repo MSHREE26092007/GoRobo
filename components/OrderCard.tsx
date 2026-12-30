@@ -197,7 +197,7 @@ export function OrderCard({ order, onTrack }: OrderCardProps) {
         {/* Pricing Summary & Action Footer */}
         <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-border/60 pt-4">
           <div className="flex items-baseline gap-2">
-            <span className="text-xs text-muted-foreground">Order Total:</span>
+            <span className="text-xs text-muted-foreground">Total without delivery:</span>
             <span className="text-lg font-black text-foreground">
               {formatINR(total)}
             </span>

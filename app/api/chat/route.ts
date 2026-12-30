@@ -572,7 +572,35 @@ Use a simple 2-resistor voltage divider on the Echo line:
 *(Today's price and availability are on each product page. Ask me for a quote if you want the total for a list.)*`
   }
 
-  // 6. Delivery Options & Buzz Delivery
+  // Returns and faulty parts. Before delivery: "it was delivered damaged" is about the fault.
+  if (
+    q.includes("return") ||
+    q.includes("warranty") ||
+    q.includes("defect") ||
+    q.includes("replace") ||
+    q.includes("damaged") ||
+    q.includes("broken") ||
+    q.includes("faulty") ||
+    q.includes("doa")
+  ) {
+    return `### 🛠️ Returns and Faulty Parts
+
+${FAULT_NOTE}
+
+• **Contact:** Email **goroboservices@gmail.com** or message us on WhatsApp.
+• **Wiring Help:** We can help you check the wiring first, on WhatsApp or by phone.`
+  }
+
+  // Order tracking. Before delivery: "it says delivered" is about one order.
+  if (q.includes("track") || q.includes("status of order") || q.includes("where is my order")) {
+    return `### 📍 How to Track Your Go RoBo Order
+
+1. **Dashboard:** Visit **Dashboard → Orders** on this website to see its status (Processing, Packed, Out for Delivery, Completed).
+2. **SMS & Email:** We message you when the status of your order changes.
+3. **Assistance:** Need urgent updates? Email **goroboservices@gmail.com** with your Order ID or click **"Call Support"** above.`
+  }
+
+  // Delivery Options & Buzz Delivery
   if (
     q.includes("buzz") ||
     q.includes("deliver") ||
@@ -600,7 +628,7 @@ ${DELIVERY_CHARGE_NOTE}`
 ${DISCOUNT_NOTE} The price of each part is on its product page. ${DELIVERY_CHARGE_NOTE}`
   }
 
-  // 7. Invoices
+  // Invoices
   if (
     q.includes("invoice") ||
     q.includes("bill") ||
@@ -616,33 +644,7 @@ ${DISCOUNT_NOTE} The price of each part is on its product page. ${DELIVERY_CHARG
 • **GST:** ${INVOICE_NOTE}`
   }
 
-  // 8. Order Tracking
-  if (q.includes("track") || q.includes("status of order") || q.includes("where is my order")) {
-    return `### 📍 How to Track Your Go RoBo Order
-
-1. **Dashboard:** Visit **Dashboard → Orders** on this website to see its status (Processing, Packed, Out for Delivery, Completed).
-2. **SMS & Email:** We message you when the status of your order changes.
-3. **Assistance:** Need urgent updates? Email **goroboservices@gmail.com** with your Order ID or click **"Call Support"** above.`
-  }
-
-  // 9. Returns and faulty parts
-  if (
-    q.includes("return") ||
-    q.includes("warranty") ||
-    q.includes("defect") ||
-    q.includes("replace") ||
-    q.includes("damaged") ||
-    q.includes("doa")
-  ) {
-    return `### 🛠️ Returns and Faulty Parts
-
-${FAULT_NOTE}
-
-• **Contact:** Email **goroboservices@gmail.com** or message us on WhatsApp.
-• **Wiring Help:** We can help you check the wiring first, on WhatsApp or by phone.`
-  }
-
-  // 10. Human Support / Call Support
+  // Human Support / Call Support
   if (leadDetected || q.includes("call") || q.includes("contact") || q.includes("phone")) {
     return `### 📞 Connect with Go RoBo Engineering Support
 
@@ -652,7 +654,7 @@ We are happy to assist you directly!
 • **Store Location:** Anna Nagar, Chennai, Tamil Nadu — 600040. Operating Hours: Mon–Sat 9:00 AM – 8:00 PM IST.`
   }
 
-  // 11. General catalog & maker fallback
+  // General catalog & maker fallback
   return `### 🤖 Go RoBo Maker & Robotics Assistant
 
 I am here to assist you with all hardware, DIY electronics, and store needs:
