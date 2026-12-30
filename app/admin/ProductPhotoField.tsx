@@ -36,7 +36,7 @@ export function ProductPhotoField({ part, onChange }: { part: Part; onChange: (i
 
   const change = async (method: "POST" | "DELETE", body?: Blob) => {
     const res = await fetch(`/api/admin/components/photo?id=${encodeURIComponent(part.id)}`, { method, body, credentials: "include" })
-      .catch(() => { throw new Error("No connection. Nothing was changed. Try again.") })
+      .catch(() => { throw new Error("The connection was lost, so this may or may not be saved. Try again, or reload the page to check.") })
     const answer = await res.json().catch(() => null)
     if (!res.ok || !answer?.success) throw new Error(answer?.error || "The photo could not be changed. Try again.")
     setChosen(null)

@@ -71,10 +71,11 @@ export async function removePhoto(id: string): Promise<string | null> {
   return rows[0] ? String(rows[0].image ?? "") : null
 }
 
-export async function readPhoto(id: string, version: string): Promise<Buffer | null> {
-  const rows = await queryNeon("SELECT encode(photo, 'base64') AS photo FROM public.product_photos WHERE product_id = $1 AND version = $2", [id, version]).catch((error) => {
+/** The part's uploaded photo and its version. Null if it has none. */
+export async function readPhoto(id: string): Promise<{ photo: Buffer; version: string } | null> {
+  const rows = await queryNeon("SELECT version, encode(photo, 'base64') AS photo FROM public.product_photos WHERE product_id = $1", [id]).catch((error) => {
     if (noTable(error)) return []
     throw error
   })
-  return rows[0] ? Buffer.from(String(rows[0].photo), "base64") : null
+  return rows[0] ? { photo: Buffer.from(String(rows[0].photo), "base64"), version: String(rows[0].version) } : null
 }

@@ -158,14 +158,24 @@ describe("showing a photo to customers", () => {
 
   it("sends the picture and lets it be kept, because a new photo gets a new address", async () => {
     const webp = await preparePhoto(await picture(300, 300).png().toBuffer())
-    db.mockReturnValue([{ photo: webp.toString("base64") }])
+    db.mockReturnValue([{ version: "0123456789ab", photo: webp.toString("base64") }])
     const res = await open("GRB-0001", "0123456789ab.webp")
     expect(res.status).toBe(200)
     expect(res.headers.get("content-type")).toBe("image/webp")
     expect(res.headers.get("x-content-type-options")).toBe("nosniff")
-    expect(res.headers.get("cache-control")).toMatch(/public.*s-maxage=\d+/)
+    const kept = [...(res.headers.get("cache-control") ?? "").matchAll(/max-?age=(\d+)/g)].map((m) => Number(m[1]))
+    expect(kept.length).toBeGreaterThan(0)
+    expect(Math.max(...kept)).toBeLessThanOrEqual(24 * 60 * 60) // docs/product-pictures.md: a removed photo is gone within a day
     expect(Buffer.from(await res.arrayBuffer()).equals(webp)).toBe(true)
-    expect(db.mock.calls[0][1]).toEqual(["GRB-0001", "0123456789ab"])
+    expect(db.mock.calls[0][1]).toEqual(["GRB-0001"])
+  })
+
+  it("shows the new photo to a customer whose list still has the replaced one, without keeping it there", async () => {
+    const webp = await preparePhoto(await picture(300, 300).png().toBuffer())
+    db.mockReturnValue([{ version: "ba9876543210", photo: webp.toString("base64") }])
+    const res = await open("GRB-0001", "0123456789ab.webp")
+    expect([res.status, res.headers.get("content-type"), res.headers.get("cache-control")]).toEqual([200, "image/webp", "no-store"])
+    expect(Buffer.from(await res.arrayBuffer()).equals(webp)).toBe(true)
   })
 
   it("finds nothing for a removed photo or a made-up address", async () => {

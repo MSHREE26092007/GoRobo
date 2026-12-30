@@ -114,6 +114,9 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-supabase-url.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
 
+# Postgres Database Connection (Server-only — the same one as the Go RoBo Store; product photos need it)
+DATABASE_URL=postgresql://user:password@your-neon-host/your-database
+
 # Admin Secret Key (Server-only — set a strong passkey; NEVER use NEXT_PUBLIC_)
 ADMIN_SECRET_KEY=replace-with-strong-admin-password
 
@@ -277,7 +280,7 @@ npm install
 \`\`\`
 
 ### 3. Environment Setup
-Copy the sample environment file and configure your Supabase keys:
+Copy the sample environment file and configure your Supabase keys and the store's Postgres connection:
 \`\`\`bash
 cp .env.example .env.local
 \`\`\`
@@ -287,6 +290,7 @@ Fill in:
 NEXT_PUBLIC_SUPABASE_URL=https://your-supabase-url.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+DATABASE_URL=postgresql://user:password@your-neon-host/your-database
 ADMIN_SECRET_KEY=replace-with-strong-admin-password
 \`\`\`
 

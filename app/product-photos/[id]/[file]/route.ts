@@ -7,14 +7,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const missing = () => new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } })
   if (!version || !isPartId(id)) return missing()
   try {
-    const photo = await readPhoto(id, version)
-    if (!photo) return missing()
-    return new Response(new Uint8Array(photo), {
+    const found = await readPhoto(id)
+    if (!found) return missing()
+    return new Response(new Uint8Array(found.photo), {
       headers: {
         "Content-Type": "image/webp",
         "X-Content-Type-Options": "nosniff",
-        // Vercel keeps it for a day, so a removed photo is gone from there within a day.
-        "Cache-Control": "public, max-age=604800, s-maxage=86400",
+        // One day at most, so a removed photo is gone everywhere within a day. A product list that is a minute old
+        // can still name the photo that was replaced: that address gets the new photo, but only for now.
+        "Cache-Control": found.version === version ? "public, max-age=86400, s-maxage=86400" : "no-store",
       },
     })
   } catch (error) {
