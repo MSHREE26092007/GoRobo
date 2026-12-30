@@ -433,15 +433,6 @@ aside[data-state="collapsed"] .gorobo-sidebar-scroll::-webkit-scrollbar {
 }
 
 /* ── Advanced Cyber Motion & Glowing Animations ── */
-@keyframes circuitFlow {
-  0% {
-    stroke-dashoffset: 40;
-  }
-  100% {
-    stroke-dashoffset: 0;
-  }
-}
-
 @keyframes floatGentle {
   0%, 100% {
     transform: translateY(0px) rotate(0deg);
@@ -460,11 +451,6 @@ aside[data-state="collapsed"] .gorobo-sidebar-scroll::-webkit-scrollbar {
     transform: scale(1.06);
     opacity: 0.25;
   }
-}
-
-.animate-circuit-flow {
-  stroke-dasharray: 6 6;
-  animation: circuitFlow 1.2s linear infinite;
 }
 
 .animate-float-gentle {
@@ -506,20 +492,6 @@ aside[data-state="collapsed"] .gorobo-sidebar-scroll::-webkit-scrollbar {
   }
 }
 
-@keyframes astraLaserSweep {
-  0% {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-}
-
 @keyframes astraDataPacket {
   0% {
     offset-distance: 0%;
@@ -557,10 +529,6 @@ aside[data-state="collapsed"] .gorobo-sidebar-scroll::-webkit-scrollbar {
 
 .animate-astra-orb-2 {
   animation: astraOrbFloat 18s ease-in-out infinite reverse;
-}
-
-.animate-laser-sweep {
-  animation: astraLaserSweep 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 
