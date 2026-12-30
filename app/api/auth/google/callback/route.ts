@@ -48,7 +48,11 @@ export async function GET(req: NextRequest) {
   }
 
   const redirectWithError = (reason: string, shouldClearState: boolean) => {
-    const res = NextResponse.redirect(`${origin}/login?auth_error=${encodeURIComponent(reason)}`)
+    const res = NextResponse.redirect(
+      parsedState?.next === "/admin"
+        ? `${origin}/admin/login?problem=google`
+        : `${origin}/login?auth_error=${encodeURIComponent(reason)}`
+    )
     if (shouldClearState) {
       clearStateCookie(res)
     }
