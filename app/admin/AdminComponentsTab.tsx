@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useCallback, useId } from "react"
+import { useEffect, useRef, useState, useCallback, useId } from "react"
 import {
   Search,
   RefreshCw,
@@ -18,7 +18,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react"
 import { ownPicture } from "@/lib/product-picture"
-import { ProductPhotoField } from "./ProductPhotoField"
+import { ProductPhotoField, type PhotoFieldHandle } from "./ProductPhotoField"
 
 export interface ComponentItem {
   id: string
@@ -61,6 +61,7 @@ export function AdminComponentsTab() {
   const [editMargin, setEditMargin] = useState<number>(0)
   const [editInStock, setEditInStock] = useState<boolean>(true)
   const [saving, setSaving] = useState(false)
+  const photoField = useRef<PhotoFieldHandle>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [errorNotice, setErrorNotice] = useState<string | null>(null)
 
@@ -156,6 +157,8 @@ export function AdminComponentsTab() {
     setSaving(true)
     setErrorNotice(null)
     try {
+      // First the photo: if it cannot be saved, the window stays open and says why.
+      if (photoField.current && !(await photoField.current.saveChosen())) return
       const res = await fetch("/api/admin/components", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -602,7 +605,7 @@ export function AdminComponentsTab() {
                   ID: <span className="font-mono text-cyan-400">{editItem.id}</span> • {editItem.category}
                 </p>
               </div>
-              <ProductPhotoField key={editItem.id} part={editItem} onChange={(image) => showNewPhoto(editItem.id, image)} />
+              <ProductPhotoField key={editItem.id} ref={photoField} part={editItem} onChange={(image) => showNewPhoto(editItem.id, image)} />
 
               {/* Selling Price */}
               <div>
@@ -713,12 +716,12 @@ export function AdminComponentsTab() {
                 {saving ? (
                   <>
                     <RefreshCw className="size-3.5 animate-spin" />
-                    <span>Saving to Supabase…</span>
+                    <span>Saving…</span>
                   </>
                 ) : (
                   <>
                     <Check className="size-3.5" />
-                    <span>Save price and stock</span>
+                    <span>Save all</span>
                   </>
                 )}
               </button>
