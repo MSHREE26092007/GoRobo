@@ -46,7 +46,7 @@ const EXAMPLE_ROVER_PARTS = [
 ];
 
 export function MarketingStrategySection() {
-  const { setActiveCategory, items, source, submitSearch } = useCatalog();
+  const { showCategory, items, source, submitSearch } = useCatalog();
   const { address, selectAreaPreset, isLocationChosen } = useDeliveryLocation();
   const [activeTab, setActiveTab] = useState<"ai-search" | "bom" | "delivery" | "concierge">("ai-search");
   const [sampleSearch, setSampleSearch] = useState(SAMPLE_SEARCHES[0]);
@@ -60,10 +60,7 @@ export function MarketingStrategySection() {
     [catalogueReady, activeTab, items, sampleSearch]
   );
 
-  const scrollToCatalog = (cat?: string) => {
-    if (cat) {
-      setActiveCategory(cat);
-    }
+  const scrollToCatalog = () => {
     const el = document.getElementById("catalog-section");
     if (el) {
       el.scrollIntoView({ behavior: "smooth" });
@@ -520,7 +517,7 @@ export function MarketingStrategySection() {
               <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
                 <span>See the parts themselves</span>
                 <button
-                  onClick={() => scrollToCatalog("(ESC) Drone Speed Controller")}
+                  onClick={() => showCategory("(ESC) Drone Speed Controller")}
                   className="font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
                 >
                   Browse drone ESCs &rarr;

@@ -50,7 +50,7 @@ const photoOf = (product: Product) => (product.image && !product.image.includes(
 
 export function RoboticsStackSimulator() {
   const router = useRouter();
-  const { items: catalogItems, setActiveCategory } = useCatalog();
+  const { items: catalogItems, showCategory } = useCatalog();
   const { addItem } = useCart();
   const triggerFlyToCart = useFlyToCartTrigger();
 
@@ -159,12 +159,6 @@ export function RoboticsStackSimulator() {
     }
     triggerFlyToCart(containerRef.current || e.currentTarget, inStockKit[0]?.product.image, e.currentTarget, inStockKit.reduce((n, c) => n + c.qty, 0));
     router.push("/cart");
-  };
-
-  const handleFilterByCategory = (category: string) => {
-    setActiveCategory(category);
-    const el = document.getElementById("catalog-section");
-    if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
   return (
@@ -384,7 +378,7 @@ export function RoboticsStackSimulator() {
           <div className="flex flex-wrap items-center gap-2.5 shrink-0 w-full md:w-auto">
             <button
               type="button"
-              onClick={() => handleFilterByCategory(activeComponent.product.category)}
+              onClick={() => showCategory(activeComponent.product.category)}
               className="flex-1 md:flex-none flex items-center justify-center gap-2 rounded-xl border border-border bg-card hover:bg-secondary px-4 py-2.5 text-xs font-bold text-foreground transition-all cursor-pointer"
             >
               <span>Browse Category</span>

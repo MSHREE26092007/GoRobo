@@ -157,7 +157,7 @@ export function Catalog() {
     if (listRequest === null) return
     // Wait until the mobile drawer releases its scroll lock and restores focus.
     const frame = requestAnimationFrame(() => {
-      jumpToId("catalog-section")
+      jumpToId("catalog-results")
       completeList(listRequest)
     })
     return () => cancelAnimationFrame(frame)
@@ -429,6 +429,7 @@ export function Catalog() {
                   onClick={() => {
                     setActiveCategory(null)
                     setFilterOpen(false)
+                    jumpToId("catalog-results")
                   }}
                 />
                 {itemCategories.map((category) => (
@@ -440,6 +441,7 @@ export function Catalog() {
                     onClick={() => {
                       setActiveCategory(category)
                       setFilterOpen(false)
+                      jumpToId("catalog-results")
                     }}
                   />
                 ))}
@@ -535,6 +537,8 @@ export function Catalog() {
           </span>
         </div>
 
+        {/* Where every category button leads: the products themselves, just below the bar at the top. */}
+        <div id="catalog-results" className="scroll-mt-20">
         {loading ? (
           <SkeletonGrid />
         ) : filtered.length > 0 ? (
@@ -628,7 +632,7 @@ export function Catalog() {
                 totalPages={totalPages}
                 onChange={(p) => {
                   setPage(p)
-                  window.scrollTo({ top: 0, behavior: "smooth" })
+                  jumpToId("catalog-results")
                 }}
               />
             )}
@@ -663,6 +667,7 @@ export function Catalog() {
             />
           </View>
         )}
+        </div>
 
         <div className="my-8 h-px bg-border" role="separator" />
 

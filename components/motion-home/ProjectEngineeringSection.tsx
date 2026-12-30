@@ -33,7 +33,7 @@ import {
 } from "@/lib/contact";
 
 export function ProjectEngineeringSection() {
-  const { setActiveCategory } = useCatalog();
+  const { showCategory } = useCatalog();
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [activeVideo, setActiveVideo] = useState<{
     isOpen: boolean;
@@ -52,14 +52,6 @@ export function ProjectEngineeringSection() {
     tags: [],
     description: "",
   });
-
-  const handleSelectCategory = (categoryName: string) => {
-    setActiveCategory(categoryName);
-    const el = document.getElementById("catalog-section");
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth" });
-    }
-  };
 
   const handleCopyEmail = () => {
     navigator.clipboard.writeText(CONTACT_EMAIL);
@@ -121,7 +113,7 @@ export function ProjectEngineeringSection() {
           </span>
           <button
             type="button"
-            onClick={() => handleSelectCategory("Quadcopter & Drones")}
+            onClick={() => showCategory("Quadcopter & Drones")}
             className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/20 transition-all cursor-pointer"
           >
             <Plane className="size-3.5 text-sky-400" />
@@ -129,7 +121,7 @@ export function ProjectEngineeringSection() {
           </button>
           <button
             type="button"
-            onClick={() => handleSelectCategory("Motors & Actuators")}
+            onClick={() => showCategory("Motors & Actuators")}
             className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition-all cursor-pointer"
           >
             <Bot className="size-3.5 text-emerald-400" />
@@ -137,7 +129,7 @@ export function ProjectEngineeringSection() {
           </button>
           <button
             type="button"
-            onClick={() => handleSelectCategory("Sensors & Modules")}
+            onClick={() => showCategory("Sensors & Modules")}
             className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20 transition-all cursor-pointer"
           >
             <Radio className="size-3.5 text-cyan-400" />
@@ -145,7 +137,7 @@ export function ProjectEngineeringSection() {
           </button>
           <button
             type="button"
-            onClick={() => handleSelectCategory("Motor Driver & Shield")}
+            onClick={() => showCategory("Motor Driver & Shield")}
             className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition-all cursor-pointer"
           >
             <Zap className="size-3.5 text-amber-400" />
@@ -153,7 +145,7 @@ export function ProjectEngineeringSection() {
           </button>
           <button
             type="button"
-            onClick={() => handleSelectCategory("ESP Boards & Shields")}
+            onClick={() => showCategory("ESP Boards & Shields")}
             className="inline-flex items-center gap-1.5 rounded-xl border border-teal-500/30 bg-teal-500/10 px-3 py-1.5 text-xs font-semibold text-teal-300 hover:bg-teal-500/20 transition-all cursor-pointer"
           >
             <Cpu className="size-3.5 text-teal-400" />
@@ -278,7 +270,7 @@ export function ProjectEngineeringSection() {
             <div className="mt-6 pt-4 border-t border-border/60 flex flex-col sm:flex-row items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => handleSelectCategory("Quadcopter & Drones")}
+                onClick={() => showCategory("Quadcopter & Drones")}
                 className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-black font-bold text-xs py-2.5 px-4 transition-all shadow-md cursor-pointer"
               >
                 <span>Browse Drone Parts</span>
@@ -389,7 +381,7 @@ export function ProjectEngineeringSection() {
             <div className="mt-6 pt-4 border-t border-border/60 flex flex-col sm:flex-row items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => handleSelectCategory("Motors & Actuators")}
+                onClick={() => showCategory("Motors & Actuators")}
                 className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs py-2.5 px-4 transition-all shadow-md cursor-pointer"
               >
                 <span>Browse Rover Motors</span>
