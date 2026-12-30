@@ -1,3 +1,4 @@
+import { ownPicture } from "@/lib/product-picture"
 import type { Product } from "@/lib/products"
 
 /**
@@ -19,7 +20,7 @@ export type CatalogManifest = {
   files: { index: string }
 }
 
-const SESSION_KEY = "gorobo-catalog-static-v1"
+const SESSION_KEY = "gorobo-catalog-static-v2"
 const REFETCH_TTL_MS = 30 * 60 * 1000
 
 type SessionEntry = { rev: string; cachedAt: number; products: Product[] }
@@ -61,13 +62,15 @@ async function fetchJson<T>(url: string, timeoutMs: number): Promise<T> {
 }
 
 function toProduct(raw: Record<string, unknown>): Product {
+  const name = String(raw.name ?? "")
+  const category = String(raw.category ?? "")
   return {
     id: String(raw.id),
-    name: String(raw.name ?? ""),
-    category: String(raw.category ?? ""),
+    name,
+    category,
     description: String(raw.description ?? ""),
     price: Number(raw.price) || 0,
-    image: String(raw.image ?? "/images/products/_placeholder.svg"),
+    image: ownPicture({ name, category, image: typeof raw.image === "string" ? raw.image : null }),
     inStock: raw.inStock !== false,
   }
 }

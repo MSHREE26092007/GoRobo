@@ -17,6 +17,7 @@ import {
   Sparkles,
   SlidersHorizontal,
 } from "lucide-react"
+import { ownPicture } from "@/lib/product-picture"
 
 export interface ComponentItem {
   id: string
@@ -445,7 +446,7 @@ export function AdminComponentsTab() {
                       <div className="flex items-center gap-3">
                         <div className="size-10 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/40 p-1">
                           <img
-                            src={it.image || "/images/products/_placeholder.svg"}
+                            src={ownPicture(it)}
                             alt={it.name}
                             className="size-full object-contain"
                             onError={(e) => {
@@ -586,7 +587,7 @@ export function AdminComponentsTab() {
               <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
                 <div className="size-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/40 p-1">
                   <img
-                    src={editItem.image || "/images/products/_placeholder.svg"}
+                    src={ownPicture(editItem)}
                     alt={editItem.name}
                     className="size-full object-contain"
                   />

@@ -92,6 +92,9 @@
 .pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .photo { position: relative; pointer-events: none; grid-row: span 2; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 0.6rem; background: #fff; overflow: clip; color: #3a4450; }
 .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+/* A drawing is dark to its edges, so it needs no white card behind it. */
+.photo:has(> img[src*="/images/parts/"]) { background: #0a1815; }
+.photo img[src*="/images/parts/"] { padding: 0; }
 .about { min-width: 0; }
 .about small { display: block; font-size: 0.78rem; color: var(--muted-foreground); }
 .about h4 { margin: 0.1rem 0 0.25rem; font-size: 0.92rem; font-weight: 650; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }

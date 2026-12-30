@@ -5,6 +5,7 @@
 .carrier { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; will-change: transform; }
 .photo { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: #fff; box-shadow: 0 18px 40px rgb(2 12 8 / 34%), 0 3px 8px rgb(2 12 8 / 18%); }
 .photo img:not([hidden]) { width: 100%; height: 100%; max-width: none; object-fit: contain; }
+.photo:has(> img[src*="/images/parts/"]) { background: #0a1815; }
 .photo svg { width: 58%; height: 58%; color: oklch(0.42 0.1 155); }
 
 .plus { position: absolute; left: 0; top: 0; opacity: 0; }
@@ -20,6 +21,7 @@
 .lid { position: absolute; left: 0; top: 0; width: 1200%; height: 100%; max-width: none; }
 .front { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 .drop { position: absolute; top: 40%; width: 24%; height: 24%; padding: 1.5%; border-radius: 9px; background: #fff; box-shadow: 0 8px 20px rgb(0 0 0 / 40%); object-fit: contain; opacity: 0; }
+.drop[src*="/images/parts/"] { padding: 0; background: #0a1815; }
 /* The drone was rendered at 1.68 times the scale of the box. */
 .drone { position: absolute; left: 50%; top: 50%; width: calc(var(--s) * 1.189); height: calc(var(--s) * 0.7266); margin: calc(var(--s) * -0.55) 0 0 calc(var(--s) * -0.5945); overflow: hidden; opacity: 0; }
 .drone img { position: absolute; left: 0; top: 0; width: 200%; height: 100%; max-width: none; }

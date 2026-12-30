@@ -78,6 +78,12 @@ describe("3D homepage content", () => {
       expect(showcasePhotos({ ...other, image: "" }, entry)).toEqual([])
     })
 
+    it("never passes a drawing off as a photo", () => {
+      const drawing = "/images/parts/motor.svg"
+      expect(showcasePhotos({ ...other, image: drawing }, entry)).toEqual([])
+      expect(showcasePhotos({ ...exact, image: drawing }, entry)).toEqual([small])
+    })
+
     it("still has a photo when the catalogue lists no such product", () => {
       expect(showcasePhotos(null, entry)).toEqual([small])
     })

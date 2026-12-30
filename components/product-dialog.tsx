@@ -26,6 +26,7 @@ import {
   getSceneProductPoster,
 } from "@/lib/hardware-motion"
 import { buildInquiryUrl } from "@/lib/contact"
+import { isDrawing } from "@/lib/product-picture"
 import { deliverySummary } from "@/lib/store-facts"
 import { useCart } from "@/components/cart-context"
 import { useFlyToCartTrigger } from "@/components/motion/FlyToCartContext"
@@ -198,7 +199,7 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                 {!dialogImgErr && product.image && !product.image.includes("_placeholder") ? (
                   <Image
                     src={product.image}
-                    alt={product.name}
+                    alt={isDrawing(product.image) ? `Drawing, not a photo: ${product.name}` : product.name}
                     onError={() => setDialogImgErr(true)}
                     className="size-full object-contain drop-shadow-xl transition-transform duration-200"
                     style={{
@@ -210,7 +211,7 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                   <div className="size-full flex flex-col items-center justify-center p-4 rounded-xl bg-primary/10 text-primary">
                     <Box className="size-16 mb-2 opacity-80" />
                     <span className="text-sm font-bold uppercase tracking-wider text-center line-clamp-1">{product.category}</span>
-                    <span className="text-xs font-mono opacity-70 mt-1">Photo coming soon</span>
+                    <span className="text-xs font-mono opacity-70 mt-1">No photo yet</span>
                   </div>
                 )}
               </motion.div>
@@ -238,8 +239,8 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
 
               {/* Inspection prompt badge */}
               <div className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-1.5 rounded-full bg-background/85 px-2.5 py-1 text-[11px] font-mono text-muted-foreground shadow-sm backdrop-blur-sm">
-                <ZoomIn className="size-3 text-emerald-500" />
-                <span>Move over the photo to zoom</span>
+                {!isDrawing(product.image) && <ZoomIn className="size-3 text-emerald-500" />}
+                <span>{isDrawing(product.image) ? "Drawing, not a photo" : "Move over the photo to zoom"}</span>
               </div>
             </motion.div>
           </div>
