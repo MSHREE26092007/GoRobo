@@ -12,6 +12,7 @@ import {
   verifyAdminRequest,
 } from "@/lib/security"
 import { matchesOrderOwner } from "@/lib/orders-local"
+import { isStaffSession } from "@/lib/staff-emails"
 import { getUserProfileFromNeon } from "@/lib/google-auth"
 
 export type AuthenticatedRole = "admin" | "delivery_agent" | "customer"
@@ -214,6 +215,8 @@ export async function getAuthenticatedSession(
           // ignore DB lookup failure
         }
       }
+
+      if (isStaffSession(verified)) role = "admin"
 
       const provider = verified.provider === "google" ? "google" : "phone_otp"
       return {

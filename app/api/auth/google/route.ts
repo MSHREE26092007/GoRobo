@@ -42,9 +42,8 @@ export async function GET(req: NextRequest) {
 
   const origin = resolveSafeGoogleOrigin(req)
   const { searchParams } = new URL(req.url)
-  const safeNext = customerDestination(
-    searchParams.get("next") || searchParams.get("redirectTo")
-  )
+  const next = searchParams.get("next") || searchParams.get("redirectTo")
+  const safeNext = next === "/admin" ? next : customerDestination(next)
 
   const redirectUri = getGoogleCallbackUrl(req)
   const callbackOrigin = new URL(redirectUri).origin

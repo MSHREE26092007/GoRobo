@@ -16,7 +16,7 @@ export default async function AdminPage() {
 
   // Never trust URL query secrets (?key=...) and never leak /admin HTML publicly.
   if (!isCookieAuthed && !isSupabaseAdmin) {
-    redirect("/admin/login")
+    redirect(supabaseSession?.provider === "google" ? "/admin/login?problem=not-staff" : "/admin/login")
   }
 
   return <AdminClientDashboard initialAuthed={true} />
