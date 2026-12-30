@@ -119,6 +119,8 @@ export interface PinConnection {
   bus: "POWER" | "GND" | "PWM" | "I2C" | "SPI" | "GPIO" | "UART" | "ANALOG"
   voltage: string
   note: string
+  /** How many wires run between the two ends. The texts above can't be counted: "4 PWM pins", "OUT+ / OUT-". */
+  wireCount: number
 }
 
 export interface SimulationEnvironment {
@@ -1680,7 +1682,7 @@ function boardIn(components: readonly ResolvedBuildComponent[]): Board {
   return mcu ? boardOf(mcu.product.name, classifyControllerIdentity(mcu.product)) : boardOf("Arduino Uno", "arduino")
 }
 
-type Hookup = Omit<PinConnection, "fromModule" | "fromPin"> & {
+type Hookup = Omit<PinConnection, "fromModule" | "fromPin" | "wireCount"> & {
   wires: readonly Wire[]
   /** What the controller must offer, for a board whose pins we do not know. */
   needs: string
@@ -1863,6 +1865,7 @@ export function generatePinoutConnections(
       bus: "POWER",
       voltage: powerSrc.spec.voltageLabel,
       note: "Steps battery/adapter pack down safely to 5V regulated logic rail",
+      wireCount: 2,
     })
   }
   if (buck) {
@@ -1880,6 +1883,7 @@ export function generatePinoutConnections(
           : fixedOutputV(buck.product)
             ? "Clean regulated power rail shared with sensors"
             : "If the output is adjustable, set it to 5V before you connect the controller",
+      wireCount: 2,
     })
   } else if (powerSrc) {
     rows.push({
@@ -1888,6 +1892,7 @@ export function generatePinoutConnections(
       toModule: mcuName,
       bus: "POWER",
       voltage: powerSrc.spec.voltageLabel,
+      wireCount: 2,
       ...supplyEnd(board, powerSrc.spec.nominalVoltageV, hasL298n(components)),
     })
   }
@@ -1898,7 +1903,7 @@ export function generatePinoutConnections(
     const { toModule, toPin, bus, voltage } = hookup
     const ownBus = bus === "I2C" && board.kind === "known" && board.ownBus
     const note = ownBus ? `Start the bus with Wire.begin(${board.pins.sda}, ${board.pins.scl})` : hookup.note
-    rows.push({ fromModule: mcuName, fromPin: controllerEnd(board, hookup), toModule, toPin, bus, voltage, note })
+    rows.push({ fromModule: mcuName, fromPin: controllerEnd(board, hookup), toModule, toPin, bus, voltage, note, wireCount: hookup.wires.length || 2 }) // A GPS has no wire in the table: TX and RX.
   }
 
   return rows

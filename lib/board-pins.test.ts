@@ -188,6 +188,13 @@ describe("a kit on each board", () => {
   const cases = modes.flatMap((mode) => IDS.map((id) => [mode, id] as const))
   const WIRE: Record<string, string> = { SS: "SDA", RELAY: "IN Signal", BUZZER: "+ Signal", SOIL: "AOUT" }
   const PIN = "([A-Z]*\\d+)"
+  const PROGRAM: Record<(typeof modes)[number], string[]> = {
+    rover: ["TRIG", "ECHO", "IN1", "IN2", "IN3", "IN4", "ENA", "ENB", "PWM Signal Wire"],
+    drone: ["M1", "M2", "M3", "M4"],
+    garden: ["AOUT", "DATA", "IN Signal"],
+    radar: ["TRIG", "ECHO", "PWM Signal Wire", "+ Signal"],
+    lock: ["SDA", "RST", "IN Signal", "+ Signal"],
+  }
 
   /** Which pin each wire goes to in the program. */
   const inProgram = (code: string) => {
@@ -220,7 +227,9 @@ describe("a kit on each board", () => {
       return
     }
     const wires = inProgram(code)
-    expect(Object.keys(wires).length).toBeGreaterThan(2)
+    // The ESP32 family can put the reader's bus on any pin, so its programs name those too.
+    const bus = mode === "lock" && id.startsWith("esp32") ? ["SCK", "MISO", "MOSI"] : []
+    expect(Object.keys(wires).sort()).toEqual([...PROGRAM[mode], ...bus].sort())
     expect(inList(mode, name)).toMatchObject(wires)
     expect(code).toContain(`Board in the Arduino IDE: ${BOARDS[id].ide}`)
     expect(issues(mode, name)).not.toContain("too-few-pins")

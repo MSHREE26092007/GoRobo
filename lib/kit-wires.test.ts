@@ -75,11 +75,21 @@ describe("the wires", () => {
     expect(strands("smart-garden", "sensor")).toBe(1)
   })
 
-  it("have a strand for each wire of a part when the board's pin numbers are not known", () => {
-    const board = { id: "x", name: "M5Stack CoreS3 ESP32S3 loT Development Kit", category: "IoT Development Boards", price: 1, image: "", inStock: true, description: "" } as unknown as (typeof products)[number]
-    const parts = kit("autonomous-rover").map((c) => (c.role === "brain" ? { ...c, product: board } : c))
-    const sonar = kitWires(stageParts(parts, "rover"), "rover").find((w) => w.from === "sensor")
-    expect(sonar).toMatchObject({ partPin: "TRIG / ECHO", controllerPin: "2 digital pins", strands: 2 })
+  // Boards whose pins we name, do not name, and that a sketch can't run on.
+  it.each(["ESP32 WROOM DEVIKIT V1 30 Pins", "STM32F103C6T6 Core Board with Soldering", "Waveshare Jetson Nano Development Board", "ESP32-CAM WiFi Bluetooth Module"])(
+    "have as many strands on a %s as on the kit's own board",
+    (name) => {
+      for (const preset of SIMULATOR_PRESETS.filter((p) => p.simMode !== "custom")) {
+        const own = kit(preset.id)
+        const swapped = own.map((c) => (c.role === "brain" ? { ...c, product: { ...c.product, id: "x", name } } : c))
+        const strands = (parts: typeof own) => kitWires(stageParts(parts, preset.simMode), preset.simMode).map((w) => [w.from, w.to, w.strands])
+        expect(strands(swapped), preset.id).toEqual(strands(own))
+      }
+    }
+  )
+
+  it("have two strands for the supply, in every kit", () => {
+    for (const p of PRESETS) expect(wires(p.id).filter((w) => w.power).map((w) => w.strands), p.id).toEqual([2])
   })
 })
 
