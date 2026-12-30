@@ -16,7 +16,6 @@ export type CatalogManifest = {
   generatedAt: string
   apiLastUpdate: string | null
   count: number
-  source: string
   files: { index: string }
 }
 

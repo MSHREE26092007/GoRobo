@@ -3,18 +3,6 @@
   "generatedAt": "2026-10-21T13:54:29.225Z",
   "apiLastUpdate": "2026-10-21T13:54:29.228Z",
   "count": 6643,
-  "source": "robu.in-scraper-tiered",
-  "pricingRule": {
-    "under5": "+1",
-    "upTo10": "+5",
-    "under50": "+10",
-    "under100": "+25",
-    "under200": "+50",
-    "under500": "+100",
-    "under750": "+150",
-    "under1000": "+200",
-    "above1000": "+300"
-  },
   "files": {
     "index": "./index.49776850b9.json"
   }

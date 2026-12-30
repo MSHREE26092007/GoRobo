@@ -8,16 +8,18 @@ import {
 } from "@/lib/hardware-motion"
 
 describe("Hardware motion & product video studio", () => {
-  it("resolves distinct electrical profiles by product category instead of one generic spec", () => {
-    const drone = getHardwareMotionProfile("Quadcopter & Drones", "F405 Flight Controller")
-    expect(drone.operatingRail).toContain("LiPo")
-    expect(drone.busInterface).toContain("DShot600")
-
-    const motor = getHardwareMotionProfile("Motors & Actuators", "12V Metal Gear Motor")
-    expect(motor.operatingRail).toContain("12V")
-
-    const mcu = getHardwareMotionProfile("Arduino Boards", "Arduino Uno R3")
-    expect(mcu.busInterface).toContain("UART / I2C / SPI")
+  it("gives a product a colour only, and never guesses its specs from the category", () => {
+    // A guessed "5V–35V" on a TB6612 driver, which stops at 13.5V, could burn a customer's part.
+    for (const [category, name] of [
+      ["Motor Driver & Shield", "TB6612FNG Dual DC Motor Driver Module"],
+      ["Quadcopter & Drones", "F405 Flight Controller"],
+      ["Something new", "Unknown part"],
+    ]) {
+      expect(Object.keys(getHardwareMotionProfile(category, name)).sort()).toEqual(["accentHex", "accentName"])
+    }
+    expect(getHardwareMotionProfile("Quadcopter & Drones", "F405").accentHex).not.toBe(
+      getHardwareMotionProfile("Motor Driver & Shield", "TB6612FNG").accentHex
+    )
   })
 
   it("maps product media and engineering scenes cleanly without falling back to unrelated CGI robots", () => {

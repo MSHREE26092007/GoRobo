@@ -28,6 +28,7 @@ import { useVoiceAgent } from "@/components/voice/VoiceAgentContext"
 import { CallButton } from "@/components/CallButton"
 import { useAuth } from "@/components/auth-context"
 import { usesEdgeTabs } from "@/lib/edge-tabs"
+import { DELIVERY_CHARGE } from "@/lib/store-facts"
 import type { ProjectEstimate } from "@/lib/project-estimate"
 
 interface QuotationItem {
@@ -49,10 +50,6 @@ interface QuotationData {
   rawInput: string
   items: QuotationItem[]
   subtotal: number
-  discountPercent: number
-  discountAmount: number
-  shipping: number
-  shippingType: string
   grandTotal: number
   validUntil: string
   notes: string[]
@@ -494,7 +491,7 @@ export function ChatBotWidget() {
                       <Calculator className="h-4 w-4 text-amber-600" />
                       <span>Instant Quotation &amp; Typo-Tolerant Matcher</span>
                     </p>
-                    Paste any component list (e.g. <em>&quot;2 ardunio uno, 3 esp 32, 5 ultrasonic senser, 2 l298n moter driver&quot;</em>). Even with typos, our engine finds the exact catalog SKUs, calculates the 2% discount + shipping, and emails the complete quotation directly to <strong>goroboservices@gmail.com</strong>!
+                    Paste any component list (e.g. <em>&quot;2 ardunio uno, 3 esp 32, 5 ultrasonic senser, 2 l298n moter driver&quot;</em>). Even with typos, our engine finds the matching parts, adds up their prices, and emails the complete quotation directly to <strong>goroboservices@gmail.com</strong>!
                   </div>
 
                   <form onSubmit={handleCalculateQuote} className="space-y-3 text-xs">
@@ -877,16 +874,12 @@ export function ChatBotWidget() {
                                 <span>Subtotal ({m.quotation.items.length} items):</span>
                                 <span>₹{m.quotation.subtotal.toLocaleString("en-IN")}</span>
                               </div>
-                              <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium">
-                                <span>Promotional Discount (2%):</span>
-                                <span>-₹{m.quotation.discountAmount.toLocaleString("en-IN")}</span>
-                              </div>
-                              <div className="flex justify-between text-muted-foreground">
-                                <span>Delivery:</span>
-                                <span>{m.quotation.shipping === 0 ? "FREE Standard Courier" : `₹${m.quotation.shipping} (Flat)`}</span>
+                              <div className="flex justify-between gap-3 text-muted-foreground">
+                                <span>Delivery charge:</span>
+                                <span className="text-right">{DELIVERY_CHARGE}</span>
                               </div>
                               <div className="flex justify-between border-t border-border/60 pt-1 font-bold text-xs text-foreground">
-                                <span>Estimated Grand Total:</span>
+                                <span>Total without delivery:</span>
                                 <span className="text-blue-600 dark:text-blue-400">
                                   ₹{m.quotation.grandTotal.toLocaleString("en-IN")}
                                 </span>

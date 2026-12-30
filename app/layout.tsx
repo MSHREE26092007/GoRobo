@@ -19,9 +19,9 @@ if (typeof console !== 'undefined') {
 }
 
 export const metadata: Metadata = {
-  title: 'Go RoBo — Robotics Components Delivered in Minutes',
+  title: 'Go RoBo — Robotics Components in Chennai and Across India',
   description:
-    'Go RoBo delivers robotics and electronics components in minutes. Sensors, microcontrollers, motors, batteries & ESCs dispatched instantly via hyperlocal express in Chennai and express pan-India.',
+    'Sensors, microcontrollers, motors, batteries and ESCs for your robot. Buzz Delivery inside Chennai, and courier delivery across India.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,

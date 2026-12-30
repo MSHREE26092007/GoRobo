@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import {
   Cpu,
   Eye,
@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useCatalog } from "@/components/catalog-context";
+import { catalogueSize } from "@/lib/store-facts";
 import { AstraTiltCard } from "./AstraTiltCard";
 
 interface CategoryShowcaseItem {
@@ -19,7 +20,6 @@ interface CategoryShowcaseItem {
   name: string;
   categoryName: string;
   badge: string;
-  count: string;
   popularChips: string[];
   description: string;
   accentColor: string;
@@ -33,10 +33,9 @@ const CATEGORIES: CategoryShowcaseItem[] = [
     id: "sensors",
     name: "Perception & Sensors",
     categoryName: "Sensors & Modules",
-    badge: "Most Diverse",
-    count: "1,240+ SKUs",
-    popularChips: ["TFMini-S LiDAR", "MPU6050 Gyro", "HC-SR04", "DHT22"],
-    description: "Distance ranging, environmental, optical vision, and IMU telemetry modules.",
+    badge: "Sense",
+    popularChips: ["VL53L0X Laser", "HC-SR04", "DHT11"],
+    description: "Distance, temperature, motion and light sensors for your robot.",
     accentColor: "from-cyan-500/20 to-blue-500/10",
     glow: "cyan",
     glowColor: "group-hover:border-cyan-500/50",
@@ -46,10 +45,9 @@ const CATEGORIES: CategoryShowcaseItem[] = [
     id: "mcus",
     name: "Microcontrollers & ESP",
     categoryName: "ESP Boards & Shields",
-    badge: "High Demand",
-    count: "890+ SKUs",
-    popularChips: ["ESP32 Dual-Core", "ESP8266 NodeMCU", "STM32F4", "RP2040"],
-    description: "Wi-Fi & BLE compute engines, IoT edge processors, and expansion breakout shields.",
+    badge: "Control",
+    popularChips: ["ESP32 WROOM", "ESP32-S3", "ESP32-CAM", "ESP8266 NodeMCU"],
+    description: "Wi-Fi and Bluetooth boards, camera boards, and expansion shields.",
     accentColor: "from-emerald-500/20 to-teal-500/10",
     glow: "emerald",
     glowColor: "group-hover:border-emerald-500/50",
@@ -59,10 +57,9 @@ const CATEGORIES: CategoryShowcaseItem[] = [
     id: "drivers",
     name: "Motor Drivers & ESCs",
     categoryName: "Motor Driver & Shield",
-    badge: "Heavy Current",
-    count: "450+ SKUs",
-    popularChips: ["BTS7960 43A", "L298N Dual H", "TB6612FNG", "TMC2209"],
-    description: "PWM current switches, stepper drivers with stealthChop, and industrial H-bridges.",
+    badge: "Drive",
+    popularChips: ["L298N Dual H", "TB6612FNG", "L293D Shield", "A4988 Stepper"],
+    description: "Drivers for DC motors, stepper motors and servos.",
     accentColor: "from-amber-500/20 to-orange-500/10",
     glow: "amber",
     glowColor: "group-hover:border-amber-500/50",
@@ -72,10 +69,9 @@ const CATEGORIES: CategoryShowcaseItem[] = [
     id: "actuators",
     name: "Motors & Actuators",
     categoryName: "Motors & Actuators",
-    badge: "High Torque",
-    count: "620+ SKUs",
-    popularChips: ["MG996R Metal Servo", "300RPM DC Geared", "NEMA 17 Stepper", "Micro Linear"],
-    description: "Precision metal-gear servos, planetary geared DC drives, and high-holding steppers.",
+    badge: "Move",
+    popularChips: ["MG995 Servo", "SG90 Servo", "N20 300RPM", "BO Motor"],
+    description: "Servos, geared DC motors, linear parts and more.",
     accentColor: "from-purple-500/20 to-pink-500/10",
     glow: "violet",
     glowColor: "group-hover:border-purple-500/50",
@@ -85,10 +81,9 @@ const CATEGORIES: CategoryShowcaseItem[] = [
     id: "drones",
     name: "Quadcopter & Avionics",
     categoryName: "Quadcopter & Drones",
-    badge: "FPV & Flight",
-    count: "380+ SKUs",
-    popularChips: ["BLHeli_S 35A ESC", "2212 920KV Motor", "F405 Flight Controller", "5045 Props"],
-    description: "Brushless power trains, flight controllers with OSD, and high-discharge components.",
+    badge: "Fly",
+    popularChips: ["Pixhawk 2.4.8", "2212 920KV Motor", "30A SimonK ESC", "F550 Frame"],
+    description: "Brushless motors, flight controllers, frames and propellers.",
     accentColor: "from-sky-500/20 to-indigo-500/10",
     glow: "sky",
     glowColor: "group-hover:border-sky-500/50",
@@ -98,10 +93,9 @@ const CATEGORIES: CategoryShowcaseItem[] = [
     id: "power",
     name: "Power Supply & BMS",
     categoryName: "Power Supply & Converters",
-    badge: "Clean Voltage",
-    count: "510+ SKUs",
-    popularChips: ["LM2596 Buck", "TP4056 Type-C", "3S/4S BMS", "XT60 Power Rail"],
-    description: "Switch-mode step-down/boost converters, lithium protection, and filtered BECs.",
+    badge: "Power",
+    popularChips: ["LM2596 Buck", "TP4056 Type-C", "3S BMS", "XT60 Connector"],
+    description: "Buck and boost converters, battery protection boards, cells and adapters.",
     accentColor: "from-emerald-500/20 to-lime-500/10",
     glow: "emerald",
     glowColor: "group-hover:border-emerald-500/50",
@@ -110,7 +104,15 @@ const CATEGORIES: CategoryShowcaseItem[] = [
 ];
 
 export function CategoryMotionExplorer() {
-  const { setActiveCategory } = useCatalog();
+  const { setActiveCategory, items, source } = useCatalog();
+
+  // Counted from the loaded catalogue, so a card never promises more than its filter shows.
+  const counts = useMemo(() => {
+    if (catalogueSize(items, source) === null) return null;
+    const perCategory = new Map<string, number>();
+    for (const item of items) perCategory.set(item.category, (perCategory.get(item.category) ?? 0) + 1);
+    return perCategory;
+  }, [items, source]);
 
   const handleSelectCategory = (categoryName: string) => {
     setActiveCategory(categoryName);
@@ -134,7 +136,7 @@ export function CategoryMotionExplorer() {
               Explore Hardware Subsystems
             </h2>
             <p className="text-sm text-muted-foreground mt-1">
-              Click any domain to immediately filter the 6,960+ component inventory below.
+              Pick a group to see its parts in the catalogue below.
             </p>
             <p className="text-xs text-amber-600 dark:text-amber-400/90 font-medium mt-1.5 flex items-center gap-1.5">
               <span>*Note: Prices for microcontrollers, motors, and sensors might vary based on real-time semiconductor supply and batch cycles.</span>
@@ -173,7 +175,7 @@ export function CategoryMotionExplorer() {
                     {cat.badge}
                   </span>
                   <span className="font-mono text-xs font-extrabold text-foreground mt-1">
-                    {cat.count}
+                    {counts ? `${counts.get(cat.categoryName) ?? 0} products` : "\u00a0"}
                   </span>
                 </div>
               </div>
@@ -191,7 +193,7 @@ export function CategoryMotionExplorer() {
               {/* Popular IC Chips Pills */}
               <div className="mt-auto pt-3 border-t border-border/50">
                 <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                  Popular Modules:
+                  In this group:
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {cat.popularChips.map((chip, idx) => (

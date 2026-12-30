@@ -49,17 +49,17 @@ const SCENE_STAGE_CONFIG: Record<
     calloutHeader: "Stacked Power & Telemetry CAD Analysis",
   },
   "esd-packaging": {
-    badge: "ESD SHIELDED PACKING & CHENNAI DISPATCH",
+    badge: "PACKING & DELIVERY",
     accent: "#10b981",
     secondary: "#f59e0b",
     metrics: [
-      { label: "Static Shield", value: "Silver-Metal ESD Bag" },
-      { label: "Moisture Guard", value: "Silica Gel Vacuum Seal" },
-      { label: "Batch Inspection", value: "Optical Barcode QA" },
-      { label: "Hyperlocal Transit", value: "Two-Wheeler Express" },
+      { label: "Step 1", value: "Parts collected" },
+      { label: "Step 2", value: "Order packed" },
+      { label: "Step 3", value: "Handed over" },
+      { label: "In Chennai", value: "Two-wheeler rider" },
     ],
     blueprintImage: "/images/esd-packaging-dispatch.jpg",
-    calloutHeader: "Anti-Static Protection & Fulfillment Workflow",
+    calloutHeader: "From the shelf to the rider",
   },
   "drone-build": {
     badge: "5-INCH FPV FREESTYLE & AUTONOMOUS UAV",
@@ -145,13 +145,8 @@ export const HardwareMotionComposition: React.FC<HardwareMotionCompositionProps>
   const metrics: Array<{ label: string; value: string }> =
     scene === "product" && profile && productMedia
       ? [
-          { label: "Operating Rail", value: profile.operatingRail },
-          { label: "Interface / Control", value: profile.busInterface },
-          { label: "Thermal / Grade", value: profile.thermalProfile },
-          {
-            label: "Catalog Price & Stock",
-            value: `${productMedia.priceFormatted} · ${productMedia.inStock ? "Ready" : "Backorder"}`,
-          },
+          { label: "Price", value: productMedia.priceFormatted },
+          { label: "Availability", value: productMedia.inStock ? "Available" : "Unavailable" },
         ]
       : stageCfg?.metrics ?? []
 
@@ -454,8 +449,7 @@ export const HardwareMotionComposition: React.FC<HardwareMotionCompositionProps>
                 color: "#94a3b8",
               }}
             >
-              {productMedia?.description ||
-                "Precision hardware validated for rapid prototyping, collegiate competitions, and Chennai hyperlocal dispatch."}
+              {productMedia?.description}
             </div>
           </div>
 
@@ -529,8 +523,8 @@ export const HardwareMotionComposition: React.FC<HardwareMotionCompositionProps>
                 marginBottom: 6,
               }}
             >
-              <span>SIGNAL TELEMETRY WAVEFORM</span>
-              <span style={{ color: accent }}>SYNC · 60Hz OK</span>
+              <span>SIGNAL ANIMATION</span>
+              <span style={{ color: accent }}>ILLUSTRATION</span>
             </div>
             <svg width="100%" height="68" viewBox="0 0 360 68" preserveAspectRatio="none">
               <line x1="0" y1="34" x2="360" y2="34" stroke="rgba(148,163,184,0.2)" strokeWidth="1" />
@@ -557,7 +551,7 @@ export const HardwareMotionComposition: React.FC<HardwareMotionCompositionProps>
           color: "#94a3b8",
         }}
       >
-        <span>⚡ CHENNAI HYPERLOCAL DARK-STORE DISPATCH · PAN-INDIA COURIER</span>
+        <span>⚡ BUZZ DELIVERY IN CHENNAI · COURIER ACROSS INDIA</span>
         <div style={{ display: "flex", gap: 8 }}>
           {tags.slice(0, 3).map((tag) => (
             <span

@@ -22,6 +22,7 @@ import {
 import { useAuth } from "@/components/auth-context"
 import { CallButton } from "@/components/CallButton"
 import { formatINR } from "@/lib/products"
+import { INVOICE_NOTE } from "@/lib/store-facts"
 import { SavedAddressesManager } from "@/components/SavedAddressesManager"
 import { GoogleLogoIcon } from "@/components/GoogleSignInButton"
 
@@ -53,10 +54,10 @@ export default function BillingPage() {
           <Receipt className="h-8 w-8" />
         </div>
         <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl font-mono">
-          Billing, Tax &amp; Delivery Addresses
+          Billing &amp; Delivery Addresses
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Sign in with your mobile number to manage your college lab addresses, tax invoicing details, and download certified GST vouchers.
+          Sign in with your mobile number to manage your delivery addresses and download your invoices.
         </p>
 
         {authError && (
@@ -86,7 +87,7 @@ export default function BillingPage() {
             className="flex items-center justify-center gap-2 rounded-xl border border-border px-6 py-2.5 text-xs text-muted-foreground hover:text-foreground transition-all"
           >
             <ShoppingBag className="h-4 w-4" />
-            <span>Browse 6,960+ Robotics SKUs</span>
+            <span>Browse robotics parts</span>
           </Link>
         </div>
       </div>
@@ -108,10 +109,10 @@ export default function BillingPage() {
           </Link>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground flex items-center gap-2.5">
             <Receipt className="h-7 w-7 text-emerald-600" />
-            <span>Billing, Addresses &amp; Tax Profile</span>
+            <span>Billing &amp; Addresses</span>
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
-            Manage your saved delivery addresses and download certified GST vouchers for college or lab reimbursements.
+            Manage your saved delivery addresses and download your invoices.
           </p>
         </div>
 
@@ -138,13 +139,13 @@ export default function BillingPage() {
           <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
             <h2 className="text-base font-bold text-foreground mb-1 flex items-center gap-2 font-mono">
               <Building className="h-4 w-4 text-primary" />
-              <span>College &amp; Corporate Reimbursement Invoices</span>
+              <span>Invoices for a College or Company</span>
             </h2>
             <p className="text-xs text-muted-foreground mb-4">
-              Your downloadable GST PDF vouchers below use the verified recipient name, phone, and delivery address from your checkout order. Add your lab or institution name as the recipient/address label when saving an address above, or contact support for custom proforma PO vouchers.
+              Your invoices below use the name, phone and delivery address from your order. To show the name of your lab or institution, use it as the recipient when you save an address above.
             </p>
             <div className="flex flex-wrap items-center gap-3">
-              <CallButton variant="outline" topic="College Lab GST / Proforma PO Billing" />
+              <CallButton variant="outline" topic="Invoice for a college or company" />
             </div>
           </div>
 
@@ -155,7 +156,7 @@ export default function BillingPage() {
               <span>Available Order Invoices</span>
             </h2>
             <p className="text-xs text-muted-foreground mb-4">
-              Download PDF invoices for your records or reimbursement claims.
+              Download PDF invoices for your records.
             </p>
 
             {orders.length > 0 ? (
@@ -190,44 +191,30 @@ export default function BillingPage() {
               </div>
             ) : (
               <div className="py-6 text-center text-xs text-muted-foreground">
-                No orders placed yet. Orders placed online will generate certified GST invoices here.
+                No orders placed yet. Orders placed online will show their invoices here.
               </div>
             )}
           </div>
         </div>
 
-        {/* Right Column: GST Compliance & Fast Help */}
+        {/* Right Column: About the invoices & Fast Help */}
         <div className="space-y-6">
           <div className="rounded-2xl border border-border bg-card p-5 shadow-xs">
             <h3 className="text-xs font-bold text-foreground uppercase tracking-wider mb-3 flex items-center gap-2 font-mono">
               <ShieldCheck className="h-4 w-4 text-emerald-500" />
-              <span>Certified Tax Invoices</span>
+              <span>About Our Invoices</span>
             </h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Every Go RoBo order produces a formal digital tax invoice with company GSTIN, HSN codes, and registered business seal.
+              {INVOICE_NOTE}
             </p>
-            <div className="mt-4 rounded-xl border border-border bg-muted/30 p-3 space-y-1.5 font-mono text-[11px]">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">GSTIN:</span>
-                <span className="font-bold text-foreground">33AAMCS6297R1ZY</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">State Code:</span>
-                <span className="font-bold text-foreground">33 (Tamil Nadu)</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">HSN Classes:</span>
-                <span className="font-bold text-foreground">8542, 8541, 8501</span>
-              </div>
-            </div>
           </div>
 
           <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-5">
             <h3 className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider mb-2 font-mono">
-              College Lab Procurement?
+              Buying for a college lab?
             </h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Need custom proforma quotations or direct college PO billing? Connect directly with our robotics engineering desk.
+              Need a quotation for a list of parts? Contact our support desk.
             </p>
             <div className="mt-3">
               <CallButton />

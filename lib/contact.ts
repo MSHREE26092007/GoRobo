@@ -1,5 +1,6 @@
 import { formatINR, type Product } from "@/lib/products"
 import { SHOW_BUZZ_EXTRA_CHARGES } from "@/lib/site"
+import { deliveryLabel } from "@/lib/store-facts"
 
 // Go RoBo contact details
 // WhatsApp number in international format (91 = India), digits only, no "+"
@@ -23,8 +24,7 @@ export function buildInquiryUrl(product: Product, extra?: { name?: string; qty?:
   if (extra?.note) lines.push(`• Note: ${extra.note}`)
   lines.push(
     "",
-    "Delivery: ⚡ Buzz Delivery (Delivered in Minutes — Chennai Only) or Normal Delivery (Standard).",
-    "Please apply the flat 2% promo discount when generating the final official quote.",
+    `Delivery: ⚡ ${deliveryLabel("buzz")} or ${deliveryLabel("normal")}.`,
     `Please share availability and details. (Ref email: ${CONTACT_EMAIL})`,
   )
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`
@@ -62,15 +62,15 @@ export function buildCartInquiryUrl(
   const total = lines.reduce((sum, { product, qty }) => sum + product.price * qty, 0)
   const deliveryText =
     deliveryMode === "buzz" || deliveryMode === "bolt"
-      ? `• Delivery: ⚡ Buzz Delivery (Delivered in Minutes — Chennai Only${SHOW_BUZZ_EXTRA_CHARGES ? ", extra delivery charges apply" : ""})`
-      : "• Delivery: Normal Delivery (Standard 1-2 days)"
+      ? `• Delivery: ⚡ ${deliveryLabel("buzz")}${SHOW_BUZZ_EXTRA_CHARGES ? ", extra delivery charges apply" : ""}`
+      : `• Delivery: ${deliveryLabel("normal")}`
 
   const textLines = [
     "Hi Go RoBo, I'd like to place an order:",
     "",
     ...itemLines,
     "",
-    `Total: ${formatINR(total)}`,
+    `Total without delivery: ${formatINR(total)}`,
     deliveryText,
   ]
 
@@ -80,7 +80,6 @@ export function buildCartInquiryUrl(
 
   textLines.push(
     "",
-    "Please apply the flat 2% promo discount when generating the final official quote.",
     `Please share availability and details. (Ref email: ${CONTACT_EMAIL})`,
   )
 
@@ -104,7 +103,7 @@ export function buildComponentRequestUrl(searchQuery: string, extra?: { name?: s
   if (extra?.note) lines.push(`• Note: ${extra.note}`)
   lines.push(
     "",
-    "⚡ I'd love Buzz Delivery (Delivered in Minutes — Chennai) if available!",
+    "⚡ I'd love Buzz Delivery in Chennai if available!",
     `Please share availability and pricing. (Ref: ${CONTACT_EMAIL})`,
   )
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`
@@ -114,7 +113,7 @@ export function buildComponentRequestUrl(searchQuery: string, extra?: { name?: s
 export function buildDroneInquiryUrl(details?: { parts?: string[]; note?: string }): string {
   const lines = [
     "Hi Go RoBo, I am working on a Drone / Quadcopter UAV project.",
-    "I need hardware components delivered in minutes (Chennai) or pan-India express.",
+    "I need hardware components, by Buzz Delivery in Chennai or by courier.",
     "",
     "• Project: Drone flight controllers, ESCs, BLDC motors, and telemetry.",
   ]
@@ -126,7 +125,7 @@ export function buildDroneInquiryUrl(details?: { parts?: string[]; note?: string
   }
   lines.push(
     "",
-    `Please share pricing, instant stock availability, and dispatch timeline. (Ref: ${CONTACT_EMAIL})`,
+    `Please share pricing, availability, and the delivery time. (Ref: ${CONTACT_EMAIL})`,
   )
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`
 }
@@ -135,7 +134,7 @@ export function buildDroneInquiryUrl(details?: { parts?: string[]; note?: string
 export function buildRoverInquiryUrl(details?: { parts?: string[]; note?: string }): string {
   const lines = [
     "Hi Go RoBo, I am building an Autonomous Rover / Robotics Hardware project.",
-    "I need hardware components delivered in minutes (Chennai) or pan-India express.",
+    "I need hardware components, by Buzz Delivery in Chennai or by courier.",
     "",
     "• Project: 4WD chassis, high-torque geared motors, drivers, LiDAR/sensors & compute.",
   ]
@@ -147,7 +146,7 @@ export function buildRoverInquiryUrl(details?: { parts?: string[]; note?: string
   }
   lines.push(
     "",
-    `Please share pricing, instant stock availability, and dispatch timeline. (Ref: ${CONTACT_EMAIL})`,
+    `Please share pricing, availability, and the delivery time. (Ref: ${CONTACT_EMAIL})`,
   )
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`
 }

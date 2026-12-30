@@ -8,9 +8,6 @@ import {
   type PopularAreaPreset,
   CHENNAI_HUBS,
   POPULAR_CHENNAI_AREAS,
-  calculateDistanceKm,
-  calculateDynamicMinutes,
-  formatDynamicArrivalTime,
   resolveNearestHub,
   requestBrowserLocation,
   reverseGeocodeCoords,
@@ -21,6 +18,7 @@ import {
   saveAreaPresetId,
   saveLocationInMemory,
 } from "@/lib/geolocation"
+import { deliveryTimeText } from "@/lib/store-facts"
 
 export interface DetectLocationOptions {
   keepModalOpen?: boolean
@@ -31,11 +29,13 @@ interface DeliveryLocationContextType {
   address: GeocodedAddress
   coords: GeoCoordinates
   hubMatch: HubDistanceMatch
-  distanceKm: number
-  etaMins: number
-  etaFormatted: string
-  etaArrival: string
+  /** "Buzz Delivery" inside Chennai, "Normal Delivery" elsewhere. */
+  deliveryName: string
+  /** The confirmed delivery time, or a line saying it is confirmed after ordering. */
+  deliveryTime: string
   isChennai: boolean
+  /** False while the address is only the shop's default, not one the visitor picked. */
+  isLocationChosen: boolean
   isDetecting: boolean
   error: string | null
   isModalOpen: boolean
@@ -43,6 +43,8 @@ interface DeliveryLocationContextType {
   closeLocationModal: () => void
   detectCurrentLocation: (options?: DetectLocationOptions) => Promise<void>
   updateCoordinates: (nextCoords: GeoCoordinates) => Promise<void>
+  /** The visitor agrees with the place on screen, even when it is the one we suggested. */
+  confirmLocation: () => void
   selectAreaPreset: (presetId: string) => void
   setManualAddress: (customText: string, pincode?: string) => void
 }
@@ -67,33 +69,13 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
   const [isDetecting, setIsDetecting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [ticker, setTicker] = useState(0) // updates clock arrival time every 30s
-  const [isHydrated, setIsHydrated] = useState(false)
+  const [isLocationChosen, setIsLocationChosen] = useState(false)
   const selectionGenRef = useRef(0)
 
-  // Compute hub match and dynamic minutes
   const hubMatch = useMemo(() => resolveNearestHub(coords), [coords])
-  const distanceKm = hubMatch.distanceKm
-  const etaMins = hubMatch.etaMins
   const isChennai = hubMatch.isChennaiMetro
-
-  const etaFormatted = useMemo(() => {
-    if (!isChennai) return "Express 1-2 Days"
-    return `${etaMins} MINS`
-  }, [isChennai, etaMins])
-
-  const etaArrival = useMemo(() => {
-    if (!isHydrated) return isChennai ? `in ${etaMins} mins` : "in 1-2 days"
-    return formatDynamicArrivalTime(etaMins)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isHydrated, isChennai, etaMins, ticker])
-
-  // Periodic ticker to refresh ETA arrival time
-  useEffect(() => {
-    setIsHydrated(true)
-    const timer = setInterval(() => setTicker((t) => t + 1), 30000)
-    return () => clearInterval(timer)
-  }, [])
+  const deliveryName = isChennai ? "Buzz Delivery" : "Normal Delivery"
+  const deliveryTime = deliveryTimeText(isChennai ? "buzz" : "normal")
 
   // Restore saved session location/address or public Chennai delivery zone preset on client mount
   useEffect(() => {
@@ -103,12 +85,14 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
       if (savedAddr && savedAddr.coordinates && mountGen === selectionGenRef.current) {
         setAddress(savedAddr)
         setCoords(savedAddr.coordinates)
+        setIsLocationChosen(true)
         return
       }
 
       const savedCoords = getSavedLocation()
       if (savedCoords && mountGen === selectionGenRef.current) {
         setCoords(savedCoords)
+        setIsLocationChosen(true)
         const match = resolveNearestHub(savedCoords)
         setAddress({
           addressLine: `Near ${match.nearestHub.name}`,
@@ -127,6 +111,7 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
         const preset = POPULAR_CHENNAI_AREAS.find((p) => p.id === savedPresetId)
         if (preset) {
           setCoords(preset.coords)
+          setIsLocationChosen(true)
           setAddress({
             addressLine: preset.area,
             city: "Chennai",
@@ -151,8 +136,14 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
 
     try {
       const liveCoords = await requestBrowserLocation()
-      if (gen !== selectionGenRef.current) return
+      if (gen !== selectionGenRef.current) {
+        // The browser's late answer was noted as the current place: put back the one chosen meanwhile.
+        const chosen = getSavedAddress()
+        if (chosen) saveLocationInMemory(chosen.coordinates)
+        return
+      }
       setCoords(liveCoords)
+      setIsLocationChosen(true)
 
       // Reverse geocode to human-friendly street / area name
       const resolved = await reverseGeocodeCoords(liveCoords)
@@ -175,7 +166,7 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
     }
   }, [])
 
-  // Manual map pin adjustment handler (preserves modal open so user sees updated pin & ETA)
+  // Manual map pin adjustment handler (preserves modal open so the visitor sees the updated pin)
   const updateCoordinates = useCallback(async (nextCoords: GeoCoordinates) => {
     const gen = ++selectionGenRef.current
     const pinCoords: GeoCoordinates = {
@@ -185,6 +176,7 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
     }
     setIsDetecting(false)
     setCoords(pinCoords)
+    setIsLocationChosen(true)
     setError(null)
     saveLocationInMemory(pinCoords)
     const resolved = await reverseGeocodeCoords(pinCoords)
@@ -192,6 +184,24 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
     setAddress(resolved)
     saveAddress(resolved)
   }, [])
+
+  const confirmLocation = useCallback(() => {
+    // The pin has moved but its address is not here yet: keep the pin, and let the lookup save it.
+    if (address.coordinates !== coords) {
+      void updateCoordinates(coords)
+      setIsModalOpen(false)
+      return
+    }
+    // A GPS answer still on its way must not replace the place being confirmed.
+    selectionGenRef.current += 1
+    setIsDetecting(false)
+    setIsLocationChosen(true)
+    saveAddress(address)
+    // A named area is remembered between visits; an exact pin never is.
+    const area = POPULAR_CHENNAI_AREAS.find((p) => p.coords === address.coordinates)
+    if (area) saveAreaPresetId(area.id)
+    setIsModalOpen(false)
+  }, [address, coords, updateCoordinates])
 
   // Preset Area Selector (e.g. Guindy, T. Nagar, Anna Nagar, OMR, etc.)
   const selectAreaPreset = useCallback((presetId: string) => {
@@ -208,6 +218,7 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
       coordinates: preset.coords,
     }
     setCoords(preset.coords)
+    setIsLocationChosen(true)
     setAddress(newAddress)
     saveAddress(newAddress)
     saveAreaPresetId(preset.id)
@@ -219,7 +230,7 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
   const setManualAddress = useCallback((customText: string, pincode?: string) => {
     selectionGenRef.current += 1
     setIsDetecting(false)
-    // If pincode matches any Chennai hub or default
+    // The area with this pincode, or the first one
     const matchedHub = CHENNAI_HUBS.find((h) => h.pincode === pincode) || CHENNAI_HUBS[0]
     const newCoords = { latitude: matchedHub.latitude, longitude: matchedHub.longitude }
     const newAddress: GeocodedAddress = {
@@ -232,6 +243,7 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
       coordinates: newCoords,
     }
     setCoords(newCoords)
+    setIsLocationChosen(true)
     setAddress(newAddress)
     saveAddress(newAddress)
     setIsModalOpen(false)
@@ -243,11 +255,10 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
         address,
         coords,
         hubMatch,
-        distanceKm,
-        etaMins,
-        etaFormatted,
-        etaArrival,
+        deliveryName,
+        deliveryTime,
         isChennai,
+        isLocationChosen,
         isDetecting,
         error,
         isModalOpen,
@@ -255,6 +266,7 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
         closeLocationModal: () => setIsModalOpen(false),
         detectCurrentLocation,
         updateCoordinates,
+        confirmLocation,
         selectAreaPreset,
         setManualAddress,
       }}

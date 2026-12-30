@@ -57,7 +57,7 @@ export const LANGUAGE_CONFIGS: Record<VoiceLanguage, LanguageConfig> = {
     inputPlaceholder: "Or type technical query here...",
     tryAsking: "Try asking:",
     sampleQuestions: [
-      "What microcontrollers do you have in stock?",
+      "Which microcontrollers do you sell?",
       "How do I connect HC-SR04 ultrasonic to ESP32 safely?",
       "What is Buzz delivery in Chennai?",
       "Give me a quote for Arduino Uno and L298N driver.",
@@ -82,7 +82,7 @@ export const LANGUAGE_CONFIGS: Record<VoiceLanguage, LanguageConfig> = {
     sampleQuestions: [
       "ESP32 போர்டு இருப்பு (Stock) உள்ளதா?",
       "ESP32-ல் HC-SR04 சென்சார் எவ்வாறு இணைப்பது?",
-      "சென்னையில் 30 நிமிட Buzz டெலிவரி கிடைக்குமா?",
+      "சென்னையில் Buzz டெலிவரி கிடைக்குமா?",
       "Arduino Uno மற்றும் L298N டிரைவர் விலை என்ன?",
       "5 கிலோ ரோபோவுக்கு எந்த மோட்டார் சிறந்தது?",
     ],
@@ -105,7 +105,7 @@ export const LANGUAGE_CONFIGS: Record<VoiceLanguage, LanguageConfig> = {
     sampleQuestions: [
       "क्या आपके पास ESP32 बोर्ड स्टॉक में है?",
       "ESP32 से HC-SR04 अल्ट्रासोनिक सेंसर कैसे कनेक्ट करें?",
-      "चेन्नई में 30 मिनट की बज़ डिलीवरी कैसे काम करती है?",
+      "चेन्नई में बज़ डिलीवरी कैसे काम करती है?",
       "Arduino Uno और L298N मोटर ड्राइवर का प्राइस क्या है?",
       "5 किलो के रोबोट के लिए कौन सा मोटर सबसे अच्छा है?",
     ],
@@ -336,10 +336,10 @@ export function VoiceAgentModal({ isOpen, onClose, initialPrompt }: VoiceAgentMo
         console.warn("Voice agent chat error, using technical fallback:", err)
         const fallbackText =
           activeLang === "ta-IN"
-            ? `Go RoBo-வில் 6,960-க்கும் மேற்பட்ட ரோபோட்டிக்ஸ் உதிரிபாகங்கள் கையிருப்பில் உள்ளன. சென்னையில் அதிவிரைவு Buzz டெலிவரி உண்டு. எங்கள் பொறியாளரை நேரடியாக அழைக்கவும்: ${CONTACT_PHONE}.`
+            ? `Go RoBo-வில் ரோபோட்டிக்ஸ் உதிரிபாகங்கள் கிடைக்கும். சென்னையில் Buzz டெலிவரி உண்டு. எங்கள் பொறியாளரை நேரடியாக அழைக்கவும்: ${CONTACT_PHONE}.`
             : activeLang === "hi-IN"
-            ? `Go RoBo के पास 6,960 से अधिक रोबोटिक्स कंपोनेंट्स उपलब्ध हैं। चेन्नई में 30 मिनट की बज़ डिलीवरी और पूरे भारत में डिलीवरी उपलब्ध है। सीधे संपर्क करने के लिए कॉल करें: ${CONTACT_PHONE}.`
-            : `Go RoBo stocks over 6,960 robotics and maker electronics components with express delivery in Chennai and across India. Reach our engineering desk directly at ${CONTACT_PHONE}.`
+            ? `Go RoBo पर रोबोटिक्स कंपोनेंट्स मिलते हैं। चेन्नई में बज़ डिलीवरी और पूरे भारत में कूरियर डिलीवरी उपलब्ध है। सीधे संपर्क करने के लिए कॉल करें: ${CONTACT_PHONE}.`
+            : `Go RoBo sells robotics and maker electronics components, with Buzz Delivery in Chennai and courier delivery across India. Reach our engineering desk directly at ${CONTACT_PHONE}.`
 
         const fallbackMsg: VoiceAgentMessage = {
           id: `agent-${Date.now()}`,
@@ -535,7 +535,7 @@ export function VoiceAgentModal({ isOpen, onClose, initialPrompt }: VoiceAgentMo
                 </span>
               </div>
               <p className="text-xs text-white/50">
-                Tamil · English · Hindi · 6,960+ SKUs
+                Tamil · English · Hindi
               </p>
             </div>
           </div>

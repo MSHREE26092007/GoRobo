@@ -399,7 +399,7 @@ const PRINT_MATERIALS = [
   {
     id: "pla-plus",
     name: "PLA+ (High-Impact)",
-    tag: "Most Popular",
+    tag: "Rigid",
     color: "emerald",
     desc: "Rigid, dimensionally accurate, ideal for drone arm spacers, camera hoods, sensor brackets.",
     infillRatePerGram: 4.5,
@@ -660,23 +660,22 @@ export default function ProjectsHubPage() {
               </h1>
               <p className="mt-4 text-sm sm:text-base text-zinc-300 leading-relaxed">
                 Step-by-step engineering blueprints, exact Bills of Materials (BOM), one-click cart ordering,
-                and instant WhatsApp technical guidance. All robotics components{" "}
-                <strong className="text-emerald-400 font-semibold">delivered in minutes</strong> across Chennai for your hackathons, college labs, and hardware prototypes.
+                and technical help on WhatsApp, for your hackathons, college labs, and hardware prototypes. Buzz Delivery is available in Chennai.
               </p>
 
               {/* Fast Feature Badges */}
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <div className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-300">
                   <Zap className="size-3.5 fill-emerald-400 text-emerald-400" />
-                  <span>Delivered in Minutes (Chennai)</span>
+                  <span>Buzz Delivery in Chennai</span>
                 </div>
                 <div className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-300">
                   <Plane className="size-3.5 text-sky-400" />
-                  <span>380+ Drone Flight SKUs</span>
+                  <span>Drone Parts</span>
                 </div>
                 <div className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card/60 px-3 py-1.5 text-xs font-medium text-zinc-300">
                   <Bot className="size-3.5 text-emerald-400" />
-                  <span>890+ Rover &amp; Motor Parts</span>
+                  <span>Rover &amp; Motor Parts</span>
                 </div>
                 <div className="inline-flex items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-500/10 px-3 py-1.5 text-xs font-medium text-purple-300">
                   <Printer className="size-3.5 text-purple-400" />
@@ -743,7 +742,6 @@ export default function ProjectsHubPage() {
           >
             <Plane className="size-4 text-sky-400" />
             <span>Drones &amp; UAVs</span>
-            <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-mono">380+ SKUs</span>
           </button>
 
           <button
@@ -757,7 +755,6 @@ export default function ProjectsHubPage() {
           >
             <Bot className="size-4 text-emerald-400" />
             <span>Autonomous Rovers</span>
-            <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-mono">890+ Parts</span>
           </button>
 
           <button
@@ -802,7 +799,7 @@ export default function ProjectsHubPage() {
                 </h2>
                 <p className="mt-2 text-sm text-zinc-300 leading-relaxed">
                   Upload your STL, OBJ, or STEP files. We fabricate custom drone arm brackets, rover motor mounts,
-                  sensor holders, and waterproof enclosures in Chennai with turnaround in hours.
+                  sensor holders, and enclosures in Chennai. We confirm the time and price for each job.
                 </p>
 
                 {/* Materials Grid */}
@@ -917,7 +914,7 @@ export default function ProjectsHubPage() {
                   </a>
 
                   <p className="text-[11px] text-center text-zinc-500">
-                    Average printing lead time: 3–6 hours in Chennai. Pickup or hyper-local express delivery available.
+                    We confirm the printing time and price on WhatsApp before we start.
                   </p>
                 </div>
               </div>
@@ -992,7 +989,7 @@ export default function ProjectsHubPage() {
                           {formatINR(currentTotal)}
                         </span>
                         <span className="text-[10px] text-zinc-400 block mt-0.5">
-                          ⚡ Instant Dispatch · Chennai Express
+                          ⚡ Buzz Delivery available in Chennai
                         </span>
                       </div>
 
@@ -1211,7 +1208,7 @@ export default function ProjectsHubPage() {
               </h2>
               <p className="mt-2 text-sm text-zinc-300 leading-relaxed">
                 Whether you are competing in Robocon, Smart India Hackathon, or developing an industrial robotics proof-of-concept,
-                our engineering lab helps you select the right sensors, motor drivers, and compute boards with instant stock availability in Chennai.
+                our engineering lab helps you select the right sensors, motor drivers, and compute boards.
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-zinc-400 font-mono">
                 <span>📞 Direct Engineer Line: {CONTACT_PHONE}</span>

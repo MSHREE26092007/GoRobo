@@ -148,7 +148,7 @@ export default function OrdersHistoryPage() {
             <span>My Orders</span>
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
-            Download certified invoices, review line item breakdowns, and track shipments.
+            Download invoices, review line item breakdowns, and track shipments.
           </p>
         </div>
 

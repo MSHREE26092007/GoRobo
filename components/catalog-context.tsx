@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { products as localProducts, type Product } from "@/lib/products"
 import { fetchItemsWithSource } from "@/lib/gorobo-api"
 import { loadStaticCatalog } from "@/lib/catalog-static"
+import type { CatalogueSource } from "@/lib/store-facts"
 
 type CatalogContextValue = {
   activeCategory: string | null
@@ -19,7 +20,7 @@ type CatalogContextValue = {
   setMobileMenuOpen: (open: boolean) => void
   items: Product[]
   /** Where the current items came from — useful for debugging. */
-  source: "static" | "api" | "bundled" | "loading"
+  source: CatalogueSource
 }
 
 const CatalogContext = createContext<CatalogContextValue | null>(null)

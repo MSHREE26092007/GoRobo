@@ -1,7 +1,7 @@
 {
   "name": "Go RoBo — Robotics & DIY Electronics",
   "short_name": "Go RoBo",
-  "description": "Robotics components, microcontrollers, sensors, motors, and project kits delivered in minutes across Chennai and express pan-India.",
+  "description": "Robotics components, microcontrollers, sensors, motors, and project kits, delivered in Chennai and across India.",
   "start_url": "/",
   "id": "/",
   "scope": "/",
@@ -51,7 +51,7 @@
     {
       "name": "Track Orders",
       "short_name": "Tracking",
-      "description": "Live GPS delivery tracking radar",
+      "description": "See the status of your order",
       "url": "/track",
       "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
     },

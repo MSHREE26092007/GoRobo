@@ -2,6 +2,7 @@ import fs from "fs"
 import path from "path"
 import { products, type Product } from "./products"
 import { sendInquiryEmail } from "./email"
+import { DELIVERY_CHARGE, DELIVERY_CHARGE_NOTE, deliveryTimeText } from "./store-facts"
 import { escapeHtml } from "./validation"
 
 export interface QuotationItem {
@@ -26,11 +27,7 @@ export interface Quotation {
   items: QuotationItem[]
   unmatchedCount: number
   subtotal: number
-  discountPercent: number
-  discountAmount: number
-  subtotalAfterDiscount: number
-  shipping: number
-  shippingType: string
+  /** The parts alone: the delivery partner sets the delivery charge after the order. */
   grandTotal: number
   validUntil: string
   notes: string[]
@@ -462,20 +459,7 @@ export function calculateQuotation(
   }
 
   const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0)
-  
-  // 2% promotional quote discount as defined in Go RoBo policy
-  const discountPercent = 2
-  const discountAmount = Math.round((subtotal * discountPercent) / 100)
-  const subtotalAfterDiscount = subtotal - discountAmount
-
-  // Free standard shipping on orders above ₹999, else flat ₹50
-  const isFreeShipping = subtotalAfterDiscount >= 999
-  const shipping = subtotal > 0 ? (isFreeShipping ? 0 : 50) : 0
-  const shippingType = isFreeShipping
-    ? "Free Standard All-India Delivery (Orders ≥ ₹999)"
-    : "Flat ₹50 All-India Courier (BlueDart / DTDC / India Post)"
-
-  const grandTotal = subtotalAfterDiscount + shipping
+  const grandTotal = subtotal
 
   const quoteId = `QUO-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`
   const validUntil = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString("en-IN", {
@@ -485,10 +469,9 @@ export function calculateQuotation(
   })
 
   const notes = [
-    "Prices are matched from live Go RoBo inventory with 100% pre-tested QA check.",
-    "⚡ Buzz Delivery available in Chennai (2-4 hours delivery via Dunzo/Porter).",
-    "Official Tax Invoice with HSN breakdown included on order confirmation.",
-    "Includes 7-Day Replacement Guarantee for DOA / defective electronic components.",
+    "Prices are taken from the Go RoBo catalogue.",
+    `⚡ Buzz Delivery is available in Chennai. ${deliveryTimeText("buzz")}.`,
+    DELIVERY_CHARGE_NOTE,
   ]
 
   const quotation: Quotation = {
@@ -501,11 +484,6 @@ export function calculateQuotation(
     items,
     unmatchedCount,
     subtotal,
-    discountPercent,
-    discountAmount,
-    subtotalAfterDiscount,
-    shipping,
-    shippingType,
     grandTotal,
     validUntil,
     notes,
@@ -661,15 +639,11 @@ export async function sendQuotationEmailToGoRobo(quotation: Quotation): Promise<
                 <td style="width: 140px; font-weight: 600;">₹${quotation.subtotal.toLocaleString("en-IN")}</td>
               </tr>
               <tr>
-                <td style="color: #16a34a;">Promotional Quote Discount (2%):</td>
-                <td style="color: #16a34a; font-weight: 600;">-₹${quotation.discountAmount.toLocaleString("en-IN")}</td>
+                <td style="color: #64748b;">Delivery charge:</td>
+                <td style="font-weight: 600;">${DELIVERY_CHARGE}</td>
               </tr>
               <tr>
-                <td style="color: #64748b;">${escapeHtml(quotation.shippingType)}:</td>
-                <td style="font-weight: 600;">${quotation.shipping === 0 ? "FREE" : `₹${quotation.shipping}`}</td>
-              </tr>
-              <tr>
-                <td class="total-row">Estimated Grand Total:</td>
+                <td class="total-row">Total without delivery:</td>
                 <td class="total-row">₹${quotation.grandTotal.toLocaleString("en-IN")}</td>
               </tr>
             </table>
@@ -751,15 +725,13 @@ ${itemLines}
 
 ---
 • **Subtotal:** ₹${quotation.subtotal.toLocaleString("en-IN")}  
-• **Promotional Discount (2%):** -₹${quotation.discountAmount.toLocaleString("en-IN")}  
-• **Delivery:** ${quotation.shipping === 0 ? "FREE Standard Courier" : "₹50 (Flat All-India)"}  
-• **⚡ Estimated Grand Total:** **₹${quotation.grandTotal.toLocaleString("en-IN")}**
+• **Delivery charge:** ${DELIVERY_CHARGE}  
+• **Total without delivery:** **₹${quotation.grandTotal.toLocaleString("en-IN")}**
 
 ${dispatchBanner}
 
 *Notes:*
-- ⚡ **Buzz Delivery:** Same-day 2–4 hr express delivery available in Chennai.
-- 📦 **QA Verified:** All microcontrollers, drivers, and sensors are pre-tested before dispatch.
-- 📄 **Tax Invoice:** Certified invoice with itemized breakdown will be issued on order confirmation.
+- ⚡ **Buzz Delivery:** Available in Chennai. ${deliveryTimeText("buzz")}.
+- 🚚 ${DELIVERY_CHARGE_NOTE}
 `.trim()
 }

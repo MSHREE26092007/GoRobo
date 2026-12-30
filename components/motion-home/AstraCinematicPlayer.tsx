@@ -986,7 +986,7 @@ export function AstraCinematicPlayer() {
                                 {product.formattedPrice || `₹${product.price}`}
                               </span>
                               <span className="text-[10px] font-mono text-emerald-400">
-                                {product.inStock ? "● In Stock" : "Pre-Order"}
+                                {product.inStock ? "● Available" : "Unavailable"}
                               </span>
                             </div>
                           </div>

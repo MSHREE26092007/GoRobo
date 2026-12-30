@@ -89,7 +89,7 @@ export function ProjectEngineeringSection() {
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground mt-2 leading-relaxed">
               From high-thrust FPV quadcopters to heavy-duty terrain rovers and custom 3D printed sensor brackets. 
-              Get production-grade robotics hardware <strong className="text-emerald-400 font-semibold">delivered in minutes</strong> across Chennai for your hackathons and hardware prototypes.
+              Get the parts for your hackathons and hardware prototypes, with Buzz Delivery in Chennai.
             </p>
           </div>
 
@@ -97,19 +97,19 @@ export function ProjectEngineeringSection() {
           <div className="flex flex-wrap items-center gap-2.5 sm:self-end">
             <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-300">
               <Zap className="size-3.5 fill-emerald-400 text-emerald-400" />
-              Delivered in Minutes
+              Buzz Delivery in Chennai
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card/60 px-3 py-1.5 text-xs font-medium text-foreground">
               <Plane className="size-3.5 text-sky-400" />
-              380+ Drone SKUs
+              Drone Parts
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card/60 px-3 py-1.5 text-xs font-medium text-foreground">
               <Bot className="size-3.5 text-emerald-400" />
-              890+ Rover Parts
+              Rover Parts
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card/60 px-3 py-1.5 text-xs font-medium text-foreground">
               <Printer className="size-3.5 text-purple-400" />
-              On-Demand 3D Lab
+              3D Printing
             </span>
           </div>
         </div>
@@ -204,9 +204,6 @@ export function ProjectEngineeringSection() {
                   <span className="rounded-full bg-sky-500/20 border border-sky-500/40 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
                     FPV &amp; UAV Flight
                   </span>
-                  <span className="font-mono text-xs font-bold text-muted-foreground mt-1.5">
-                    380+ In-Stock SKUs
-                  </span>
                 </div>
               </div>
 
@@ -235,7 +232,7 @@ export function ProjectEngineeringSection() {
                       subtitle: "CAD Blueprint · F405 FC · DShot600 ESC",
                       posterSrc: "/images/fpv-drone-build.jpg",
                       motionScene: "drone-build",
-                      tags: ["4K Cinematic", "FPV Drone", "F405 Flight Controller", "Go RoBo Studio"],
+                      tags: ["FPV Drone", "F405 Flight Controller", "Go RoBo Studio"],
                       description:
                         "Step-by-step avionics and motor soldering blueprint for high-thrust 5-inch carbon fiber quadcopters.",
                     })
@@ -243,7 +240,7 @@ export function ProjectEngineeringSection() {
                   className="absolute bottom-2.5 left-2.5 right-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-950/80 hover:bg-sky-500 hover:text-black px-3 py-1.5 text-[11px] font-bold text-sky-300 backdrop-blur-md transition-all cursor-pointer shadow-lg"
                 >
                   <Play className="size-3 fill-current" />
-                  <span>Watch 4K Assembly Video</span>
+                  <span>Watch the animation</span>
                 </button>
               </div>
 
@@ -273,7 +270,7 @@ export function ProjectEngineeringSection() {
               {/* Delivery Tag */}
               <div className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400">
                 <Clock className="size-3.5" />
-                <span>⚡ Delivered in Minutes across Chennai</span>
+                <span>⚡ Buzz Delivery in Chennai</span>
               </div>
             </div>
 
@@ -318,9 +315,6 @@ export function ProjectEngineeringSection() {
                   <span className="rounded-full bg-emerald-500/20 border border-emerald-500/40 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
                     AGVs &amp; Robotics
                   </span>
-                  <span className="font-mono text-xs font-bold text-muted-foreground mt-1.5">
-                    890+ In-Stock SKUs
-                  </span>
                 </div>
               </div>
 
@@ -349,7 +343,7 @@ export function ProjectEngineeringSection() {
                       subtitle: "CAD Blueprint · BTS7960 Driver · ESP32",
                       posterSrc: "/images/autonomous-rover-build.jpg",
                       motionScene: "rover-build",
-                      tags: ["4K Cinematic", "Autonomous Rover", "ESP32", "BTS7960 43A", "Go RoBo Studio"],
+                      tags: ["Autonomous Rover", "ESP32", "BTS7960 43A", "Go RoBo Studio"],
                       description:
                         "Dual-bridge H-bridge driver stage coupled with rotating ultrasonic scanner and real-time obstacle avoidance telemetry.",
                     })
@@ -357,7 +351,7 @@ export function ProjectEngineeringSection() {
                   className="absolute bottom-2.5 left-2.5 right-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-950/80 hover:bg-emerald-500 hover:text-black px-3 py-1.5 text-[11px] font-bold text-emerald-300 backdrop-blur-md transition-all cursor-pointer shadow-lg"
                 >
                   <Play className="size-3 fill-current" />
-                  <span>Watch 4K Assembly Video</span>
+                  <span>Watch the animation</span>
                 </button>
               </div>
 
@@ -387,7 +381,7 @@ export function ProjectEngineeringSection() {
               {/* Delivery Tag */}
               <div className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400">
                 <Clock className="size-3.5" />
-                <span>⚡ Delivered in Minutes across Chennai</span>
+                <span>⚡ Buzz Delivery in Chennai</span>
               </div>
             </div>
 
@@ -443,7 +437,7 @@ export function ProjectEngineeringSection() {
                 3D Printing &amp; Custom Parts
               </h3>
               <p className="text-xs sm:text-sm text-muted-foreground mt-2 leading-relaxed">
-                Send your STL or STEP CAD models and get custom robot arms, sensor brackets, and lightweight drone mounts 3D printed with rapid turnaround.
+                Send your STL or STEP CAD models and get custom robot arms, sensor brackets, and lightweight drone mounts 3D printed.
               </p>
 
               {/* High-Resolution AI Video Banner */}
@@ -463,7 +457,7 @@ export function ProjectEngineeringSection() {
                       subtitle: "CAD Blueprint · 360° Optical LiDAR",
                       posterSrc: "/images/slam-lidar-ugv-build.jpg",
                       motionScene: "slam-ugv",
-                      tags: ["4K Cinematic", "LiDAR SLAM", "3D Printing Rig", "Go RoBo Studio"],
+                      tags: ["LiDAR SLAM", "3D Printing Rig", "Go RoBo Studio"],
                       description:
                         "Industrial autonomous ground vehicle platform featuring custom 3D printed brackets and 360-degree LiDAR optical laser scanner.",
                     })
@@ -471,7 +465,7 @@ export function ProjectEngineeringSection() {
                   className="absolute bottom-2.5 left-2.5 right-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl border border-purple-400/40 bg-purple-950/80 hover:bg-purple-500 hover:text-white px-3 py-1.5 text-[11px] font-bold text-purple-300 backdrop-blur-md transition-all cursor-pointer shadow-lg"
                 >
                   <Play className="size-3 fill-current" />
-                  <span>Watch 4K Assembly Video</span>
+                  <span>Watch the animation</span>
                 </button>
               </div>
 
@@ -486,7 +480,7 @@ export function ProjectEngineeringSection() {
                 </div>
                 <div className="flex items-center gap-2 text-xs text-foreground/90">
                   <CheckCircle2 className="size-3.5 text-purple-400 shrink-0" />
-                  <span><strong>Precision:</strong> 0.12mm – 0.28mm layer accuracy</span>
+                  <span><strong>Layer height:</strong> 0.12mm – 0.28mm</span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-foreground/90">
                   <CheckCircle2 className="size-3.5 text-purple-400 shrink-0" />
@@ -494,14 +488,14 @@ export function ProjectEngineeringSection() {
                 </div>
                 <div className="flex items-center gap-2 text-xs text-foreground/90">
                   <CheckCircle2 className="size-3.5 text-purple-400 shrink-0" />
-                  <span><strong>Rapid Turnaround:</strong> Direct local express dispatch</span>
+                  <span><strong>Delivery:</strong> in Chennai or by courier</span>
                 </div>
               </div>
 
               {/* Delivery Tag */}
               <div className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-bold text-purple-400">
                 <Clock className="size-3.5" />
-                <span>⚡ Instant Slicing &amp; Express Local Courier</span>
+                <span>We confirm the time and price for each print</span>
               </div>
             </div>
 

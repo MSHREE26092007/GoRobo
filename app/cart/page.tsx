@@ -18,7 +18,6 @@ import {
   Radio,
   ShoppingBag,
   ShoppingCart,
-  Sparkles,
   Trash2,
   Truck,
   User,
@@ -55,6 +54,7 @@ import { GoRoboLogo } from "@/components/gorobo-logo"
 import { ResponsiveButton } from "@/components/responsive-button"
 import { CONTACT_EMAIL, CONTACT_PHONE, WHATSAPP_CHANNEL_URL } from "@/lib/contact"
 import { SHOW_BUZZ_EXTRA_CHARGES } from "@/lib/site"
+import { DELIVERY_CHARGE_NOTE, deliveryTimeText } from "@/lib/store-facts"
 import {
   formatResolvedAddress,
   requestBrowserLocation,
@@ -78,10 +78,6 @@ export default function CartPage() {
   const { user, isAuthenticated, openAuthModal, saveAddress } = useAuth()
   const {
     address: liveDeliveryAddress,
-    etaFormatted,
-    etaArrival,
-    distanceKm: liveDistanceKm,
-    hubMatch: liveHubMatch,
     openLocationModal,
   } = useDeliveryLocation()
 
@@ -134,13 +130,13 @@ export default function CartPage() {
       setDeliveryMode("buzz")
       setLocationStatus({
         type: "success",
-        text: `📍 Chennai Metro Detected: ~${match.distanceKm.toFixed(1)} km from ${match.nearestHub.name}${accuracyTag}. Selected ~${match.etaMins} min Buzz Delivery!`,
+        text: `📍 You are in Chennai, near ${match.nearestHub.name}${accuracyTag}. Buzz Delivery selected.`,
       })
     } else {
       setDeliveryMode("normal")
       setLocationStatus({
         type: "info",
-        text: `📍 Located ~${match.distanceKm.toFixed(1)} km from Chennai Hub${accuracyTag}. Standard 1-Day Pan-India Air Courier selected.`,
+        text: `📍 You are outside our Chennai area${accuracyTag}. Normal Delivery by courier selected.`,
       })
     }
   }
@@ -380,7 +376,7 @@ export default function CartPage() {
         ) : (
           <div className="grid gap-8 lg:grid-cols-12">
             {/* Left Column: Items List, Delivery Options & Customer Info */}
-            <div className="flex flex-col gap-6 lg:col-span-7">
+            <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
               {/* 1. Items Card */}
               <Card className="overflow-hidden">
                 <CardHeader
@@ -556,11 +552,11 @@ export default function CartPage() {
                         </Text>
                       </div>
                       <Badge variant="default" size="sm">
-                        1&ndash;2 Days
+                        All India
                       </Badge>
                     </div>
                     <Text className="pl-6.5 text-xs text-muted-foreground">
-                      Standard fulfillment timeline across Chennai &amp; India.
+                      By courier, in Chennai and across India. {deliveryTimeText("normal")}.
                     </Text>
                   </div>
 
@@ -588,21 +584,21 @@ export default function CartPage() {
                         </div>
                         <Text className="flex items-center gap-1.5 text-sm font-bold text-foreground">
                           <Zap className="size-3.5 fill-amber-500 text-amber-500" aria-hidden="true" />
-                          Buzz Delivery ({etaFormatted})
+                          Buzz Delivery
                         </Text>
                       </div>
-                      <Badge variant="warning" size="sm" className="font-mono font-bold">
-                        ⚡ {etaFormatted}
+                      <Badge variant="warning" size="sm" >
+                        Chennai only
                       </Badge>
                     </div>
                     <Text className="pl-6.5 text-xs text-muted-foreground">
-                      Express priority dispatch from {liveHubMatch.nearestHub.name} (~{liveDistanceKm.toFixed(1)} km) &bull; Arrives by {etaArrival}.{SHOW_BUZZ_EXTRA_CHARGES ? " Extra delivery charges apply." : ""}
+                      Express two-wheeler delivery inside Chennai. {deliveryTimeText("buzz")}.{SHOW_BUZZ_EXTRA_CHARGES ? " Extra delivery charges apply." : ""}
                     </Text>
                   </div>
 
                   {deliveryMode === "buzz" && (
                     <Alert variant="warning" className="text-xs">
-                      <strong>⚡ Buzz Delivery — {etaFormatted} (Arriving by {etaArrival}):</strong> Dispatched from {liveHubMatch.nearestHub.name}. Delivering to {liveDeliveryAddress.addressLine ? liveDeliveryAddress.addressLine.split(",")[0] : "your location"} (~{liveDistanceKm.toFixed(1)} km).{SHOW_BUZZ_EXTRA_CHARGES ? " Extra delivery fees apply based on location and courier rates." : ""}
+                      <strong>⚡ Buzz Delivery is for Chennai addresses.</strong> We confirm the delivery time with you once the order is placed.{SHOW_BUZZ_EXTRA_CHARGES ? " Extra delivery fees apply based on location and courier rates." : ""}
                     </Alert>
                   )}
                 </CardContent>
@@ -791,7 +787,7 @@ export default function CartPage() {
                           ) : (
                             <>
                               <Navigation className="size-3" />
-                              <span>Live GPS</span>
+                              <span>Use my GPS</span>
                             </>
                           )}
                         </button>
@@ -834,14 +830,11 @@ export default function CartPage() {
 
                     {showCheckoutMap && (() => {
                       const activeCoords = detectedCoords || liveDeliveryAddress.coordinates
-                      const activeMatch = resolveNearestHub(activeCoords)
                       return (
                         <div className="mt-2">
                           <LocationAccuracyMap
                             coords={activeCoords}
                             addressLabel={doorstepAddress || liveDeliveryAddress.addressLine}
-                            nearestHubName={activeMatch.nearestHub.name}
-                            distanceKm={activeMatch.distanceKm}
                             compact
                             onSelectCoordinates={applyCheckoutCoords}
                           />
@@ -922,7 +915,7 @@ export default function CartPage() {
                 <CardHeader>
                   <CardTitle>Order Summary</CardTitle>
                   <CardDescription>
-                    Review items, estimated costs &amp; discounts
+                    Check your items and their prices
                   </CardDescription>
                 </CardHeader>
 
@@ -936,19 +929,16 @@ export default function CartPage() {
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400">
-                    <span className="flex items-center gap-1">
-                      <Sparkles className="size-3.5" />
-                      Promo Discount (2%)
-                    </span>
-                    <span className="text-xs font-semibold">Applied on final quote</span>
-                  </div>
-
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">Delivery Speed</span>
                     <span className="font-medium text-foreground">
                       {deliveryMode === "buzz" ? "⚡ Buzz Delivery (Chennai Only)" : "Normal Delivery"}
                     </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-muted-foreground">Delivery Charge</span>
+                    <span className="text-right font-medium text-foreground">Confirmed after you order</span>
                   </div>
 
                   <div className="my-1 h-px bg-border" role="separator" />
@@ -959,12 +949,12 @@ export default function CartPage() {
                       <span className="font-mono text-xl font-bold text-foreground">
                         {formatINR(total)}
                       </span>
-                      <p className="text-[10px] text-muted-foreground">excl. shipping</p>
+                      <p className="text-[10px] text-muted-foreground">without delivery</p>
                     </div>
                   </div>
 
                   <div className="rounded-xl bg-secondary/50 p-3 text-[11px] text-muted-foreground leading-relaxed">
-                    The flat 2% promo discount will be applied when your final official quotation is generated.
+                    {DELIVERY_CHARGE_NOTE}
                   </div>
 
                   <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed flex items-start gap-1.5">
@@ -1067,8 +1057,12 @@ export default function CartPage() {
                     </span>
                   </div>
                 )}
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground">Delivery Charge:</span>
+                  <span className="text-right font-semibold text-foreground">Extra, confirmed after you order</span>
+                </div>
                 <div className="mt-2 border-t border-border pt-2 flex justify-between font-bold">
-                  <span>Subtotal:</span>
+                  <span>Total without delivery:</span>
                   <span className="font-mono text-base">{formatINR(total)}</span>
                 </div>
               </div>

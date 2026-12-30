@@ -1,10 +1,12 @@
 # The delivery map
 
-"Our hubs in Chennai" on the homepage, and on the page of an order that is still under way, shows the shop's hubs on a real map.
+**Switched off: the shop has no hubs.** It orders each part and sends it on, so the map is not shown anywhere, in previews either. The rest of this page is for the day the shop opens one.
+
+"Our hubs in Chennai" on the homepage, and on the page of an order that is still under way, can show the shop's hubs on a real map.
 
 ## Which hubs shoppers see
 
-Only the ones in `CONFIRMED_HUBS` in `lib/delivery-map.ts`. While that list is empty, the live site leaves the map out, and previews show all seven hubs from `CHENNAI_HUBS` with the note "Preview only".
+Only the ones in `CONFIRMED_HUBS` in `lib/delivery-map.ts`. While that list is empty, the map is left out.
 
 To confirm hubs, add their ids:
 

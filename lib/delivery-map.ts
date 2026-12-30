@@ -2,8 +2,8 @@ import { CHENNAI_HUBS } from "./geolocation"
 
 /**
  * The hubs the shop has confirmed as its own, by id from CHENNAI_HUBS, for example ["guindy", "tnagar"].
- * Shoppers see only these. While the list is empty the map is left out of the live site,
- * and previews show every listed hub with a note. See docs/delivery-map.md.
+ * The shop has none: it orders each part and sends it on. While the list is empty the map is left out
+ * everywhere. See docs/delivery-map.md.
  */
 export const CONFIRMED_HUBS: readonly string[] = []
 

@@ -104,7 +104,7 @@ describe("Go RoBo Backend Orders & Checkout Pipeline", () => {
     expect(updated?.carrier).toBe("BlueDart Express")
   }, 20000)
 
-  it("automatically generates certified tax invoice with company details upon delivery", async () => {
+  it("automatically generates an invoice upon delivery", async () => {
     const order = await insertOrder({
       customer_name: "Delivery Invoice Tester",
       phone: "+91 91504 74495",

@@ -95,35 +95,35 @@ const TIMELINE_STEPS: StepDefinition[] = [
     key: "pending",
     label: "Order Placed",
     sublabel: "Awaiting confirmation",
-    detail: "Order received in Go RoBo automated dispatch system. Telemetry initialized.",
+    detail: "We have received your order and will confirm it soon.",
     icon: Clock,
   },
   {
     key: "confirmed",
     label: "Confirmed",
     sublabel: "Order verified",
-    detail: "Order and component availability verified by Go RoBo fulfillment team.",
+    detail: "Our team has confirmed your order.",
     icon: CheckCircle2,
   },
   {
     key: "processing",
-    label: "Quality & Packing",
-    sublabel: "ESD-safe packaging",
-    detail: "Components tested, anti-static packaged, and bundled for safe transit.",
+    label: "Packing",
+    sublabel: "Getting it ready",
+    detail: "We are collecting and packing your parts.",
     icon: Package,
   },
   {
     key: "shipped",
     label: "Dispatched",
     sublabel: "In transit to destination",
-    detail: "Consignment handed over to courier partner. Transit route in progress.",
+    detail: "Your parcel has been handed to the courier.",
     icon: Truck,
   },
   {
     key: "out_for_delivery",
     label: "Out for Delivery",
-    sublabel: "Arriving today",
-    detail: "Courier agent is on the route to your delivery address. Keep phone accessible.",
+    sublabel: "On its way to you",
+    detail: "Your parcel is out for delivery. Please keep your phone with you.",
     icon: Navigation,
   },
   {
@@ -221,10 +221,10 @@ function getStatusTheme(status: OrderStatus) {
 // ── Radar Telemetry Scanner Transition ──
 function RadarScanner({ step }: { step: number }) {
   const steps = [
-    "Connecting to Go RoBo Satellite Telemetry...",
-    "Scanning Supabase Cloud Orders Registry...",
-    "Locating Dispatch Node & Courier Status...",
-    "Synchronizing Transit Map & Route...",
+    "Looking up your order...",
+    "Checking the order code...",
+    "Getting the latest status...",
+    "Almost done...",
   ]
 
   return (
@@ -259,13 +259,13 @@ function RadarScanner({ step }: { step: number }) {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
           </span>
-          TELEMETRY SCAN IN PROGRESS
+          SEARCHING
         </div>
         <h3 className="text-xl font-bold text-white tracking-wide font-mono">
           {steps[step % steps.length]}
         </h3>
         <p className="text-xs text-white/45">
-          Retrieving live verified data from Supabase backend & courier gateway
+          This takes a few seconds
         </p>
       </div>
 
@@ -345,7 +345,7 @@ function InteractiveTimeline({
                   key={step.key}
                   type="button"
                   onClick={() => onSelectStep(idx)}
-                  className="group flex flex-col items-center focus:outline-none transition-all duration-300"
+                  className="group grid justify-items-center content-start focus:outline-none transition-all duration-300"
                 >
                   {/* Node Circle */}
                   <div
@@ -716,10 +716,10 @@ function TrackContent() {
             className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white"
             style={{ fontFamily: "DM Sans, sans-serif" }}
           >
-            Live Order Tracking
+            Track Your Order
           </h1>
           <p className="mt-2 text-sm sm:text-base text-white/70 max-w-lg mx-auto">
-            Robotics components <strong>delivered in minutes</strong> across Chennai via live GPS telemetry, or pan-India express.
+            Enter your order code or phone number to see where your order is.
           </p>
 
           {/* Search Form */}
@@ -767,7 +767,7 @@ function TrackContent() {
 
             {/* Quick Demo Chips */}
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
-              <span className="text-white/40">Quick test:</span>
+              <span className="text-white/40">Just looking?</span>
               <button
                 type="button"
                 onClick={() => {
@@ -777,7 +777,7 @@ function TrackContent() {
                 className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-emerald-300 hover:bg-emerald-500/20 transition active:scale-95"
               >
                 <Sparkles className="size-3" />
-                Live Demo: GRB-DEMO
+                Sample order: GRB-DEMO
               </button>
             </div>
 
@@ -818,7 +818,7 @@ function TrackContent() {
                 }}
                 className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-2.5 text-sm font-semibold text-emerald-300 hover:bg-emerald-500/20 transition"
               >
-                View Live Demo Preview
+                View a Sample Order
               </button>
               <a
                 href="https://wa.me/919150474495?text=Hi%20Go%20RoBo%2C%20I%20need%20help%20tracking%20my%20order"
@@ -890,12 +890,12 @@ function TrackContent() {
                     {order.delivery_mode === "buzz" ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
                         <Zap className="size-3.5 fill-current" />
-                        Buzz Express (Same-Day)
+                        Buzz Delivery
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300">
                         <Truck className="size-3.5" />
-                        Standard Express
+                        Normal Delivery
                       </span>
                     )}
 
@@ -946,7 +946,7 @@ function TrackContent() {
                     className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-mono text-white/80 hover:bg-white/10 transition active:scale-95"
                   >
                     <RefreshCw className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
-                    <span>Live Sync</span>
+                    <span>Refresh</span>
                   </button>
                   <span className="text-[11px] font-mono text-white/35">
                     Ordered {formatDate(order.created_at)}
@@ -960,13 +960,9 @@ function TrackContent() {
               <div className="flex items-center justify-between mb-2">
                 <div>
                   <span className="text-xs font-mono uppercase tracking-wider text-emerald-400 font-semibold">
-                    Delivery Telemetry
+                    Order status
                   </span>
-                  <h3 className="text-lg font-bold text-white">Transit Progress</h3>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs font-mono text-white/40">
-                  <Radio className="size-3.5 text-emerald-400 animate-pulse" />
-                  <span>Real-time GPS / Hub Status</span>
+                  <h3 className="text-lg font-bold text-white">Delivery progress</h3>
                 </div>
               </div>
 
@@ -977,7 +973,7 @@ function TrackContent() {
               />
             </div>
 
-            {/* ── CARD 2.5: GO ROBO HYPERLOCAL EXPRESS RADAR (TIME ALONE & ORDER PRICE) ── */}
+            {/* ── CARD 2.5: DELIVERY ESTIMATE AND PROGRESS ── */}
             <HyperlocalRadarView
               orderId={order.id}
               trackingNumber={order.tracking_number}
@@ -1000,7 +996,7 @@ function TrackContent() {
               isRefreshing={isScrapingLive}
             />
 
-            {/* ── HUB LOCATIONS: no order has a GPS position, so there is no rider to show ── */}
+            {/* ── HUB MAP: shows nothing, because the shop has no hubs (docs/delivery-map.md) ── */}
             {!order.is_completed && !order.is_cancelled && <OrderHubMap />}
 
             {/* ── CARD 4: COMPONENT MANIFEST BREAKDOWN ── */}
@@ -1073,7 +1069,7 @@ function TrackContent() {
               )}
             </div>
 
-            {/* ── CARD: OFFICIAL AUTO-GENERATED TAX INVOICE (DELIVERED) ── */}
+            {/* ── CARD: INVOICE (DELIVERED) ── */}
             {order.status === "delivered" && (
               <div className="rounded-3xl border border-emerald-500/40 bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-transparent p-6 sm:p-8 backdrop-blur-xl flex flex-col sm:flex-row items-center justify-between gap-5">
                 <div className="flex items-center gap-4">
@@ -1083,13 +1079,13 @@ function TrackContent() {
                   <div>
                     <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-mono font-semibold text-emerald-300 border border-emerald-500/30 mb-1">
                       <CheckCircle2 className="size-3" />
-                      TAX INVOICE AUTO-GENERATED
+                      INVOICE
                     </div>
                     <h4 className="text-lg font-bold text-white">
-                      Official Tax Invoice &amp; Bill Ready
+                      Your Invoice Is Ready
                     </h4>
                     <p className="mt-0.5 text-xs text-white/60">
-                      Certified invoice with complete company details (SHREE GROUPS OF COMPANIES / Go RoBo), HSN codes, and verified delivery seal.
+                      Your parts, their prices and the status of the order.
                     </p>
                   </div>
                 </div>
@@ -1101,7 +1097,7 @@ function TrackContent() {
                   className="shrink-0 inline-flex items-center gap-2 rounded-2xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-black shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 transition active:scale-95"
                 >
                   <Download className="size-4" />
-                  Download Tax Invoice (PDF)
+                  Download Invoice (PDF)
                 </a>
               </div>
             )}
@@ -1177,8 +1173,8 @@ function TrackContent() {
               },
               {
                 icon: Zap,
-                title: "Delivered in Minutes",
-                desc: "Lightning delivery in minutes across Chennai via live hyper-local bike dispatch.",
+                title: "Buzz Delivery",
+                desc: "Express two-wheeler delivery inside Chennai. Choose it at checkout.",
               },
             ].map((tip, i) => {
               const Icon = tip.icon

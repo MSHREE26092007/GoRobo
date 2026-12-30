@@ -6,14 +6,10 @@ import {
   MapPin,
   Building2,
   Package,
-  ShieldCheck,
   CheckCircle2,
   Sparkles,
   Radio,
   RefreshCw,
-  Lock,
-  ChevronDown,
-  ChevronUp,
   Zap,
 } from "lucide-react"
 
@@ -46,7 +42,6 @@ export function HyperlocalRadarView({
   onRefresh,
   isRefreshing = false,
 }: HyperlocalRadarViewProps) {
-  const [showPackingDetails, setShowPackingDetails] = useState(false)
   const [progressPercent, setProgressPercent] = useState(65)
 
   // Normalize ETA ONLY when admin or courier link supplies an actual time; never invent a demo window
@@ -108,7 +103,7 @@ export function HyperlocalRadarView({
       <div className="pointer-events-none absolute -right-20 -top-20 size-72 rounded-full bg-emerald-500/10 blur-3xl" />
       <div className="pointer-events-none absolute -left-20 -bottom-20 size-72 rounded-full bg-cyan-500/10 blur-3xl" />
 
-      {/* ── TOP HEADER: PRIVACY & LIVE TELEMETRY BADGE ── */}
+      {/* ── TOP HEADER ── */}
       <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-white/10 pb-5">
         <div className="flex items-center gap-3">
           <div className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-black shadow-lg shadow-emerald-500/30">
@@ -125,30 +120,26 @@ export function HyperlocalRadarView({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-300">
                 <Radio className="size-3 animate-pulse text-emerald-400" />
-                Go RoBo Express Radar
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-mono text-cyan-300">
-                <Lock className="size-2.5" />
-                Direct Fulfillment Telemetry
+                Go RoBo Delivery
               </span>
             </div>
             <h3 className="mt-1 text-base sm:text-lg font-bold text-white tracking-tight">
-              Hyperlocal Fulfillment Status
+              Delivery Estimate and Progress
             </h3>
           </div>
         </div>
 
-        {/* Live Sync Button */}
+        {/* Refresh */}
         {onRefresh && (
           <button
             type="button"
             onClick={onRefresh}
             disabled={isRefreshing}
             className="self-start sm:self-auto inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 transition-all hover:bg-white/10 hover:text-white disabled:opacity-50 cursor-pointer active:scale-95"
-            title="Refresh live arrival time"
+            title="Refresh the estimated time"
           >
             <RefreshCw className={`size-3.5 ${isRefreshing ? "animate-spin text-emerald-400" : ""}`} />
-            <span>{isRefreshing ? "Syncing Time…" : "Sync Live Time"}</span>
+            <span>{isRefreshing ? "Refreshing…" : "Refresh"}</span>
           </button>
         )}
       </div>
@@ -167,7 +158,7 @@ export function HyperlocalRadarView({
               </h2>
               {!isDelivered && !isCancelled && (
                 <span className="rounded-md bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
-                  {displayEta ? (isInTransit ? "Live Delivery Time" : "Scheduled Time") : "Pending Admin Update"}
+                  {displayEta ? "Estimate" : "Not set yet"}
                 </span>
               )}
             </div>
@@ -177,14 +168,14 @@ export function HyperlocalRadarView({
                 : isDelivered
                   ? "Your order has been safely handed over at your doorstep."
                   : !displayEta
-                    ? "Delivery time will appear as soon as dispatch feeds an estimated arrival time."
+                    ? "The estimated time appears here once our team sets it."
                     : isInTransit
-                      ? "Express courier partner is en route to your delivery location."
+                      ? "Your order is on its way to you."
                       : isPacked
-                        ? "Your components are packed and awaiting courier handover."
+                        ? "We are packing your parts."
                         : isConfirmed
-                          ? "Order confirmed. Components are queued for ESD inspection and packing."
-                          : "Order received. Scheduled for dispatch."}
+                          ? "Order confirmed. We will pack your parts next."
+                          : "We have received your order."}
             </p>
           </div>
 
@@ -196,11 +187,11 @@ export function HyperlocalRadarView({
               </div>
             )}
             <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-              Current Transit Mode
+              Delivery
             </span>
             <span className="mt-0.5 text-sm font-bold text-white capitalize flex items-center gap-1.5">
               <span className={`size-2 rounded-full ${isCancelled ? "bg-rose-400" : isInTransit ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`} />
-              {deliveryMode === "buzz" ? "Buzz Express (Same-Day)" : deliveryMode === "bolt" ? "Bolt Hyperlocal Priority" : "Express Courier"}
+              {deliveryMode === "buzz" ? "Buzz Delivery" : deliveryMode === "bolt" ? "Bolt Delivery" : "Normal Delivery"}
             </span>
             <span className="text-[10px] font-mono text-emerald-400/80 mt-0.5">
               Order #{orderId.slice(0, 10).toUpperCase()}
@@ -213,16 +204,13 @@ export function HyperlocalRadarView({
       <div className="relative mt-6 rounded-2xl border border-white/10 bg-black/50 p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <span className="text-xs font-mono uppercase tracking-wider text-slate-400">
-            Point-to-Point Express Corridor
-          </span>
-          <span className="text-[11px] font-mono text-emerald-400">
-            {isInTransit || isDelivered ? "Direct Route · No Intermediate Stops" : "Scheduled Direct Route"}
+            Delivery
           </span>
         </div>
 
         {/* The Two Points & Trajectory */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-          {/* Point A: Go RoBo Central Hub */}
+          {/* Point A: Go RoBo */}
           <div className="rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm">
             <div className="flex items-center gap-3">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/20 border border-blue-500/40 text-blue-400">
@@ -230,13 +218,13 @@ export function HyperlocalRadarView({
               </div>
               <div className="min-w-0">
                 <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-400">
-                  Origin (Point A)
+                  From
                 </span>
                 <h4 className="text-sm font-bold text-white truncate">
-                  Go RoBo Fulfillment Hub
+                  Go RoBo
                 </h4>
                 <p className="text-[11px] text-slate-400">
-                  Chennai Central QA & Dispatch Hub
+                  Chennai
                 </p>
               </div>
             </div>
@@ -246,9 +234,9 @@ export function HyperlocalRadarView({
                 {isCancelled
                   ? "Dispatch Cancelled"
                   : isInTransit || isDelivered
-                    ? "Components Sealed & Dispatched"
+                    ? "Handed to the courier"
                     : isPacked
-                      ? "ESD Packing in Progress"
+                      ? "Packing"
                       : isConfirmed
                         ? "Queued for Packing"
                         : "Awaiting Confirmation"}
@@ -267,10 +255,10 @@ export function HyperlocalRadarView({
                   : isDelivered
                     ? "Handover Complete"
                     : isInTransit
-                      ? "In Direct Transit"
+                      ? "On its way"
                       : isPacked
-                        ? "Packing at Hub"
-                        : "Pre-Dispatch"}
+                        ? "Packing"
+                        : "Not sent yet"}
               </span>
             </div>
 
@@ -293,10 +281,10 @@ export function HyperlocalRadarView({
                   : isDelivered
                     ? "Delivered at Doorstep"
                     : isInTransit
-                      ? "Courier Partner Active"
+                      ? "With the courier"
                       : isPacked
-                        ? "Ready for Courier Pickup"
-                        : "Awaiting Hub Dispatch"}
+                        ? "Being packed"
+                        : "Not sent yet"}
               </span>
             </div>
           </div>
@@ -309,7 +297,7 @@ export function HyperlocalRadarView({
               </div>
               <div className="min-w-0">
                 <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-400">
-                  Destination (Point B)
+                  To
                 </span>
                 <h4 className="text-sm font-bold text-white truncate">
                   {destinationAddress ? "Customer Doorstep" : "Delivery Address"}
@@ -341,19 +329,9 @@ export function HyperlocalRadarView({
           <div className="flex items-center gap-2">
             <Package className="size-4 text-cyan-400" />
             <h4 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
-              Packing & Delivery Transition Stages
+              Packing and Delivery Stages
             </h4>
           </div>
-          {isPacked && !isCancelled && (
-            <button
-              type="button"
-              onClick={() => setShowPackingDetails(!showPackingDetails)}
-              className="flex items-center gap-1 text-xs font-medium text-cyan-400 hover:text-cyan-300 transition cursor-pointer"
-            >
-              <span>{showPackingDetails ? "Hide QA Seal" : "View QA Inspection Seal"}</span>
-              {showPackingDetails ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
-            </button>
-          )}
         </div>
 
         {/* Visual 4-Step Transition Stepper */}
@@ -376,13 +354,13 @@ export function HyperlocalRadarView({
                 <Clock className="size-4 text-slate-400" />
               )}
             </div>
-            <p className="mt-1 text-xs font-bold text-white">Anti-Static Packing</p>
+            <p className="mt-1 text-xs font-bold text-white">Packing</p>
             <p className="mt-0.5 text-[11px] text-slate-400">
-              {isCancelled ? "Cancelled" : isPacked ? "ESD Sealed & Checked" : isConfirmed ? "Queued for ESD Pack" : "Pending Confirmation"}
+              {isCancelled ? "Cancelled" : isPacked ? isInTransit || isDelivered ? "Packed" : "In progress" : isConfirmed ? "Next step" : "Pending Confirmation"}
             </p>
           </div>
 
-          {/* Step 2: Hub Handover */}
+          {/* Step 2: Handover */}
           <div className={`rounded-xl border p-3 ${
             isCancelled
               ? "border-white/10 bg-white/5 opacity-60"
@@ -400,9 +378,9 @@ export function HyperlocalRadarView({
                 <Clock className="size-4 text-slate-400" />
               )}
             </div>
-            <p className="mt-1 text-xs font-bold text-white">Dispatch Clearance</p>
+            <p className="mt-1 text-xs font-bold text-white">Handed to Courier</p>
             <p className="mt-0.5 text-[11px] text-slate-400">
-              {isCancelled ? "Cancelled" : isInTransit || isDelivered ? "Barcode Assigned" : "Awaiting Dispatch"}
+              {isCancelled ? "Cancelled" : isInTransit || isDelivered ? "Done" : "Not yet"}
             </p>
           </div>
 
@@ -426,9 +404,9 @@ export function HyperlocalRadarView({
                 <Clock className="size-4 text-slate-400" />
               )}
             </div>
-            <p className="mt-1 text-xs font-bold text-white">Hyperlocal Transit</p>
+            <p className="mt-1 text-xs font-bold text-white">On Its Way</p>
             <p className="mt-0.5 text-[11px] text-slate-400">
-              {isCancelled ? "Cancelled" : isDelivered ? "Completed" : isInTransit ? "Rider on Direct Route" : "Not Yet Dispatched"}
+              {isCancelled ? "Cancelled" : isDelivered ? "Completed" : isInTransit ? "Out with the courier" : "Not Yet Dispatched"}
             </p>
           </div>
 
@@ -448,42 +426,10 @@ export function HyperlocalRadarView({
             </div>
             <p className="mt-1 text-xs font-bold text-white">Doorstep Handover</p>
             <p className="mt-0.5 text-[11px] text-slate-400">
-              {isCancelled ? "Cancelled" : isDelivered ? "Delivered & Verified" : isInTransit ? "Approaching Soon" : "Pending Transit"}
+              {isCancelled ? "Cancelled" : isDelivered ? "Delivered" : "Not yet"}
             </p>
           </div>
         </div>
-
-        {/* Collapsible Inspection & Packing Seal */}
-        {showPackingDetails && isPacked && !isCancelled && (
-          <div className="mt-4 rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-4 transition-all">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="size-5 text-cyan-400" />
-                <span className="text-xs font-bold text-white uppercase tracking-wider font-mono">
-                  Go RoBo Certified Anti-Static Packaging Certificate
-                </span>
-              </div>
-              <span className="font-mono text-[10px] text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 px-2 py-0.5 rounded">
-                SEAL #GRB-{orderId.slice(-6).toUpperCase()}
-              </span>
-            </div>
-
-            <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-300">
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="size-3.5 text-emerald-400" />
-                <span>ESD Anti-Static Shielding Sealed</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="size-3.5 text-emerald-400" />
-                <span>Components Inspection Passed</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="size-3.5 text-emerald-400" />
-                <span>Tamper-Evident Security Seal Applied</span>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   )

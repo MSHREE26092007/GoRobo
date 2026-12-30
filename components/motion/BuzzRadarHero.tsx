@@ -6,7 +6,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { 
   Zap, 
   Radio, 
-  ArrowRight, 
   Sparkles, 
   Truck, 
   ShieldCheck, 
@@ -26,17 +25,14 @@ import {
   getSavedLocation, 
   type GeoCoordinates, 
   type HubDistanceMatch,
-  calculateDistanceKm,
-  calculateDynamicMinutes,
-  formatDynamicArrivalTime
+  calculateDistanceKm
 } from "@/lib/geolocation";
+import { DELIVERY_CHARGE_NOTE, deliveryTimeText } from "@/lib/store-facts";
 
 interface ChennaiZone {
   id: string;
   name: string;
   pincode: string;
-  distanceKm: number;
-  etaMins: number;
   angle: number; // angle for radar plotting
   radius: number; // 0 to 1 relative radius
   lat: number;
@@ -44,15 +40,15 @@ interface ChennaiZone {
 }
 
 const CHENNAI_ZONES: ChennaiZone[] = [
-  { id: "guindy", name: "Guindy Hub", pincode: "600032", distanceKm: 4.2, etaMins: 14, angle: 35, radius: 0.35, lat: 13.0067, lon: 80.2025 },
-  { id: "annanagar", name: "Anna Nagar", pincode: "600040", distanceKm: 6.8, etaMins: 21, angle: 120, radius: 0.55, lat: 13.0850, lon: 80.2101 },
-  { id: "omr", name: "OMR Tech Corridor", pincode: "600097", distanceKm: 8.5, etaMins: 26, angle: 210, radius: 0.70, lat: 12.9249, lon: 80.2285 },
-  { id: "tnagar", name: "T. Nagar", pincode: "600017", distanceKm: 3.5, etaMins: 15, angle: 280, radius: 0.30, lat: 13.0418, lon: 80.2341 },
-  { id: "velachery", name: "Velachery / IIT-M", pincode: "600042", distanceKm: 4.1, etaMins: 16, angle: 175, radius: 0.45, lat: 12.9815, lon: 80.218 },
-  { id: "tambaram", name: "Tambaram", pincode: "600045", distanceKm: 11.4, etaMins: 32, angle: 320, radius: 0.85, lat: 12.9249, lon: 80.1275 },
+  { id: "guindy", name: "Guindy", pincode: "600032", angle: 35, radius: 0.35, lat: 13.0067, lon: 80.2025 },
+  { id: "annanagar", name: "Anna Nagar", pincode: "600040", angle: 120, radius: 0.55, lat: 13.0850, lon: 80.2101 },
+  { id: "omr", name: "OMR Tech Corridor", pincode: "600097", angle: 210, radius: 0.70, lat: 12.9249, lon: 80.2285 },
+  { id: "tnagar", name: "T. Nagar", pincode: "600017", angle: 280, radius: 0.30, lat: 13.0418, lon: 80.2341 },
+  { id: "velachery", name: "Velachery / IIT-M", pincode: "600042", angle: 175, radius: 0.45, lat: 12.9815, lon: 80.218 },
+  { id: "tambaram", name: "Tambaram", pincode: "600045", angle: 320, radius: 0.85, lat: 12.9249, lon: 80.1275 },
 ];
 
-export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boolean }) {
+export function BuzzRadarHero() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [selectedZone, setSelectedZone] = useState<ChennaiZone>(CHENNAI_ZONES[0]);
   const [activeStage, setActiveStage] = useState<number>(1);
@@ -60,13 +56,8 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const {
-    address: globalAddress,
     hubMatch: globalHubMatch,
-    distanceKm: globalDistanceKm,
-    etaMins: globalEtaMins,
-    etaFormatted: globalEtaFormatted,
-    etaArrival: globalEtaArrival,
-    isDetecting: globalIsDetecting,
+    isLocationChosen,
     detectCurrentLocation: globalDetectLocation,
     selectAreaPreset,
     openLocationModal,
@@ -78,24 +69,19 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [showPackagingModal, setShowPackagingModal] = useState(false);
-  const [isHydrated, setIsHydrated] = useState(false);
 
   const { setIsExpressPreview, isExpressPreview } = useExpressMode();
 
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
-
   // Sync with global delivery location
   useEffect(() => {
-    if (globalHubMatch) {
+    if (isLocationChosen) {
       setLocationMatch(globalHubMatch);
       const matchingZone = CHENNAI_ZONES.find((z) => z.id === globalHubMatch.nearestHub.id);
       if (matchingZone) {
         setSelectedZone(matchingZone);
       }
     }
-  }, [globalHubMatch]);
+  }, [globalHubMatch, isLocationChosen]);
 
   // Restore saved location if already authorized
   useEffect(() => {
@@ -137,12 +123,6 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
     } finally {
       setIsLocating(false);
     }
-  };
-
-  // Live ETA string generator (deferred until after hydration to prevent SSR UTC vs client timezone #418 mismatch)
-  const getDynamicETA = () => {
-    if (!isHydrated) return `in ${selectedZone.etaMins || 20} mins`;
-    return globalEtaArrival || formatDynamicArrivalTime(selectedZone.etaMins || 20);
   };
 
   // Canvas Radar Sweep Animation (Paused when collapsed or out of viewport)
@@ -198,7 +178,7 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
       ctx.fill();
       ctx.restore();
 
-      // Draw Chennai Central Warehouse Node (Center)
+      // The centre of the picture
       ctx.fillStyle = "#f59e0b";
       ctx.beginPath();
       ctx.arc(centerX, centerY, 5, 0, Math.PI * 2);
@@ -210,18 +190,6 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
         const x = centerX + Math.cos(rad) * maxRadius * zone.radius;
         const y = centerY + Math.sin(rad) * maxRadius * zone.radius;
         const isSelected = zone.id === selectedZone.id;
-
-        // Draw trajectory line if selected
-        if (isSelected) {
-          ctx.strokeStyle = "rgba(245, 158, 11, 0.8)";
-          ctx.lineWidth = 2;
-          ctx.setLineDash([4, 4]);
-          ctx.beginPath();
-          ctx.moveTo(centerX, centerY);
-          ctx.lineTo(x, y);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
 
         // Node circle
         ctx.fillStyle = isSelected ? "#f59e0b" : "#10b981";
@@ -253,7 +221,7 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
         const userX = centerX + Math.cos(userAngleRad) * maxRadius * userRadiusRel;
         const userY = centerY + Math.sin(userAngleRad) * maxRadius * userRadiusRel;
 
-        // Draw dashed trajectory line to selected hub
+        // Draw a dashed line to the selected area
         const targetRad = (selectedZone.angle * Math.PI) / 180;
         const targetX = centerX + Math.cos(targetRad) * maxRadius * selectedZone.radius;
         const targetY = centerY + Math.sin(targetRad) * maxRadius * selectedZone.radius;
@@ -318,7 +286,7 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
         {/* 4-PILL VALUE PROP STRIP (EXPANDABLE BENTO) */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
           
-          {/* BUZZ 30-MIN CHENNAI CARD (EXPANDABLE HERO) */}
+          {/* BUZZ DELIVERY CARD (EXPANDABLE HERO) */}
           <motion.div
             layout
             onClick={() => setIsExpanded(!isExpanded)}
@@ -329,7 +297,7 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
             {/* Ambient Glow */}
             <div className="absolute -right-10 -top-10 w-40 h-40 bg-amber-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-amber-500/20 transition-all" />
 
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between relative z-10 gap-3">
+            <div className="relative z-10 flex flex-col gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shadow-inner shrink-0">
                   <Zap className="w-6 h-6 animate-pulse" />
@@ -337,25 +305,19 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                      LIVE DISPATCH
-                    </span>
-                    <span className="text-xs text-emerald-400 font-semibold font-mono">
-                      ⚡ {globalEtaFormatted || `${selectedZone.etaMins} MINS`}
+                      Chennai only
                     </span>
                     {locationMatch && (
                       <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 flex items-center gap-1">
                         <Navigation className="w-3 h-3 text-cyan-400" />
-                        {locationMatch.distanceKm} km to {selectedZone.name}
+                        Near {locationMatch.nearestHub.name}
                       </span>
                     )}
                   </div>
                   <h3 className="text-lg font-bold text-white tracking-tight mt-0.5 flex flex-wrap items-center gap-2">
-                    Buzz &middot; {globalEtaFormatted || `${selectedZone.etaMins} MINS`} &middot; {selectedZone.name} 
-                    <span
-                      suppressHydrationWarning
-                      className="text-xs font-bold text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded"
-                    >
-                      {isHydrated ? `Arriving by ${getDynamicETA()}` : "Instant Express"}
+                    Buzz Delivery
+                    <span className="text-xs font-bold text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded">
+                      {deliveryTimeText("buzz")}
                     </span>
                   </h3>
                 </div>
@@ -366,17 +328,17 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
                 <button
                   type="button"
                   onClick={openLocationModal}
-                  title="Select or search location like Blinkit/Zepto"
+                  title="Choose your area"
                   className="hidden sm:flex text-xs font-medium items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 transition-all cursor-pointer"
                 >
                   <MapPin className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Change Hub</span>
+                  <span>Set area</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleDetectLocation}
-                  title="Detect your current location and route to nearest Chennai Hub"
+                  title="Find your area"
                   className={`text-xs font-medium flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-all cursor-pointer ${
                     locationMatch 
                       ? "bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border-cyan-500/40" 
@@ -391,7 +353,7 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
                   ) : (
                     <>
                       <Navigation className="w-3.5 h-3.5" />
-                      <span>{locationMatch ? "GPS Locked" : "Detect Location"}</span>
+                      <span>{locationMatch ? "Location set" : "Detect Location"}</span>
                     </>
                   )}
                 </button>
@@ -399,13 +361,13 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
                   type="button"
                   className="text-xs text-amber-400 font-medium flex items-center gap-1 bg-amber-500/10 hover:bg-amber-500/20 px-3 py-1.5 rounded-lg border border-amber-500/30 transition-all cursor-pointer"
                 >
-                  {isExpanded ? "Collapse" : "Radar ⚡"}
+                  {isExpanded ? "Collapse" : "Show areas"}
                 </button>
               </div>
             </div>
 
             <p className="text-xs text-slate-300 mt-3 relative z-10">
-              Instant point-to-point two-wheeler express delivery in 30 minutes across Guindy, Anna Nagar, OMR, T. Nagar &amp; Tambaram.
+              Express two-wheeler delivery inside Chennai, including Guindy, Anna Nagar, OMR, T. Nagar and Tambaram.
             </p>
 
             {/* EXPANDED RADAR & TIMELINE CONTENT */}
@@ -422,9 +384,9 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
                   <div className="bg-slate-950/80 rounded-xl p-4 border border-slate-800 flex flex-col items-center">
                     <div className="w-full flex items-center justify-between mb-2">
                       <span className="text-xs font-medium text-emerald-400 flex items-center gap-1.5">
-                        <Radio className="w-3.5 h-3.5 animate-pulse" /> Chennai Dispatch Nodes
+                        <Radio className="w-3.5 h-3.5" /> Areas in Chennai
                       </span>
-                      <span className="text-[10px] text-slate-400">Hub: Guindy Central</span>
+                      <span className="text-[10px] text-slate-400">Centre: Guindy</span>
                     </div>
 
                     {/* Radar Canvas */}
@@ -445,7 +407,7 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
                       <div className="w-full mt-2 p-2 rounded-lg bg-cyan-950/50 border border-cyan-500/30 text-[11px] text-cyan-300 flex items-center justify-between gap-2">
                         <span className="flex items-center gap-1.5 font-medium truncate">
                           <Navigation className="w-3 h-3 text-cyan-400 shrink-0" />
-                          <span className="truncate">GPS: ~{locationMatch.distanceKm} km from {locationMatch.nearestHub.name}</span>
+                          <span className="truncate">Near {locationMatch.nearestHub.name}</span>
                         </span>
                         <div className="flex items-center gap-2 shrink-0">
                           <button
@@ -458,7 +420,6 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
                           >
                             Map
                           </button>
-                          <span className="font-bold text-amber-400 font-mono">⚡ {globalEtaFormatted}</span>
                         </div>
                       </div>
                     ) : locationError ? (
@@ -480,7 +441,7 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
                         className="w-full mt-2 p-2 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-400 hover:text-white hover:border-slate-700 flex items-center justify-center gap-1.5 cursor-pointer transition-all"
                       >
                         <Navigation className="w-3 h-3 text-amber-400" />
-                        <span>Detect exact GPS coordinates to lock onto closest hub</span>
+                        <span>Use my location to find my area</span>
                       </button>
                     )}
 
@@ -511,19 +472,19 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
                     <div>
                       <div className="flex items-center justify-between mb-3">
                         <span className="text-xs font-semibold text-white tracking-wide">
-                          30-Min Express Journey
+                          How Buzz Delivery works
                         </span>
                         <span className="text-xs text-amber-400 font-mono font-bold bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded">
-                          {selectedZone.name} (30 mins)
+                          {selectedZone.name}
                         </span>
                       </div>
 
                       {/* Timeline Steps */}
                       <div className="space-y-3">
                         {[
-                          { step: 1, title: "00–05 min: Pick & ESD Pack", desc: "Automated SKU bin lock + anti-static pouch seal." },
-                          { step: 2, title: "05–15 min: Rider Dispatched", desc: "Two-wheeler express telemetry locked to your pin." },
-                          { step: 3, title: "15–30 min: At Your Workbench", desc: `Live WhatsApp tracking + handover by ${getDynamicETA()}.` },
+                          { step: 1, title: "1. Packed", desc: "We collect and pack your parts." },
+                          { step: 2, title: "2. On its way", desc: "A two-wheeler rider picks up your order." },
+                          { step: 3, title: "3. At your door", desc: "The rider hands your order over at your address." },
                         ].map((s) => (
                           <div
                             key={s.step}
@@ -556,13 +517,13 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
                           <div className="relative aspect-video w-full overflow-hidden">
                             <img
                               src="/images/esd-packaging-dispatch.jpg"
-                              alt="Go RoBo ESD Packaging & 30-Min Dispatch"
+                              alt="Parts packed in anti-static bags"
                               className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/20" />
                             <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-[10px]">
                               <span className="flex items-center gap-1 font-mono font-bold text-emerald-400 bg-black/85 px-2 py-0.5 rounded border border-emerald-500/30">
-                                <ShieldCheck className="w-3 h-3 text-emerald-400" /> ESD Shield Seal
+                                <ShieldCheck className="w-3 h-3 text-emerald-400" /> Packing
                               </span>
                               <button
                                 type="button"
@@ -572,7 +533,7 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
                                 }}
                                 className="flex items-center gap-1 font-semibold text-amber-300 hover:text-white bg-amber-500/20 hover:bg-amber-500/30 px-2 py-0.5 rounded border border-amber-500/40 cursor-pointer"
                               >
-                                <Film className="w-3 h-3" /> View Motion / CAD
+                                <Film className="w-3 h-3" /> Watch packing
                               </button>
                             </div>
                           </div>
@@ -582,7 +543,7 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
 
                     {/* Express Catalog Shockwave Toggle inside Banner */}
                     <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
-                      <span className="text-xs text-slate-300 font-medium">Highlight 30-Min Items</span>
+                      <span className="text-xs text-slate-300 font-medium">Highlight Buzz items</span>
                       <button
                         onClick={handleToggleShockwave}
                         className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
@@ -592,7 +553,7 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
                         }`}
                       >
                         <Sparkles className="w-3.5 h-3.5" />
-                        {expressShockwaveActive ? "30-Min Active ⚡" : "⚡ Preview 30-Min Dispatch"}
+                        {expressShockwaveActive ? "Highlighted ⚡" : "⚡ Show Buzz items"}
                       </button>
                     </div>
                   </div>
@@ -601,106 +562,37 @@ export function BuzzRadarHero({ showSampleGrid = false }: { showSampleGrid?: boo
             </AnimatePresence>
           </motion.div>
 
-          {/* STANDARD 1 DAY CARD */}
-          <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-xl backdrop-blur-md flex flex-col justify-between hover:border-blue-500/40 transition-all group">
+          {/* NORMAL DELIVERY CARD */}
+          <div className="md:col-span-2 rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-xl backdrop-blur-md flex flex-col hover:border-blue-500/40 transition-all group">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
                 <Truck className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </div>
               <div>
                 <span className="text-xs text-slate-400">Pan-India Courier</span>
-                <h4 className="text-sm font-bold text-white">Standard &middot; 1 Day</h4>
+                <h4 className="text-sm font-bold text-white">Normal Delivery</h4>
               </div>
             </div>
             <p className="text-xs text-slate-400 mt-2">
-              Fast air courier dispatch across major metros with real-time tracking.
+              Courier delivery across India. {deliveryTimeText("normal")}.
             </p>
-            <div className="mt-3 text-[11px] text-blue-400 font-medium flex items-center gap-1">
-              View transit zones <ArrowRight className="w-3 h-3" />
-            </div>
-          </div>
-
-          {/* 2% OFF EVERY ORDER CARD */}
-          <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-xl backdrop-blur-md flex flex-col justify-between hover:border-emerald-500/40 transition-all group">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                <ShieldCheck className="w-5 h-5 group-hover:scale-110 transition-transform" />
-              </div>
-              <div>
-                <span className="text-xs text-slate-400">Maker Discount</span>
-                <h4 className="text-sm font-bold text-white">2% Off Every Order</h4>
-              </div>
-            </div>
-            <p className="text-xs text-slate-400 mt-2">
-              Automatic checkout savings on all hardware modules and sensor kits.
-            </p>
-            <div className="mt-3 text-[11px] text-emerald-400 font-medium flex items-center gap-1">
-              Active on cart <CheckCircle2 className="w-3 h-3" />
-            </div>
+            <p className="mt-3 text-[11px] font-medium text-blue-400">{DELIVERY_CHARGE_NOTE}</p>
           </div>
 
         </div>
 
-        {/* SAMPLE CATALOG PRODUCT GRID (Optional Demonstration) */}
-        {showSampleGrid && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-            {[
-              { id: 1, title: "170W High Power HBridge Motor Driver", sku: "GR-robu-1794", price: "₹1,249", tag: "⚡ 30-Min Chennai Dispatch" },
-              { id: 2, title: "35A BLHELI_S 4-in-1 Drone ESC (2-6S)", sku: "GR-robu-1642", price: "₹2,890", tag: "⚡ 30-Min Chennai Dispatch" },
-              { id: 3, title: "ESP32-S3 Dual-Core Wi-Fi & BLE Board", sku: "GR-robu-1589", price: "₹540", tag: "⚡ 30-Min Chennai Dispatch" },
-            ].map((prod) => (
-              <motion.div
-                key={prod.id}
-                whileHover={{ y: -6, rotateX: 3, rotateY: -3 }}
-                transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                className="rounded-2xl bg-slate-900 border border-slate-800 p-5 shadow-xl relative overflow-hidden group cursor-pointer"
-                style={{ transformStyle: "preserve-3d", perspective: 1000 }}
-              >
-                {/* Specular Glare */}
-                <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-
-                <div className="flex items-start justify-between">
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">
-                    {prod.sku}
-                  </span>
-                  <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                    In Stock
-                  </span>
-                </div>
-
-                <div className="h-32 my-4 rounded-xl bg-slate-950 flex items-center justify-center border border-slate-800/80 group-hover:border-amber-500/40 transition-colors">
-                  <span className="text-xs text-slate-500 font-mono">[ 3D Component Preview ]</span>
-                </div>
-
-                <h4 className="text-sm font-bold text-white group-hover:text-amber-400 transition-colors">
-                  {prod.title}
-                </h4>
-
-                <div className="flex items-center justify-between mt-4 pt-3 border-t border-slate-800">
-                  <span className="text-base font-bold text-white">{prod.price}</span>
-                  {expressShockwaveActive && (
-                    <span className="text-[10px] font-semibold bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded border border-amber-500/40 animate-pulse">
-                      {prod.tag}
-                    </span>
-                  )}
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        )}
-
       </div>
 
-      {/* ESD Packaging & 30-Min Motion Viewport Modal */}
+      {/* Packing preview */}
       <VideoMotionModal
         isOpen={showPackagingModal}
         onClose={() => setShowPackagingModal(false)}
-        title="Go RoBo ESD Packaging & 30-Min Telemetry Dispatch"
-        subtitle="Guindy Central Dispatch · Stage 1 Quality Protocol"
+        title="How we pack your order"
+        subtitle="Packing animation"
         posterSrc="/images/esd-packaging-dispatch.jpg"
         motionScene="esd-packaging"
-        description="Every microcontroller, motor driver, and sensor is vacuum-sealed in static-dissipative shielding pouches with a tamper-evident holographic inspection seal before handover to two-wheeler express riders."
-        tags={["ESD Moisture Barrier", "Holographic Seal", "30-Min Telemetry", "Chennai Express"]}
+        description="An animated look at packing boards, drivers and sensors before they go to the rider."
+        tags={["Packing", "Buzz Delivery", "Chennai"]}
       />
     </div>
   );

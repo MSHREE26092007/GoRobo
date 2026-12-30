@@ -159,7 +159,7 @@ export function CatalogPartPickerModal({
               <h2 className="text-base sm:text-lg font-extrabold text-foreground">{title}</h2>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Picking directly from {catalogItems.length.toLocaleString()} verified Go RoBo store components with live INR checkout pricing.
+              Picking directly from {catalogItems.length.toLocaleString()} Go RoBo store components with their catalogue pricing.
             </p>
           </div>
           <button
@@ -208,7 +208,7 @@ export function CatalogPartPickerModal({
                 onChange={(e) => setInStockOnly(e.target.checked)}
                 className="accent-emerald-500 size-3.5"
               />
-              <span>In stock only</span>
+              <span>Available only</span>
             </label>
           </div>
 
@@ -268,7 +268,7 @@ export function CatalogPartPickerModal({
                           product.inStock ? "text-emerald-400" : "text-rose-400"
                         }`}
                       >
-                        {product.inStock ? "In Stock" : "Out of Stock"}
+                        {product.inStock ? "Available" : "Unavailable"}
                       </span>
                     </div>
                     <div className="text-xs font-bold text-foreground line-clamp-2" title={product.name}>

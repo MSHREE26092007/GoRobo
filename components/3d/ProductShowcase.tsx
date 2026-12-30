@@ -88,7 +88,7 @@ export function ProductShowcase({ onOpenProduct }: { onOpenProduct: (product: Pr
               <dl>
                 <dt>In the catalogue</dt>
                 <dd>{product.name}</dd>
-                <dd className={styles.price}>{formatINR(product.price)}{!product.inStock && <span> Out of stock</span>}</dd>
+                <dd className={styles.price}>{formatINR(product.price)}{!product.inStock && <span> Unavailable</span>}</dd>
               </dl>
             )}
             <button type="button" className={styles.primary} onClick={() => (product ? onOpenProduct(product) : submitSearch(entry.search))}>

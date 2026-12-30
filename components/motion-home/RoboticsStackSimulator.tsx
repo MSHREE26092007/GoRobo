@@ -128,7 +128,7 @@ export function RoboticsStackSimulator() {
     if (isIncompleteKit) {
       setCartNotice(
         missingKitParts.length > 0
-          ? `${missingKitParts.length} kit component(s) are out of stock — swap those parts before adding the kit.`
+          ? `${missingKitParts.length} kit component(s) are unavailable — swap those parts before adding the kit.`
           : "No kit components are available."
       );
       setTimeout(() => setCartNotice(null), 4000);
@@ -148,7 +148,7 @@ export function RoboticsStackSimulator() {
     if (isIncompleteKit) {
       setCartNotice(
         missingKitParts.length > 0
-          ? `${missingKitParts.length} kit component(s) are out of stock — swap those parts first.`
+          ? `${missingKitParts.length} kit component(s) are unavailable — swap those parts first.`
           : "No kit components are available."
       );
       setTimeout(() => setCartNotice(null), 4000);
@@ -187,7 +187,7 @@ export function RoboticsStackSimulator() {
             Build, Simulate &amp; Buy Real Robotics Projects
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Every node below uses real in-stock components from our catalog. Swap parts, simulate signals, or add the full build straight to your cart.
+            Every node below is a part from our catalogue. Swap parts, simulate signals, or add the full build straight to your cart.
           </p>
         </div>
 
@@ -222,7 +222,7 @@ export function RoboticsStackSimulator() {
               {currentPreset.title}
             </div>
             <div className="text-xs text-muted-foreground truncate">
-              {currentPreset.subtitle} · {resolvedKit.length} verified store parts ({analysis.totalUnits} units)
+              {currentPreset.subtitle} · {resolvedKit.length} parts from the store ({analysis.totalUnits} units)
             </div>
           </div>
         </div>
@@ -241,12 +241,12 @@ export function RoboticsStackSimulator() {
             onClick={handleAddKitToCart}
             disabled={isIncompleteKit}
             className="inline-flex min-h-11 flex-auto items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 transition-all cursor-pointer disabled:opacity-40 sm:min-h-0 sm:flex-none"
-            title={missingKitParts.length > 0 ? `${missingKitParts.length} kit part(s) out of stock — swap them first` : undefined}
+            title={missingKitParts.length > 0 ? `${missingKitParts.length} kit part(s) unavailable — swap them first` : undefined}
           >
             <ShoppingCart className="size-3.5" />
             <span>
               {missingKitParts.length > 0
-                ? `Incomplete Kit (${missingKitParts.length} Out of Stock)`
+                ? `Incomplete Kit (${missingKitParts.length} Unavailable)`
                 : `Add Kit (${formatINR(analysis.totalCost)})`}
             </span>
           </button>
@@ -256,7 +256,7 @@ export function RoboticsStackSimulator() {
             onClick={handleBuyKitNow}
             disabled={isIncompleteKit}
             className="inline-flex min-h-11 flex-auto items-center justify-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 px-4 py-2 text-xs font-black text-black shadow-md shadow-emerald-500/20 transition-all cursor-pointer disabled:opacity-40 sm:min-h-0 sm:flex-none"
-            title={missingKitParts.length > 0 ? `${missingKitParts.length} kit part(s) out of stock — swap them first` : undefined}
+            title={missingKitParts.length > 0 ? `${missingKitParts.length} kit part(s) unavailable — swap them first` : undefined}
           >
             <ShoppingBag className="size-3.5" />
             <span>{missingKitParts.length > 0 ? "Unavailable" : "Buy Now"}</span>
@@ -267,7 +267,7 @@ export function RoboticsStackSimulator() {
       {/* Not every part of a kit has a card below, so each one that holds up the order can be swapped here. */}
       {missingKitParts.length > 0 && (
         <div className={styles.missing}>
-          <p>Out of stock in this kit. Swap {missingKitParts.length > 1 ? "these parts" : "this part"} to order it.</p>
+          <p>Unavailable in this kit. Swap {missingKitParts.length > 1 ? "these parts" : "this part"} to order it.</p>
           <ul>
             {missingKitParts.map((part) => (
               <li key={part.instanceId}>

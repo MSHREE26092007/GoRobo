@@ -17,6 +17,7 @@ import { formatINR } from "@/lib/products"
 import { buildCartInquiryUrl } from "@/lib/contact"
 import { placeOrder } from "@/lib/gorobo-api"
 import { SHOW_BUZZ_EXTRA_CHARGES } from "@/lib/site"
+import { DELIVERY_CHARGE_NOTE, deliveryTimeText } from "@/lib/store-facts"
 import { useCart } from "@/components/cart-context"
 import { useAuth } from "@/components/auth-context"
 import { useDeliveryLocation } from "@/components/location/DeliveryLocationContext"
@@ -34,10 +35,7 @@ export function CartPanel({ open, onOpenChange }: CartPanelProps) {
   const { user } = useAuth()
   const {
     address: deliveryAddress,
-    etaFormatted,
-    etaArrival,
-    distanceKm,
-    hubMatch,
+    isLocationChosen,
     openLocationModal,
   } = useDeliveryLocation()
   const [name, setName] = useState("")
@@ -204,11 +202,8 @@ export function CartPanel({ open, onOpenChange }: CartPanelProps) {
                   {formatINR(total)}
                 </Text>
               </View>
-              <Badge variant="success" size="sm" className="self-start">
-                Flat 2% promo applied on final quote
-              </Badge>
               <Text className="text-xs text-muted-foreground">
-                The flat 2% promo discount will be applied when your final official quote is sent.
+                {DELIVERY_CHARGE_NOTE}
               </Text>
 
               {/* Delivery Mode Selection */}
@@ -239,10 +234,10 @@ export function CartPanel({ open, onOpenChange }: CartPanelProps) {
                         Normal Delivery
                       </span>
                       <Badge variant="default" size="sm">
-                        1&ndash;2 Days
+                        All India
                       </Badge>
                     </div>
-                    <span className="text-[11px] text-muted-foreground">Standard fulfillment timeline</span>
+                    <span className="text-[11px] text-muted-foreground">By courier. {deliveryTimeText("normal")}.</span>
                   </button>
 
                   <button
@@ -257,14 +252,14 @@ export function CartPanel({ open, onOpenChange }: CartPanelProps) {
                     <div className="flex w-full items-center justify-between">
                       <span className="flex items-center gap-1.5 text-xs font-bold">
                         <Zap className="size-3.5 fill-amber-500 text-amber-500" aria-hidden="true" />
-                        Buzz Delivery ({etaFormatted})
+                        Buzz Delivery
                       </span>
-                      <Badge variant="warning" size="sm" className="font-mono font-bold">
-                        ⚡ {etaFormatted}
+                      <Badge variant="warning" size="sm" >
+                        Chennai only
                       </Badge>
                     </div>
                     <span className="text-[11px] text-muted-foreground">
-                      Dispatched from {hubMatch.nearestHub.name} ({distanceKm.toFixed(1)} km) &bull; Arrives by {etaArrival}
+                      Express two-wheeler delivery. {deliveryTimeText("buzz")}.
                     </span>
                   </button>
                 </div>
@@ -274,7 +269,7 @@ export function CartPanel({ open, onOpenChange }: CartPanelProps) {
                     <div className="flex items-start gap-1.5">
                       <Zap className="mt-0.5 size-3 shrink-0 fill-amber-500 text-amber-500" aria-hidden="true" />
                       <span>
-                        <strong>⚡ Delivering to:</strong> {deliveryAddress.addressLine ? deliveryAddress.addressLine.split(",")[0] : "Chennai"} ({distanceKm.toFixed(1)} km away).
+                        <strong>⚡ Delivering to:</strong> {isLocationChosen && deliveryAddress.addressLine ? deliveryAddress.addressLine.split(",")[0] : "your Chennai address"}
                       </span>
                     </div>
                     <button

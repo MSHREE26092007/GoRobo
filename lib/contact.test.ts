@@ -10,6 +10,7 @@ import {
   WHATSAPP_NUMBER,
   type CartLine,
 } from "@/lib/contact"
+import { deliveryLabel } from "@/lib/store-facts"
 import type { Product } from "@/lib/products"
 
 const product = (overrides: Partial<Product> = {}): Product => ({
@@ -71,7 +72,7 @@ describe("buildCartInquiryUrl", () => {
 
   it("computes the cart total", () => {
     const text = decodeWaText(buildCartInquiryUrl(lines))
-    expect(text).toContain("Total: \u20B9450.00")
+    expect(text).toContain("Total without delivery: \u20B9450.00")
   })
 
   it("accepts delivery mode as a plain string", () => {
@@ -80,7 +81,8 @@ describe("buildCartInquiryUrl", () => {
     expect(buzz).not.toContain("Normal Delivery")
 
     const normal = decodeWaText(buildCartInquiryUrl(lines, "normal"))
-    expect(normal).toContain("Normal Delivery (Standard 1-2 days)")
+    expect(normal).toContain("Delivery: Normal Delivery")
+    expect(normal).toContain(`Delivery: ${deliveryLabel("normal")}`)
   })
 
   it("accepts an options object with customer details", () => {
@@ -125,14 +127,15 @@ describe("buildComponentRequestUrl", () => {
 })
 
 describe("buildDroneInquiryUrl", () => {
-  it("builds a pre-filled drone inquiry link with delivered in minutes messaging", () => {
+  it("builds a pre-filled drone inquiry link that promises no delivery time", () => {
     const url = buildDroneInquiryUrl({
       parts: ["F405 Flight Controller", "BLHeli_S 35A ESC"],
       note: "Urgent hackathon build",
     })
     const text = decodeWaText(url)
     expect(text).toContain("Drone / Quadcopter UAV")
-    expect(text).toContain("delivered in minutes")
+    expect(text).toContain("Buzz Delivery in Chennai")
+    expect(text).not.toContain("minutes")
     expect(text).toContain("F405 Flight Controller, BLHeli_S 35A ESC")
     expect(text).toContain("Urgent hackathon build")
   })
@@ -145,7 +148,8 @@ describe("buildRoverInquiryUrl", () => {
     })
     const text = decodeWaText(url)
     expect(text).toContain("Autonomous Rover / Robotics Hardware")
-    expect(text).toContain("delivered in minutes")
+    expect(text).toContain("Buzz Delivery in Chennai")
+    expect(text).not.toContain("minutes")
     expect(text).toContain("BTS7960 43A Driver, 4WD Chassis, TFMini LiDAR")
   })
 })

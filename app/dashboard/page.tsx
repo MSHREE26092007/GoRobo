@@ -67,7 +67,7 @@ export default function DashboardOverviewPage() {
           Customer Dashboard
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Sign in with your mobile number or Google account to access your orders, automated tax invoices, and hardware support desk.
+          Sign in with your mobile number or Google account to access your orders, invoices and support desk.
         </p>
 
         {authError && (
@@ -191,12 +191,12 @@ export default function DashboardOverviewPage() {
             </div>
           </div>
           <p className="mt-2 text-2xl font-black text-foreground">{formatINR(totalSpent)}</p>
-          <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium">Flat 2% promo savings applied</p>
+          <p className="mt-1 text-xs text-muted-foreground">Without delivery charges</p>
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Official Invoices Available</span>
+            <span className="text-xs font-medium text-muted-foreground">Invoices Available</span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-500/10 text-purple-600">
               <Receipt className="h-4 w-4" />
             </div>
@@ -224,7 +224,7 @@ export default function DashboardOverviewPage() {
             </div>
             <div>
               <h3 className="font-bold text-foreground">Orders &amp; Invoices Hub</h3>
-              <p className="text-xs text-muted-foreground">Download official PDF bills for college &amp; company reimbursements.</p>
+              <p className="text-xs text-muted-foreground">Download the PDF invoice of every order.</p>
             </div>
           </div>
           <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-foreground transition-transform group-hover:translate-x-1" />

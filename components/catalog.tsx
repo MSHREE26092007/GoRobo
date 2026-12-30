@@ -46,6 +46,7 @@ import { GoRoboLogo } from "@/components/gorobo-logo"
 import { useCatalog } from "@/components/catalog-context"
 import { useDeliveryLocation } from "@/components/location/DeliveryLocationContext"
 import { type Product } from "@/lib/products"
+import { catalogueSize } from "@/lib/store-facts"
 import { MotionHomePage } from "@/components/motion-home/MotionHomePage"
 import {
   CONTACT_EMAIL,
@@ -106,6 +107,7 @@ export function Catalog() {
     activeCategory,
     setActiveCategory,
     items,
+    source,
     searchQuery: query,
     setSearchQuery: setQuery,
     searchRequest,
@@ -125,7 +127,7 @@ export function Catalog() {
   const [isSearchFocused, setIsSearchFocused] = useState(false)
   const [categoryScanKey, setCategoryScanKey] = useState(0)
   const { scanTrigger, isExpressPreview } = useExpressMode()
-  const { etaFormatted, openLocationModal } = useDeliveryLocation()
+  const { deliveryName, openLocationModal } = useDeliveryLocation()
 
   useEffect(() => {
     if (searchRequest === null) return
@@ -233,7 +235,9 @@ export function Catalog() {
     return map
   }, [items])
 
-  const countFor = (category: string) => categoryCounts.get(category) ?? 0
+  // No totals until the full catalogue has loaded: the built-in list is only a stand-in.
+  const totalProducts = catalogueSize(items, source)
+  const countFor = (category: string) => (totalProducts === null ? undefined : categoryCounts.get(category) ?? 0)
 
   const openProduct = useCallback((p: Product) => {
     setSelected(p)
@@ -257,18 +261,20 @@ export function Catalog() {
             title=""
             meta={
               <div className="flex items-center gap-2">
-                <Badge variant="info" size="sm">
-                  <SlotCounter value={items.length} suffix="components" />
-                </Badge>
+                {(totalProducts !== null || source === "loading") && (
+                  <Badge variant="info" size="sm">
+                    {totalProducts === null ? "Loading products…" : <SlotCounter value={totalProducts} suffix="products" />}
+                  </Badge>
+                )}
                 <button
                   type="button"
                   onClick={openLocationModal}
                   className="cursor-pointer"
-                  title="Click to check dynamic minutes & nearest dark store"
+                  title="Set your delivery location"
                 >
                   <Badge variant="warning" size="sm" className="inline-flex items-center gap-1 font-bold text-amber-600 dark:text-amber-400 hover:scale-105 transition-transform">
                     <Zap className="size-3 fill-amber-500 text-amber-500" />
-                    {etaFormatted}
+                    {deliveryName}
                   </Badge>
                 </button>
                 <Badge variant="purple" size="sm" className="hidden sm:inline-flex">
@@ -406,7 +412,7 @@ export function Catalog() {
                 <MenuOption
                   active={activeCategory === null}
                   label="All Categories"
-                  count={items.length}
+                  count={totalProducts ?? undefined}
                   onClick={() => {
                     setActiveCategory(null)
                     setFilterOpen(false)
@@ -428,7 +434,7 @@ export function Catalog() {
               <div className="mt-3 flex items-center gap-2 border-t border-border pt-3">
                 <Switch checked={inStockOnly} onCheckedChange={setInStockOnly} />
                 <Label className="cursor-pointer" onClick={() => setInStockOnly((v) => !v)}>
-                  In stock only
+                  Available only
                 </Label>
               </div>
             </div>
@@ -552,7 +558,7 @@ export function Catalog() {
                 )}
               </AnimatePresence>
 
-              {/* Full-Catalog "Buzz 30-Min Express" Diagonal Amber Shockwave */}
+              {/* Full-Catalog Buzz Diagonal Amber Shockwave */}
               <AnimatePresence>
                 {scanTrigger > 0 && (
                   <motion.div

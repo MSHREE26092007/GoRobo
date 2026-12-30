@@ -175,7 +175,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
                       className="inline-flex items-center gap-1 rounded-md bg-amber-500/20 border border-amber-500/60 px-2 py-0.5 text-[11px] font-black text-amber-600 dark:text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.4)]"
                     >
                       <Zap className="size-3 fill-amber-500 text-amber-500" />
-                      ⚡ 30-Min Chennai
+                      ⚡ Buzz in Chennai
                     </motion.span>
                   ) : (
                     <motion.div
@@ -186,7 +186,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
                       transition={{ type: "spring", stiffness: 350, damping: 22 }}
                     >
                       <Badge variant={product.inStock ? "success" : "danger"} size="sm">
-                        {product.inStock ? "In Stock" : "Out of Stock"}
+                        {product.inStock ? "Available" : "Unavailable"}
                       </Badge>
                     </motion.div>
                   )}
@@ -194,7 +194,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
 
                 {product.inStock && (
                   <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[11px] font-bold text-amber-600 dark:text-amber-400">
-                    ⚡ Delivered in Minutes
+                    ⚡ Buzz in Chennai
                   </span>
                 )}
               </div>
@@ -230,7 +230,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
                       >
                         <ResponsiveButton
                           icon={<ShoppingCart className="size-4 shrink-0" aria-hidden="true" />}
-                          label={product.inStock ? "Add to Cart" : "Out of Stock"}
+                          label={product.inStock ? "Add to Cart" : "Unavailable"}
                           disabled={!product.inStock}
                           onClick={handleAddToCart}
                           collapseBelow="sm"
@@ -343,7 +343,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
                 <div className={`size-full flex flex-col items-center justify-center p-3 rounded-xl ${fallback.color}`}>
                   <FallbackIcon className="size-10 mb-2 opacity-80" />
                   <span className="text-xs font-black uppercase tracking-wider text-center line-clamp-1">{fallback.label}</span>
-                  <span className="text-[10px] font-mono opacity-60 mt-0.5">GoRoBo Genuine</span>
+                  <span className="text-[10px] font-mono opacity-60 mt-0.5">Photo coming soon</span>
                 </div>
               )}
             </motion.div>
@@ -391,7 +391,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
                         className="inline-flex items-center gap-1 rounded-md bg-amber-500/20 border border-amber-500/60 px-2 py-0.5 text-[10px] font-black text-amber-600 dark:text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.5)]"
                       >
                         <Zap className="size-2.5 fill-amber-500 text-amber-500" />
-                        ⚡ 30-Min Chennai
+                        ⚡ Buzz in Chennai
                       </motion.span>
                     ) : (
                       <motion.div
@@ -402,7 +402,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
                         transition={{ type: "spring", stiffness: 350, damping: 22 }}
                       >
                         <Badge variant={product.inStock ? "success" : "danger"} size="sm">
-                          {product.inStock ? "In Stock" : "Out of Stock"}
+                          {product.inStock ? "Available" : "Unavailable"}
                         </Badge>
                       </motion.div>
                     )}
@@ -410,7 +410,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
 
                   {product.inStock && !isExpressPreview && (
                     <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                      ⚡ In Minutes
+                      ⚡ Buzz
                     </span>
                   )}
                 </span>
@@ -431,7 +431,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
                 >
                   <ResponsiveButton
                     icon={<ShoppingCart className="size-4 shrink-0" aria-hidden="true" />}
-                    label={product.inStock ? "Add to Cart" : "Out of Stock"}
+                    label={product.inStock ? "Add to Cart" : "Unavailable"}
                     disabled={!product.inStock}
                     onClick={handleAddToCart}
                     collapseBelow="sm"

@@ -235,7 +235,7 @@ export function VideoMotionModal({
             <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-xl bg-black/70 px-3 py-1.5 backdrop-blur-md border border-white/10 text-xs text-emerald-400 font-mono opacity-90 transition-opacity">
               <Sparkles className="size-3 text-emerald-400" />
               <span>
-                {productMedia ? "Verified SKU Preview" : "Go RoBo Interactive Studio"}
+                {productMedia ? "Product Preview" : "Go RoBo Interactive Studio"}
               </span>
             </div>
 
@@ -294,7 +294,7 @@ export function VideoMotionModal({
 
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-[10px] text-zinc-400 bg-zinc-900/80 px-2 py-0.5 rounded border border-zinc-800">
-                    1080p · Studio Live
+                    Animation
                   </span>
                   <button
                     type="button"
@@ -313,7 +313,7 @@ export function VideoMotionModal({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-zinc-800/80">
             <p className="text-xs text-zinc-300 max-w-xl leading-relaxed">
               {description ||
-                "High-precision hardware preview verified for robotics prototyping, collegiate competitions, and Chennai hyperlocal dispatch."}
+                "An animated preview."}
             </p>
             <div className="flex flex-wrap gap-1.5 shrink-0">
               {tags.map((t) => (

@@ -250,7 +250,7 @@ export function SiteSidebar({
             isActive={pathname === "/track"}
             rightElement={
               <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-600 dark:text-amber-400">
-                ⚡ Minutes
+                Status
               </span>
             }
             onClick={() => router.push("/track")}

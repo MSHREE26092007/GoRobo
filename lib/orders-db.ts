@@ -926,7 +926,7 @@ export async function findOrderByTracking(
     return {
       id: "00000000-0000-0000-0000-000000000001",
       created_at: new Date(Date.now() - 3600 * 3.5 * 1000).toISOString(),
-      customer_name: "Demo Explorer",
+      customer_name: "Sample Customer",
       phone: "9150474495",
       delivery_mode: "buzz",
       items: [
@@ -938,7 +938,7 @@ export async function findOrderByTracking(
       status: "shipped",
       tracking_number: "GRB-DEMO",
       carrier: "Go RoBo Buzz Express · Dunzo / Porter",
-      notes: "Components inspected, packaged with electrostatic shielding and dispatched.",
+      notes: "Sample order: not a real delivery.",
       maps_url: "https://maps.google.com/?q=Chennai",
     }
   }
