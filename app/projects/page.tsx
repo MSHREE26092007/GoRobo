@@ -52,6 +52,7 @@ import {
   CONTACT_PHONE,
   WHATSAPP_NUMBER,
 } from "@/lib/contact"
+import { BOARDS, pinNames } from "@/lib/board-pins"
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -191,9 +192,9 @@ const PROJECT_BLUEPRINTS: ProjectBlueprint[] = [
       "Dual-core ESP32 or Arduino Uno controller with Bluetooth / WiFi telemetry",
     ],
     pinoutTips: [
-      "Connect L298N IN1..IN4 to digital PWM pins (e.g. GPIO 16, 17, 18, 19)",
+      `On the ESP32, connect L298N IN1–IN4 to ${pinNames(BOARDS.esp32, ["in1", "in2", "in3", "in4"])}, and the PWM inputs ENA / ENB to ${pinNames(BOARDS.esp32, ["ena", "enb"], " / ")}`,
       "Remove L298N 5V jumper if powering driver with more than 12V DC",
-      "Wire HC-SR04 Trig to Pin 9, Echo to Pin 10 (use 1k/2k resistor voltage divider on Echo if using 3.3V ESP32)",
+      `Wire HC-SR04 Trig / Echo to ${pinNames(BOARDS.esp32, ["trig", "echo"], " / ")} on the ESP32, with a 1k/2k resistor voltage divider on Echo. On an Arduino Uno, use ${pinNames(BOARDS.uno, ["trig", "echo"], " / ")} without the divider`,
       "Power SG90 servo from 5V 2A regulator rail to avoid resetting the microcontroller on motor stall",
     ],
     catalogCategory: "Motors & Actuators",

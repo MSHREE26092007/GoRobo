@@ -74,6 +74,13 @@ describe("the wires", () => {
     expect(strands("rfid-door-lock", "sensor")).toBe(5)
     expect(strands("smart-garden", "sensor")).toBe(1)
   })
+
+  it("have a strand for each wire of a part when the board's pin numbers are not known", () => {
+    const board = { id: "x", name: "M5Stack CoreS3 ESP32S3 loT Development Kit", category: "IoT Development Boards", price: 1, image: "", inStock: true, description: "" } as unknown as (typeof products)[number]
+    const parts = kit("autonomous-rover").map((c) => (c.role === "brain" ? { ...c, product: board } : c))
+    const sonar = kitWires(stageParts(parts, "rover"), "rover").find((w) => w.from === "sensor")
+    expect(sonar).toMatchObject({ partPin: "TRIG / ECHO", controllerPin: "2 digital pins", strands: 2 })
+  })
 })
 
 describe("the signal", () => {

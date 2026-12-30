@@ -816,7 +816,9 @@ export function SimulationArena({
                           {row.bus}
                         </span>
                       </td>
-                      <td className="py-1.5 text-muted-foreground">{row.note}</td>
+                      <td className="py-1.5 text-muted-foreground">
+                        <span className="text-foreground">{row.voltage}</span> · {row.note}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

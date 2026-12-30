@@ -57,7 +57,7 @@ export function kitWires(stages: readonly StagePart[], mode: SimulationMode): Ki
     const inward = key === "sensor" || key === "power"
     // The pin list writes the supply as going into the controller, everything else as leaving it.
     const [partPin, controllerPin] = !row ? [null, null] : key === "power" ? [row.fromPin, row.toPin] : [row.toPin, row.fromPin]
-    return [{ from: inward ? key : "brain", to: inward ? "brain" : key, partPin, controllerPin, strands: controllerPin ? countPins(controllerPin) : 1, power: key === "power" }]
+    return [{ from: inward ? key : "brain", to: inward ? "brain" : key, partPin, controllerPin, strands: controllerPin && partPin ? Math.max(countPins(controllerPin), countPins(partPin)) : 1, power: key === "power" }]
   })
 }
 
