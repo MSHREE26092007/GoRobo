@@ -138,7 +138,7 @@ describe("the pins", () => {
     Object.fromEntries(
       list.filter((r) => r.bus !== "POWER").flatMap((r) => {
         const wires = r.toPin.replace("IN1–IN4", "IN1, IN2, IN3, IN4").split(/[,/]/).map((w) => w.trim())
-        const numbers = r.fromPin.replace("(ADC1)", "").match(/\d+/g) ?? []
+        const numbers = r.fromPin.match(/\d+/g) ?? []
         expect(numbers, r.toModule).toHaveLength(wires.length)
         return wires.map((w, i) => [w, numbers[i]])
       })
@@ -163,8 +163,8 @@ describe("the pins", () => {
   })
 
   it("of the motor driver are the ones the program uses", () => {
-    expect(label("autonomous-rover", UNO, "rover-driver")).toBe("IN1–IN4, ENA, ENB -> D2,D4,D5,D7 + D3/D11 PWM")
-    expect(label("autonomous-rover", ESP32, "rover-driver")).toBe("IN1–IN4, ENA, ENB -> GPIO 12,14,27,26 + PWM (13/25)")
+    expect(label("autonomous-rover", UNO, "rover-driver")).toBe("IN1–IN4, ENA, ENB -> D2, D4, D5, D7, D3, D11")
+    expect(label("autonomous-rover", ESP32, "rover-driver")).toBe("IN1–IN4, ENA, ENB -> GPIO 12, 14, 27, 26, 13, 25")
   })
 
   it("of the card reader are in the order of its wires, with the reset wire", () => {
@@ -216,7 +216,7 @@ describe("the pins", () => {
       return pinLabel(part, parts, "garden")
     }
     expect(after("DHT 22 Temperature")).toBe("DATA -> GPIO 4 · 10k pull-up resistor on DATA")
-    expect(after("capacitive soil moisture V2.0")).toBe("AOUT -> GPIO 34 (ADC1)")
+    expect(after("capacitive soil moisture V2.0")).toBe("AOUT -> GPIO 34")
   })
 
   it("keep no advice of an old part that has no pins, or another voltage", () => {
