@@ -255,8 +255,8 @@
 .sequenceStill .steps li { grid-area: auto; }
 .sequenceStill .track { display: none; }
 
-/* Upright screens get the upright film, with the text above and below the robot. Same condition as in video-support.ts. */
-@media (max-width: 820px), (max-width: 1100px) and (orientation: portrait) {
+/* Upright screens get the upright film, with the text above and below the robot. Same condition as BUILD_TALL in video-support.ts. */
+@media (max-width: 820px) and (min-height: 501px), (max-width: 1100px) and (orientation: portrait) {
   .sequence { height: 300svh; }
   .sequenceBody { justify-content: space-between; padding: 5rem var(--gutter) 13rem; }
   .sequenceShade {
@@ -267,8 +267,26 @@
   .sequencePause { position: absolute; top: 5rem; right: var(--gutter); }
   .sequence .sequenceTitle, .sequence .steps { padding-right: 4.25rem; }
 }
+/* Phones held sideways: the wide film, and less air, so that the text fits between the top bar and the bottom menu. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .sequence .sequenceBody { gap: 0.75rem; padding-top: 3.75rem; padding-bottom: 0.5rem; }
+  .sequence .sequenceTitle { max-width: none; font-size: 1.5rem; }
+  .sequence .sequenceTitle, .sequence .steps { padding-right: 4.25rem; }
+  .sequence .steps h3 { font-size: 1.15rem; }
+  .sequence .steps p { margin-top: 0.25rem; line-height: 1.45; }
+  .sequence .inlineLink { margin-top: 0; }
+  .sequence .sequencePause { position: absolute; top: 4rem; right: var(--gutter); }
+  /* The captions reach the rover here. */
+  .sequence .sequenceShade {
+    background: linear-gradient(90deg, rgba(6, 11, 20, 0.88) 0%, rgba(6, 11, 20, 0.74) 46%, transparent 76%), linear-gradient(0deg, var(--bg) 0%, transparent 12%), linear-gradient(180deg, var(--bg) 0%, transparent 14%);
+  }
+}
+/* The bottom menu is there below the md size. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 767.98px) {
+  .sequence .sequenceBody { padding-bottom: 4.25rem; }
+}
 /* Low phones, where the caption reaches up to the wheels. */
-@media (max-width: 820px) and (max-height: 700px) {
+@media (max-width: 820px) and (min-height: 501px) and (max-height: 700px), (max-width: 820px) and (max-height: 700px) and (orientation: portrait) {
   .sequence .sequenceShade {
     background: linear-gradient(180deg, var(--bg) 6%, transparent 32%), linear-gradient(0deg, var(--bg) 20%, rgba(6, 11, 20, 0.82) 46%, transparent 62%);
   }
