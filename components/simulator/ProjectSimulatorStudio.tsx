@@ -306,7 +306,7 @@ export function ProjectSimulatorStudio() {
     if (pickerState.mode === "swap" && pickerState.targetInstanceId) {
       setComponents((prev) =>
         prev.map((c) =>
-          c.instanceId === pickerState.targetInstanceId ? swapPart(c, product, prev, simMode) : c
+          c.instanceId === pickerState.targetInstanceId ? swapPart(c, product, simMode) : c
         )
       )
       showToast(`Swapped component to "${product.name}"`)

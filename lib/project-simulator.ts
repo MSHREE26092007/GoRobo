@@ -362,6 +362,12 @@ export function classifyControllerIdentity(product: Product): ControllerBoardKin
   return null
 }
 
+/** The voltage a converter's name says it gives out. Undefined for one that is set by hand. */
+function fixedOutputV(product: Product): number | undefined {
+  const volts = [...normalizeCatalogText(product.name).matchAll(/(\d+(?:\.\d+)?) ?v\b/g)]
+  return volts.length > 0 ? Number(volts[volts.length - 1][1]) : undefined
+}
+
 /**
  * Classifies any Go RoBo catalog product with electrical, mechanical, and pin-bus specs.
  */
@@ -519,7 +525,9 @@ export function inferComponentSpec(product: Product, roleHint?: SlotRole): Compo
     }
   }
   // Before the supplies: the shop files converters under "Power Supply & Converters".
-  if (s.includes("buck") || s.includes("lm2596") || s.includes("mini360") || s.includes("mini560") || s.includes("xl4015") || s.includes("7805")) {
+  // A converter with another fixed output, such as 12 V, is a supply like any other and must not feed a 5 V pin.
+  const isBuck = s.includes("buck") || s.includes("lm2596") || s.includes("mini360") || s.includes("mini560") || s.includes("xl4015") || s.includes("7805")
+  if (isBuck && [undefined, 5].includes(fixedOutputV(product))) {
     return {
       voltageLabel: "Step-Down ➔ 5V / 3.3V (3A)",
       voltageMinV: 5,
@@ -558,7 +566,6 @@ export function inferComponentSpec(product: Product, roleHint?: SlotRole): Compo
       weightGrams: 10,
       interfaces: ["B+/B-", "OUT+/OUT-"],
       summary: "Lithium charging, protection, or DC voltage boost module",
-      isVoltageRegulator: s.includes("boost"),
     }
   }
 
@@ -1212,7 +1219,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["LM2596 Buck Converter Module"],
         preferredCategories: ["Power Supply & Converters"],
-        pinHint: "Steps 12V supply cleanly down to 5V logic rail",
+        pinHint: "Steps 12V down to 5V. Check its output before you connect the controller",
       },
       {
         slotId: "lock-psu",
@@ -1744,7 +1751,9 @@ export function generatePinoutConnections(
       toPin: isEsp32 ? "VIN (5V) / GND" : "5V / GND",
       bus: "POWER",
       voltage: "5.0V",
-      note: "Clean regulated power rail shared with sensors",
+      note: fixedOutputV(buck.product)
+        ? "Clean regulated power rail shared with sensors"
+        : "If the output is adjustable, set it to 5V before you connect the controller",
     })
   } else if (powerSrc) {
     rows.push({
@@ -1899,17 +1908,14 @@ export function pinLabel(
   return [row && `${row.toPin} -> ${row.fromPin}`, part.pinHint].filter(Boolean).join(" · ") || ROLE_META[part.role].defaultPinHint
 }
 
-/** Puts another product in a part's place. The advice stays only if the new one is wired in the same way. */
-export function swapPart(
-  part: ResolvedBuildComponent,
-  product: Product,
-  kit: readonly ResolvedBuildComponent[],
-  simMode: SimulationMode
-): ResolvedBuildComponent {
+/** Puts another product in a part's place. The advice stays only if the new one is of the same kind: wrong advice is worse than none. */
+export function swapPart(part: ResolvedBuildComponent, product: Product, simMode: SimulationMode): ResolvedBuildComponent {
   const next = { ...part, product, spec: inferComponentSpec(product, part.role) }
-  const brain = kit.find((c) => c.role === "brain")
-  const wires = (c: ResolvedBuildComponent) => brain && pinRow(brain, c, simMode)?.toPin
-  return wires(part) === wires(next) ? next : { ...next, pinHint: "" }
+  const kind = (c: ResolvedBuildComponent) =>
+    c.role === "brain"
+      ? String(c.spec.isMcuOrFc)
+      : [generatePinoutConnections(simMode, [c])[0]?.toPin, c.spec.voltageLabel, ...c.spec.interfaces].join("|")
+  return kind(part) === kind(next) ? next : { ...next, pinHint: "" }
 }
 
 /** The advice for a part of a saved build. Older ones hold labels with pins typed in, some of them wrong. */
