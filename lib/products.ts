@@ -387,5 +387,3 @@ export const products: Product[] = raw.map((p, i) => ({
   image: ownPicture(p),
   inStock: p.inStock !== false,
 }))
-
-export const categories: string[] = Array.from(new Set(products.map((p) => p.category))).sort()

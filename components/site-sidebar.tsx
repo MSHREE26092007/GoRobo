@@ -6,6 +6,7 @@ import {
   Bot,
   BrainCircuit,
   Camera,
+  ChevronRight,
   CircuitBoard,
   CodeXml,
   Info,
@@ -38,10 +39,8 @@ import {
   useTheme,
   View,
 } from "@amazecontinuityprojects/amazeui"
-import { categories } from "@/lib/products"
 import {
-  getCategoryCount,
-  getCategoryIcon,
+  CATEGORY_HEADING_ICONS,
 } from "@/lib/navigation"
 import {
   CONTACT_EMAIL,
@@ -54,6 +53,7 @@ import { GoRoboLogo } from "@/components/gorobo-logo"
 import { useCart } from "@/components/cart-context"
 import { useAuth } from "@/components/auth-context"
 import { useCatalog } from "@/components/catalog-context"
+import { useCategoryMenu } from "@/components/use-category-menu"
 import { MenuSearch } from "@/components/menu-search"
 
 type SiteSidebarProps = {
@@ -81,6 +81,14 @@ function SidebarLogo() {
 function SidebarGroupRow({ children }: { children: React.ReactNode }) {
   const { isOpen } = useSidebar()
   return <SidebarGroup className={isOpen ? "" : "items-center"}>{children}</SidebarGroup>
+}
+
+function CategoryCount({ count }: { count: number }) {
+  return (
+    <span className="rounded-full bg-sidebar-accent px-1.5 py-0.5 text-[10px] font-semibold text-sidebar-foreground/60">
+      {count}
+    </span>
+  )
 }
 
 function SidebarHeaderRow({ onExpand }: { onExpand: () => void }) {
@@ -159,17 +167,8 @@ export function SiteSidebar({
   const pathname = usePathname()
   const { count: cartCount } = useCart()
   const { user, isAuthenticated, openAuthModal, signOut } = useAuth()
-  const { items: catalogItems, source: catalogSource, showCategory } = useCatalog()
-
-  const liveCategoryCounts = useMemo(() => {
-    if (catalogSource === "loading") return null
-    const map = new Map<string, number>()
-    for (let i = 0; i < catalogItems.length; i++) {
-      const cat = catalogItems[i].category
-      map.set(cat, (map.get(cat) || 0) + 1)
-    }
-    return map
-  }, [catalogItems, catalogSource])
+  const { showCategory } = useCatalog()
+  const categoryMenu = useCategoryMenu()
 
   const selectCategory = (category: string | null) => {
     showCategory(category)
@@ -344,21 +343,48 @@ export function SiteSidebar({
         <SidebarGroupRow>
           <SidebarGroupLabel>Categories</SidebarGroupLabel>
 
-          {categories.map((category) => {
-            const Icon = getCategoryIcon(category)
+          {categoryMenu.groups.map((group) => {
+            const Icon = CATEGORY_HEADING_ICONS[group.title]
+            const expanded = isOpen && categoryMenu.isOpen(group.title)
             return (
-              <SidebarItem
-                key={category}
-                icon={<Icon className="size-5" aria-hidden="true" />}
-                label={category}
-                isActive={activeCategory === category}
-                rightElement={
-                  <span className="rounded-full bg-sidebar-accent px-1.5 py-0.5 text-[10px] font-semibold text-sidebar-foreground/60">
-                    {liveCategoryCounts ? (liveCategoryCounts.get(category) ?? getCategoryCount(category)) : getCategoryCount(category)}
-                  </span>
-                }
-                onClick={() => selectCategory(category)}
-              />
+              <div key={group.title}>
+                <SidebarItem
+                  icon={<Icon className="size-5" aria-hidden="true" />}
+                  label={group.title}
+                  aria-expanded={expanded}
+                  isActive={!expanded && categoryMenu.holdsActive(group)}
+                  rightElement={
+                    <span className="flex items-center gap-1.5">
+                      {categoryMenu.hasRealCounts && <CategoryCount count={group.count} />}
+                      <ChevronRight
+                        className={`size-4 transition-transform duration-150 motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  }
+                  onClick={() => {
+                    if (isOpen) return categoryMenu.toggle(group.title)
+                    categoryMenu.open(group.title)
+                    onOpenChange(true)
+                  }}
+                />
+                {expanded && (
+                  <div role="group" aria-label={group.title} className="mb-1 ml-5 border-l border-sidebar-border pl-1.5">
+                    {group.categories.map(({ name, count }) => (
+                      <SidebarItem
+                        key={name}
+                        label={<span className="block whitespace-normal leading-snug">{name}</span>}
+                        isActive={activeCategory === name}
+                        rightElement={categoryMenu.hasRealCounts && <CategoryCount count={count} />}
+                        onClick={() => selectCategory(name)}
+                      />
+                    ))}
+                    {categoryMenu.isLoading && (
+                      <Text className="px-3 py-2 text-xs text-sidebar-foreground/60">Loading more categories…</Text>
+                    )}
+                  </div>
+                )}
+              </div>
             )
           })}
         </SidebarGroupRow>

@@ -561,33 +561,36 @@ export function Catalog() {
             </div>
 
             <div className="relative">
-              {/* Category Filter Theme Scanline Wave */}
-              <AnimatePresence>
-                {categoryScanKey > 1 && (
-                  <motion.div
-                    key={`scan-${categoryScanKey}`}
-                    initial={{ x: "-100%", opacity: 0.85 }}
-                    animate={{ x: "200%", opacity: 0 }}
-                    transition={{ duration: 0.9, ease: "easeInOut" }}
-                    className="pointer-events-none absolute -top-2 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent shadow-[0_0_16px_var(--theme-accent,rgba(16,185,129,0.8))] z-30"
-                    aria-hidden="true"
-                  />
-                )}
-              </AnimatePresence>
+              {/* Both sweeps end past the right edge; without this clip the page itself could then be scrolled sideways. */}
+              <div className="pointer-events-none absolute inset-x-0 -inset-y-4 z-30 overflow-hidden" aria-hidden="true">
+                {/* Category Filter Theme Scanline Wave */}
+                <AnimatePresence>
+                  {categoryScanKey > 1 && (
+                    <motion.div
+                      key={`scan-${categoryScanKey}`}
+                      initial={{ x: "-100%", opacity: 0.85 }}
+                      animate={{ x: "200%", opacity: 0 }}
+                      transition={{ duration: 0.9, ease: "easeInOut" }}
+                      className="pointer-events-none absolute top-2 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent shadow-[0_0_16px_var(--theme-accent,rgba(16,185,129,0.8))] z-30"
+                      aria-hidden="true"
+                    />
+                  )}
+                </AnimatePresence>
 
-              {/* Full-Catalog Buzz Diagonal Amber Shockwave */}
-              <AnimatePresence>
-                {scanTrigger > 0 && (
-                  <motion.div
-                    key={`shockwave-${scanTrigger}`}
-                    initial={{ left: "-40%", opacity: 1 }}
-                    animate={{ left: "140%", opacity: 0 }}
-                    transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
-                    className="pointer-events-none absolute -inset-y-4 w-48 -skew-x-25 bg-gradient-to-r from-transparent via-amber-400/40 to-emerald-400/40 shadow-[0_0_35px_rgba(245,158,11,0.6)] z-40"
-                    aria-hidden="true"
-                  />
-                )}
-              </AnimatePresence>
+                {/* Full-Catalog Buzz Diagonal Amber Shockwave */}
+                <AnimatePresence>
+                  {scanTrigger > 0 && (
+                    <motion.div
+                      key={`shockwave-${scanTrigger}`}
+                      initial={{ left: "-40%", opacity: 1 }}
+                      animate={{ left: "140%", opacity: 0 }}
+                      transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
+                      className="pointer-events-none absolute inset-y-0 w-48 -skew-x-25 bg-gradient-to-r from-transparent via-amber-400/40 to-emerald-400/40 shadow-[0_0_35px_rgba(245,158,11,0.6)] z-40"
+                      aria-hidden="true"
+                    />
+                  )}
+                </AnimatePresence>
+              </div>
 
               {view === "grid" ? (
                 <motion.div

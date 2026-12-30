@@ -16,7 +16,6 @@ import {
   X,
 } from "lucide-react"
 import { useTheme } from "@amazecontinuityprojects/amazeui"
-import { categories } from "@/lib/products"
 import {
   CONTACT_EMAIL,
   WHATSAPP_CHANNEL_URL,
@@ -26,23 +25,32 @@ import {
   ACCOUNT_NAV_ITEMS,
   MOBILE_BOTTOM_TABS,
   SHOP_NAV_ITEMS,
-  getCategoryCount,
-  getCategoryIcon,
+  CATEGORY_HEADING_ICONS,
 } from "@/lib/navigation"
 import { animateThemeCircularExpansion } from "@/components/theme-switcher"
 import { GoRoboLogo } from "@/components/gorobo-logo"
 import { useCart } from "@/components/cart-context"
 import { useAuth } from "@/components/auth-context"
 import { useCatalog } from "@/components/catalog-context"
+import { useCategoryMenu } from "@/components/use-category-menu"
 import { MenuSearch } from "@/components/menu-search"
 
 /** Mobile bottom navigation bar and slide-over menu drawer (`< md`). */
+function CategoryCount({ count }: { count: number }) {
+  return (
+    <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+      {count}
+    </span>
+  )
+}
+
 export function MobileNavigation() {
   const { activeCategory, setActiveCategory, showCategory, setSearchQuery, isMobileMenuOpen, setMobileMenuOpen } =
     useCatalog()
   const { count: cartCount } = useCart()
   const { user, isAuthenticated, openAuthModal, signOut } = useAuth()
   const { theme, setTheme } = useTheme()
+  const categoryMenu = useCategoryMenu()
   const router = useRouter()
   const pathname = usePathname()
   const [mounted, setMounted] = useState(false)
@@ -378,7 +386,7 @@ export function MobileNavigation() {
               <section aria-label="Categories">
                 <div className="flex items-center justify-between px-2 pb-2">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Categories ({categories.length})
+                    Categories{categoryMenu.hasRealCounts ? ` (${categoryMenu.total})` : ""}
                   </p>
                   {activeCategory !== null && (
                     <button
@@ -391,28 +399,56 @@ export function MobileNavigation() {
                   )}
                 </div>
                 <div className="space-y-1">
-                  {categories.map((category) => {
-                    const Icon = getCategoryIcon(category)
-                    const active = pathname === "/" && activeCategory === category
+                  {categoryMenu.groups.map((group) => {
+                    const Icon = CATEGORY_HEADING_ICONS[group.title]
+                    const expanded = categoryMenu.isOpen(group.title)
                     return (
-                      <button
-                        key={category}
-                        type="button"
-                        onClick={() => selectCategory(category)}
-                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition-colors cursor-pointer ${
-                          active
-                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold"
-                            : "text-foreground/85 hover:bg-secondary/70"
-                        }`}
-                      >
-                        <span className="flex items-center gap-3 min-w-0">
-                          <Icon className="size-4 shrink-0" aria-hidden="true" />
-                          <span className="truncate">{category}</span>
-                        </span>
-                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-muted-foreground shrink-0">
-                          {getCategoryCount(category)}
-                        </span>
-                      </button>
+                      <div key={group.title}>
+                        <button
+                          type="button"
+                          aria-expanded={expanded}
+                          onClick={() => categoryMenu.toggle(group.title)}
+                          className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                            !expanded && categoryMenu.holdsActive(group)
+                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                              : "text-foreground/85 hover:bg-secondary/70"
+                          }`}
+                        >
+                          <span className="flex items-center gap-3 min-w-0">
+                            <Icon className="size-4 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{group.title}</span>
+                          </span>
+                          <span className="flex shrink-0 items-center gap-2">
+                            {categoryMenu.hasRealCounts && <CategoryCount count={group.count} />}
+                            <ChevronRight
+                              className={`size-4 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}
+                              aria-hidden="true"
+                            />
+                          </span>
+                        </button>
+                        {expanded && (
+                          <div role="group" aria-label={group.title} className="mb-1 ml-5 border-l border-border pl-2">
+                            {group.categories.map(({ name, count }) => (
+                              <button
+                                key={name}
+                                type="button"
+                                onClick={() => selectCategory(name)}
+                                className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors cursor-pointer ${
+                                  pathname === "/" && activeCategory === name
+                                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold"
+                                    : "text-foreground/85 hover:bg-secondary/70"
+                                }`}
+                              >
+                                <span className="leading-snug">{name}</span>
+                                {categoryMenu.hasRealCounts && <CategoryCount count={count} />}
+                              </button>
+                            ))}
+                            {categoryMenu.isLoading && (
+                              <p className="px-3 py-2 text-xs text-muted-foreground">Loading more categories…</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     )
                   })}
                 </div>
