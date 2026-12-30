@@ -12,11 +12,11 @@ export function hint(message: string) {
   if (/expected ['‘]?[;]/i.test(message))
     return "Check the end of the previous statement for a missing semicolon."
   if (/was not declared|does not name a type/i.test(message))
-    return "Check spelling and capital letters. Define each variable or function before using it."
+    return "Check spelling and capital letters. Define each variable before using it."
   if (/expected ['‘]?[})\]]|at end of input/i.test(message))
     return "Check that every opening brace, bracket and parenthesis has a matching partner."
   if (/no such file or directory/i.test(message))
-    return "Check the library name. The browser compiler can only use its bundled libraries."
+    return "Check the library name. This page has Servo, LiquidCrystal, Wire, SPI, SoftwareSerial, EEPROM, Stepper and DHT."
   if (/undefined reference/i.test(message))
     return "Check that setup(), loop() and every called function have a definition."
   if (/invalid conversion|cannot convert/i.test(message))

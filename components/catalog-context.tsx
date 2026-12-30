@@ -14,6 +14,10 @@ type CatalogContextValue = {
   searchRequest: number | null
   submitSearch: (query: string) => void
   completeSearch: (request: number) => void
+  /** Filters the product list and brings it into view. Null shows every product. */
+  showCategory: (category: string | null) => void
+  listRequest: number | null
+  completeList: (request: number) => void
   isSidebarOpen: boolean
   setSidebarOpen: (open: boolean) => void
   isMobileMenuOpen: boolean
@@ -30,6 +34,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState("")
   const [searchRequest, setSearchRequest] = useState<number | null>(null)
   const searchSequence = useRef(0)
+  const [listRequest, setListRequest] = useState<number | null>(null)
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [items, setItems] = useState<Product[]>(localProducts)
@@ -103,6 +108,17 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     setSearchRequest(++searchSequence.current)
   }, [])
 
+  const showCategory = useCallback((category: string | null) => {
+    setSearchQuery("")
+    setActiveCategory(category)
+    setMobileMenuOpen(false)
+    setListRequest(++searchSequence.current)
+  }, [])
+
+  const completeList = useCallback((request: number) => {
+    setListRequest((current) => (current === request ? null : current))
+  }, [])
+
   const completeSearch = useCallback((request: number) => {
     setSearchRequest((current) => (current === request ? null : current))
   }, [])
@@ -117,6 +133,9 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
         searchRequest,
         submitSearch,
         completeSearch,
+        showCategory,
+        listRequest,
+        completeList,
         isSidebarOpen,
         setSidebarOpen,
         isMobileMenuOpen,

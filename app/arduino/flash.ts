@@ -28,10 +28,28 @@ export function readHex(text: string) {
   return image.slice(0, Math.ceil(length / 128) * 128)
 }
 
+type Command = (bytes: number[], count?: number, timeout?: number) => Promise<number[]>
+class NoAnswer extends Error {}
+/** Uno and newer Nano first, then the older Nano. */
+const SPEEDS = [115200, 57600]
+const OLD_NANO_LIMIT = 30720
+
+/** Restarts the board, and does `work` with its start-up program at the first speed that gets an answer. */
+async function withBootloader(port: SerialPort, work: (command: Command, speed: number) => Promise<void>) {
+  for (const speed of SPEEDS) {
+    try {
+      await session(port, speed, (command) => work(command, speed))
+      return speed
+    } catch (e) {
+      if (!(e instanceof NoAnswer)) throw e
+    }
+  }
+  throw Error("The board did not answer as an Uno or Nano. Check the USB cable (some only charge), the port, and that no other program uses it.")
+}
+
 // Optiboot STK500v1 uses word addresses and 128-byte flash pages.
-export async function flashUno(port: SerialPort, hex: string, report: Progress) {
-  const data = readHex(hex)
-  await port.open({ baudRate: 115200 })
+async function session(port: SerialPort, speed: number, work: (command: Command) => Promise<void>) {
+  await port.open({ baudRate: speed })
   const reader = port.readable!.getReader()
   const writer = port.writable!.getWriter()
   const buffer: number[] = []
@@ -47,12 +65,12 @@ export async function flashUno(port: SerialPort, hex: string, report: Progress) 
       failure = "USB disconnected"
     }
   })()
-  async function command(bytes: number[], count = 0, timeout = 1400) {
+  const command: Command = async (bytes, count = 0, timeout = 1400) => {
     await writer.write(new Uint8Array([...bytes, 0x20]))
     const deadline = performance.now() + timeout
     while (buffer.length < count + 2) {
       if (failure || performance.now() > deadline)
-        throw Error(failure || "No bootloader response. Check the board, USB cable and port.")
+        throw Error(failure || "The board stopped answering. Check the USB cable, then upload again.")
       await sleep(4)
     }
     const response = buffer.splice(0, count + 2)
@@ -61,7 +79,6 @@ export async function flashUno(port: SerialPort, hex: string, report: Progress) 
     return response
   }
   try {
-    report("Connecting to Uno…")
     await port.setSignals({ dataTerminalReady: false, requestToSend: false })
     await sleep(80)
     await port.setSignals({ dataTerminalReady: true, requestToSend: true })
@@ -72,12 +89,34 @@ export async function flashUno(port: SerialPort, hex: string, report: Progress) 
         await command([0x30], 0, 110)
         break
       } catch (e) {
-        if (n === 5 || failure) throw e
+        if (failure) throw e
+        if (n === 5) throw new NoAnswer()
       }
     }
     await command([0x50])
     const signature = await command([0x75], 3)
-    if (signature.join() !== "30,149,15") throw Error("Not an ATmega328P. Upload stopped before writing.")
+    if (signature.join() !== "30,149,15")
+      throw Error("This board has a different chip than an Uno or Nano (ATmega328P). Nothing was written to it.")
+    await work(command)
+    await command([0x51])
+  } finally {
+    await reader.cancel().catch(() => {})
+    await pump
+    reader.releaseLock()
+    writer.releaseLock()
+    await port.close()
+  }
+}
+
+/** Asks a board whether it is an Uno or Nano. This restarts the board, but writes nothing. Returns its upload speed. */
+export const identify = (port: SerialPort) => withBootloader(port, async () => {})
+
+export async function flashUno(port: SerialPort, hex: string, report: Progress) {
+  const data = readHex(hex)
+  report("Connecting to the board…")
+  await withBootloader(port, async (command, speed) => {
+    if (speed === 57600 && data.length > OLD_NANO_LIMIT)
+      throw Error("This sketch is too large for this Nano. Its limit is 30,720 bytes. Nothing was written.")
     for (const verify of [false, true]) {
       for (let i = 0; i < data.length; i += 128) {
         report((verify ? "Verifying " : "Writing ") + Math.floor((100 * i) / data.length) + "%")
@@ -90,14 +129,7 @@ export async function flashUno(port: SerialPort, hex: string, report: Progress) 
         }
       }
     }
-    await command([0x51])
-  } finally {
-    await reader.cancel().catch(() => {})
-    await pump
-    reader.releaseLock()
-    writer.releaseLock()
-    await port.close()
-  }
+  })
 }
 
 // Arduino-ESP32 default 4 MB merged image. Skip padding and the NVS region.

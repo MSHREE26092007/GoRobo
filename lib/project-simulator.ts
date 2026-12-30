@@ -224,6 +224,19 @@ export function normalizeCatalogText(value: string): string {
     .trim()
 }
 
+/** Cleaning up the text of thousands of products takes long, so it is done once for each product. */
+const cleanTexts = new WeakMap<Product, { name: string; category: string; description: string }>()
+function cleanText(prod: Product) {
+  let text = cleanTexts.get(prod)
+  if (!text) {
+    text = { name: normalizeCatalogText(prod.name), category: prod.category.toLowerCase(), description: normalizeCatalogText(prod.description || "") }
+    cleanTexts.set(prod, text)
+  }
+  return text
+}
+/** What was found in a product list. A new list, with new prices or stock, starts empty. */
+const found = new WeakMap<Product[], Map<string, Product | null>>()
+
 /**
  * Resolves a real verified Product from the active catalog using ranked phrase/token matching.
  * Never returns synthetic non-catalog SKUs so backend order pricing always succeeds.
@@ -233,6 +246,15 @@ export function resolveCatalogProduct(
   matchTerms: string[],
   preferredCategories: string[] = []
 ): Product | null {
+  let known = found.get(catalog)
+  if (!known) found.set(catalog, (known = new Map()))
+  const key = JSON.stringify([matchTerms, preferredCategories])
+  let match = known.get(key)
+  if (match === undefined) known.set(key, (match = searchCatalog(catalog, matchTerms, preferredCategories)))
+  return match
+}
+
+function searchCatalog(catalog: Product[], matchTerms: string[], preferredCategories: string[]): Product | null {
   const pool = catalog.length > 0 ? catalog : localProducts
   const normalizedTerms = matchTerms.map(normalizeCatalogText).filter(Boolean)
   if (normalizedTerms.length === 0) return null
@@ -244,9 +266,7 @@ export function resolveCatalogProduct(
     let bestScore = -1
 
     for (const prod of list) {
-      const nameNorm = normalizeCatalogText(prod.name)
-      const catNorm = prod.category.toLowerCase()
-      const descNorm = normalizeCatalogText(prod.description || "")
+      const { name: nameNorm, category: catNorm, description: descNorm } = cleanText(prod)
 
       let score = 0
       let primaryHit = false

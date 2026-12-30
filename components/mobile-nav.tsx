@@ -38,7 +38,7 @@ import { MenuSearch } from "@/components/menu-search"
 
 /** Mobile bottom navigation bar and slide-over menu drawer (`< md`). */
 export function MobileNavigation() {
-  const { activeCategory, setActiveCategory, setSearchQuery, isMobileMenuOpen, setMobileMenuOpen } =
+  const { activeCategory, setActiveCategory, showCategory, setSearchQuery, isMobileMenuOpen, setMobileMenuOpen } =
     useCatalog()
   const { count: cartCount } = useCart()
   const { user, isAuthenticated, openAuthModal, signOut } = useAuth()
@@ -115,18 +115,8 @@ export function MobileNavigation() {
   }
 
   const selectCategory = (category: string | null) => {
-    setSearchQuery("")
-    setActiveCategory(category)
-    setMobileMenuOpen(false)
-    if (pathname !== "/") {
-      router.push("/")
-      return
-    }
-    requestAnimationFrame(() => {
-      document
-        .getElementById("catalog-section")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" })
-    })
+    showCategory(category)
+    if (pathname !== "/") router.push("/", { scroll: false })
   }
 
   const isDrawerRouteActive =

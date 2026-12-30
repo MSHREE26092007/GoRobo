@@ -58,7 +58,6 @@ import { MenuSearch } from "@/components/menu-search"
 
 type SiteSidebarProps = {
   activeCategory: string | null
-  onSelectCategory: (category: string | null) => void
   isOpen: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -152,7 +151,6 @@ function SidebarFooterContent({
 
 export function SiteSidebar({
   activeCategory,
-  onSelectCategory,
   isOpen,
   onOpenChange,
 }: SiteSidebarProps) {
@@ -161,7 +159,7 @@ export function SiteSidebar({
   const pathname = usePathname()
   const { count: cartCount } = useCart()
   const { user, isAuthenticated, openAuthModal, signOut } = useAuth()
-  const { items: catalogItems, source: catalogSource, setSearchQuery } = useCatalog()
+  const { items: catalogItems, source: catalogSource, showCategory } = useCatalog()
 
   const liveCategoryCounts = useMemo(() => {
     if (catalogSource === "loading") return null
@@ -174,9 +172,8 @@ export function SiteSidebar({
   }, [catalogItems, catalogSource])
 
   const selectCategory = (category: string | null) => {
-    setSearchQuery("")
-    onSelectCategory(category)
-    if (pathname !== "/") router.push("/")
+    showCategory(category)
+    if (pathname !== "/") router.push("/", { scroll: false })
   }
 
   return (

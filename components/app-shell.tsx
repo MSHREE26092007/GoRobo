@@ -1,6 +1,8 @@
 "use client"
 
-import { usePathname } from "next/navigation"
+import { useEffect } from "react"
+import { usePathname, useRouter } from "next/navigation"
+import { SHOP_NAV_ITEMS } from "@/lib/navigation"
 import { CatalogProvider, useCatalog } from "@/components/catalog-context"
 import { CartProvider } from "@/components/cart-context"
 import { AuthProvider } from "@/components/auth-context"
@@ -19,11 +21,24 @@ import { LocationPickerModal } from "@/components/location/LocationPickerModal"
 import { VoiceAgentProvider } from "@/components/voice/VoiceAgentContext"
 import { FloatingVoiceButton } from "@/components/voice/FloatingVoiceButton"
 
+/** Pages that need a sign-in are left out: they cannot be prepared for a visitor. */
+const MENU_PAGES = SHOP_NAV_ITEMS.map((item) => item.href).filter((href) => !/^\/(?:dashboard|received-photos)/.test(href))
+
 function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const { activeCategory, setActiveCategory, isSidebarOpen, setSidebarOpen } = useCatalog()
+  const { activeCategory, isSidebarOpen, setSidebarOpen } = useCatalog()
 
-  if (pathname?.startsWith("/admin")) {
+  const router = useRouter()
+  const inShop = !pathname?.startsWith("/admin")
+
+  // The menu's pages load ahead once the visitor's own page has settled, so a click opens them at once.
+  useEffect(() => {
+    if (!inShop || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
+    const wait = setTimeout(() => MENU_PAGES.forEach((href) => router.prefetch(href)), 2500)
+    return () => clearTimeout(wait)
+  }, [inShop, router])
+
+  if (!inShop) {
     return (
       <>
         {children}
@@ -41,7 +56,6 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       <ElectricPinTrail />
       <SiteSidebar
         activeCategory={activeCategory}
-        onSelectCategory={setActiveCategory}
         isOpen={isSidebarOpen}
         onOpenChange={setSidebarOpen}
       />
