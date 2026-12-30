@@ -58,6 +58,10 @@ export async function GET(req: NextRequest) {
 
   const { record } = await getEffectiveGoogleAuthSettings()
   const directGoogle = Boolean(record.google_client_id && record.google_client_secret)
+  // Supabase is for customers only, so staff go back to where the password works.
+  if (!directGoogle && safeNext === "/admin") {
+    return NextResponse.redirect(origin + "/admin/login?problem=google-off")
+  }
   if (!directGoogle && (await getSupabaseProviders()).google) {
     try {
       const supabase = await createSupabaseServerClient()

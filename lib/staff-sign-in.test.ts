@@ -5,6 +5,19 @@ import { createOAuthUserSessionToken, createUserSessionToken } from "@/lib/secur
 import { POST as adminAuth } from "@/app/api/admin/auth/route"
 import { GET as startGoogle } from "@/app/api/auth/google/route"
 import { GET as finishGoogle } from "@/app/api/auth/google/callback/route"
+import AdminPage from "@/app/admin/page"
+
+const browser = vi.hoisted(() => ({ session: "" }))
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({
+    get: (name: string) => (name === "gorobo_user_session" && browser.session ? { name, value: browser.session } : undefined),
+    getAll: () => [],
+    set: () => {},
+  }),
+}))
+vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error(`sent to ${to}`) } }))
+vi.mock("@/app/admin/AdminClientDashboard", () => ({ AdminClientDashboard: () => null }))
 
 const SITE = "https://go-robo.vercel.app"
 const OWNER = "owner@example.com"
@@ -122,15 +135,61 @@ describe("the way through Google", () => {
   })
 })
 
+describe("opening the staff screen", () => {
+  const open = async (email?: string, daysLater = 0) => {
+    browser.session = email ? createOAuthUserSessionToken({ userId: "usr_google_1", email }) : ""
+    if (daysLater) vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + daysLater * DAY })
+    return AdminPage().then(() => "open", (error: Error) => error.message)
+  }
+
+  it("works for a listed person", async () => {
+    expect(await open(OWNER)).toBe("open")
+  })
+
+  it("tells a stranger that the account is not on the list", async () => {
+    expect(await open("stranger@example.com")).toBe("sent to /admin/login?problem=not-staff")
+  })
+
+  it("does not tell a listed person that, when only their 7 days are over", async () => {
+    expect(await open(OWNER, 8)).toBe("sent to /admin/login")
+  })
+
+  it("asks anyone else to sign in", async () => {
+    expect(await open()).toBe("sent to /admin/login")
+  })
+})
+
+describe("when Google sign-in is not set up", () => {
+  const start = async (next: string) => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "")
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "")
+    const res = await startGoogle(new NextRequest(`${SITE}/api/auth/google?next=${encodeURIComponent(next)}`, { headers: { "x-forwarded-host": "go-robo.vercel.app" } }))
+    return res.headers.get("location")
+  }
+
+  it("keeps staff on the staff sign-in, where the password works", async () => {
+    expect(await start("/admin")).toBe(`${SITE}/admin/login?problem=google-off`)
+  })
+
+  it("keeps customers on their own sign-in", async () => {
+    expect(await start("/dashboard/orders")).toBe(`${SITE}/login?next=%2Fdashboard%2Forders&auth_error=google_not_configured`)
+  })
+})
+
 describe("signing out of the staff screen", () => {
-  const signOut = async (email: string) => {
+  const signOut = async (email: string, daysLater = 0) => {
     const token = createOAuthUserSessionToken({ userId: "usr_google_1", email })
+    if (daysLater) vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + daysLater * DAY })
     const res = await adminAuth(new NextRequest(`${SITE}/api/admin/auth`, { method: "POST", headers: { cookie: `gorobo_user_session=${token}`, "content-type": "application/json" }, body: JSON.stringify({ action: "logout" }) }))
     return res.cookies.getAll().filter((c) => c.maxAge === 0).map((c) => c.name).sort()
   }
 
   it("ends a Google sign-in too, or the screen would open again by itself", async () => {
     expect(await signOut(OWNER)).toEqual(["gorobo_admin_session", "gorobo_user_session"])
+  })
+
+  it("ends it also when the screen was left open for more than 7 days", async () => {
+    expect(await signOut(OWNER, 8)).toEqual(["gorobo_admin_session", "gorobo_user_session"])
   })
 
   it("leaves a customer's own sign-in alone", async () => {

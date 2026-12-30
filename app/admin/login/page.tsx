@@ -6,6 +6,7 @@ import { ShieldCheck, Lock, Loader2, AlertCircle } from "lucide-react"
 const PROBLEMS: Record<string, string> = {
   "not-staff": "This Google account is not on the staff list. Choose another account, or ask the shop owner to add this email.",
   google: "The Google sign-in was not finished. Try again.",
+  "google-off": "Google sign-in is not set up. Use the staff password.",
 }
 
 export default function AdminLoginPage({ searchParams }: { searchParams: Promise<{ problem?: string }> }) {

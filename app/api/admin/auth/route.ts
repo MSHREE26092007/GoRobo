@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server"
 import { createAdminSessionToken, getAdminTokenSigningSecret, parseVerifiedUserSessionToken, safeTimingCompare } from "@/lib/security"
-import { isStaffSession } from "@/lib/staff-emails"
+import { isListedStaff } from "@/lib/staff-emails"
 import { isAuthorizedAdminRequest } from "@/lib/auth-server"
 import { getClientIp } from "@/lib/rate-limit"
 import { guardApiRequest } from "@/lib/api-guard"
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
         maxAge: 0,
       })
       // Staff who came in with Google: without this, the staff screen would open again by itself.
-      if (isStaffSession(parseVerifiedUserSessionToken(req.cookies.get("gorobo_user_session")?.value))) {
+      if (isListedStaff(parseVerifiedUserSessionToken(req.cookies.get("gorobo_user_session")?.value))) {
         res.cookies.set("gorobo_user_session", "", {
           httpOnly: true,
           secure: process.env.NODE_ENV === "production",
