@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
+import { jumpToId } from "@/components/3d/scroll-to"
 import {
   ArrowUp,
   ArrowUpDown,
@@ -112,6 +113,8 @@ export function Catalog() {
     setSearchQuery: setQuery,
     searchRequest,
     completeSearch,
+    listRequest,
+    completeList,
   } = useCatalog()
   const [debouncedQuery, setDebouncedQuery] = useState("")
   const [sort, setSort] = useState<SortKey>("featured")
@@ -149,6 +152,16 @@ export function Catalog() {
     })
     return () => cancelAnimationFrame(frame)
   }, [searchRequest, completeSearch])
+
+  useEffect(() => {
+    if (listRequest === null) return
+    // Wait until the mobile drawer releases its scroll lock and restores focus.
+    const frame = requestAnimationFrame(() => {
+      jumpToId("catalog-section")
+      completeList(listRequest)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [listRequest, completeList])
 
   useEffect(() => {
     setCategoryScanKey((k) => k + 1)

@@ -2,12 +2,13 @@
 
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
 
-import Device from "./Device"
+import Device, { type DeviceHandle, type Firmware } from "./Device"
 import { espSegments } from "./flash"
 
 import { download } from "./download"
 import Coach from "./Coach"
 import { diagnostics, hint } from "./diagnostics"
+import { includesLibrary, LIBRARIES, prepareSketch, serialSpeed } from "./sketch"
 
 const UnoDebugger = lazy(() => import("./UnoDebugger"))
 
@@ -42,6 +43,58 @@ void setup() {
 
 void loop() {
   digitalWrite(LED_BUILTIN, !digitalRead(2));
+}
+`,
+  "Servo sweep": `// Servo signal wire to D9. Power it from 5V and GND.
+#include <Servo.h>
+Servo servo;
+
+void setup() {
+  servo.attach(9);
+}
+
+void loop() {
+  servo.write(0);
+  delay(1000);
+  servo.write(90);
+  delay(1000);
+}
+`,
+  "Distance sensor": `// HC-SR04: TRIG to D9, ECHO to D10. Open Serial Monitor at 9600 baud.
+const int TRIG = 9;
+const int ECHO = 10;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  Serial.print(readDistance());
+  Serial.println(" cm");
+  delay(250);
+}
+
+float readDistance() {
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  return pulseIn(ECHO, HIGH, 30000) * 0.0343 / 2;
+}
+`,
+  "LCD 16x2": `// LCD without an I2C board: RS D12, E D11, D4-D7 to D5, D4, D3, D2.
+#include <LiquidCrystal.h>
+LiquidCrystal lcd(12, 11, 5, 4, 3, 2);
+
+void setup() {
+  lcd.begin(16, 2);
+  lcd.print("Hello, GoRoBo");
+}
+
+void loop() {
+  lcd.setCursor(0, 1);
+  lcd.print(millis() / 1000);
 }
 `,
 }
@@ -93,6 +146,8 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
   const worker = useRef<Worker | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const gutter = useRef<HTMLPreElement>(null)
+  const device = useRef<DeviceHandle>(null)
+  const waiting = useRef<((firmware: Firmware | null) => void) | null>(null)
 
   const editor = useRef<HTMLTextAreaElement>(null)
   const panel = useRef<HTMLElement>(null)
@@ -147,8 +202,10 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
     }
   }
 
-  function finish(message: string, error = false) {
+  function finish(message: string, error = false, firmware: Firmware | null = null) {
     stop()
+    waiting.current?.(firmware)
+    waiting.current = null
     setBusy(false)
     setStatus(message)
     setFailed(error)
@@ -174,7 +231,7 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
       if (request.current !== task) return
       const app = espSegments(data)[3]
       setBin(data)
-      finish("ESP32 compiled · " + app.data.length.toLocaleString() + " bytes of application firmware")
+      finish("ESP32 compiled · " + app.data.length.toLocaleString() + " bytes of application firmware", false, { bin: data })
     } catch (e) {
       if (request.current !== task) return
       finish(
@@ -229,12 +286,28 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
         if (data.progress) return setStatus(data.progress)
         if (data.error) return finish(data.error, true)
         setHex(data.hex)
-        finish(`Compiled successfully · ${data.flashBytes} / 32,256 bytes of flash\n${data.log}`.trim())
+        finish(`Compiled successfully · ${data.flashBytes} / 32,256 bytes of flash\n${data.log}`.trim(), false, { hex: data.hex })
       }
-      task.postMessage(code)
+      prepareSketch(code, async (file) => {
+        const res = await fetch("/arduino-lib/" + file)
+        if (!res.ok) throw Error()
+        return res.text()
+      }).then(
+        (source) => task.postMessage(source),
+        () => worker.current === task && finish("A library could not be loaded. Check your connection and try again.", true),
+      )
     } catch {
       finish("Browser workers are unavailable. Try a current browser.", true)
     }
+  }
+
+  /** For the upload: the firmware that is ready, or else a new one. */
+  function build(): Promise<Firmware | null> {
+    if (esp ? bin : hex) return Promise.resolve(esp ? { bin: bin! } : { hex })
+    return new Promise((resolve) => {
+      waiting.current = resolve
+      compile()
+    })
   }
 
   return (
@@ -252,14 +325,14 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
             disabled={busy || locked}
             onChange={(e) => onBoard(e.target.value === "esp")}
           >
-            <option value="uno">Arduino Uno R3 · ATmega328P</option>
+            <option value="uno">Arduino Uno or Nano · ATmega328P</option>
             <option value="esp">ESP32 Dev Module · 4 MB</option>
           </select>
         </div>
         <p className="my-4 text-sm text-slate-300">
           {esp
             ? "Classic ESP32 only · Default 4 MB partition scheme. Use the local helper to compile or import trusted merged firmware."
-            : "Compile in your browser. The first build downloads about 11 MB from npm. Compilation runs locally."}
+            : "Write, compile and upload from this page, with nothing to install. The first compile downloads about 11 MB."}
         </p>
         <Coach esp={esp} disabled={busy || locked} apply={apply} />
         {esp && (
@@ -356,6 +429,27 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
               <option key={name}>{name}</option>
             ))}
           </select>
+          {!esp && (
+            <select
+              aria-label="Include library"
+              className={button + " bg-[#122625]"}
+              value=""
+              disabled={busy || locked}
+              onChange={(e) => {
+                const line = e.target.value
+                if (line && !includesLibrary(code, line)) edit(line + "\n" + code)
+              }}
+            >
+              <option value="" disabled>
+                Include library
+              </option>
+              {Object.entries(LIBRARIES).map(([name, line]) => (
+                <option key={name} value={line}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
           <button className={button} onClick={() => download(code, "Sketch.ino")}>
             Download .ino
           </button>
@@ -383,13 +477,22 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
           >
             Debugger
           </button>
-          <button
-            className="rounded-lg bg-emerald-300 px-5 py-2 font-bold text-slate-950 hover:bg-emerald-200 disabled:opacity-50 sm:ml-auto"
-            disabled={locked || (!busy && (!code.trim() || (esp && !token)))}
-            onClick={() => (busy ? finish("Build cancelled") : compile())}
-          >
-            {busy ? "Cancel" : "Compile"}
-          </button>
+          <div className="flex gap-2 sm:ml-auto">
+            <button
+              className="rounded-lg border border-emerald-300 px-5 py-2 font-bold text-emerald-200 hover:bg-emerald-300/15 disabled:opacity-50"
+              disabled={(locked && !busy) || (!busy && (!code.trim() || (esp && !token)))}
+              onClick={() => (busy ? finish("Build cancelled") : compile())}
+            >
+              {busy ? "Cancel" : "Compile"}
+            </button>
+            <button
+              className="rounded-lg bg-emerald-300 px-5 py-2 font-bold text-slate-950 hover:bg-emerald-200 disabled:opacity-50"
+              disabled={busy || !((esp && bin) || (code.trim() && (!esp || token)))}
+              onClick={() => device.current?.upload()}
+            >
+              Upload
+            </button>
+          </div>
         </div>
         {backup && backup.after === code && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-3 py-2 text-sm">
@@ -521,12 +624,21 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
             </pre>
           </div>
         </section>
-        <Device esp={esp} hex={hex} bin={bin} busy={busy} lock={setLocked} />
+        <Device
+          ref={device}
+          esp={esp}
+          speed={serialSpeed(code)}
+          ready={esp ? !!(bin || token) : !!code.trim()}
+          busy={busy}
+          build={build}
+          lock={setLocked}
+        />
         {!esp && (
           <>
             <p className="mt-4 text-sm text-slate-300">
-              Uno R3 with Optiboot only. Define helper functions before use or add prototypes. Only bundled
-              libraries are available.
+              For the Uno, and the Nano with an ATmega328P chip. The Mega, Leonardo and Uno R4 cannot be uploaded from
+              here. Libraries: Servo, LiquidCrystal, Wire, SPI, SoftwareSerial, EEPROM, Stepper and DHT. Other libraries,
+              such as LiquidCrystal_I2C, need the Arduino app.
             </p>
             <a
               className="mt-3 inline-block text-xs text-emerald-300 underline"
