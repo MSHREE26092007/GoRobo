@@ -55,6 +55,7 @@ const packageJson = {
     "next": "16.3.0",
     "react": "^19",
     "react-dom": "^19",
+    "sharp": "0.35.6",
     "tailwind-merge": "^3.3.1",
     "xlsx": "^0.18.5"
   },
@@ -113,6 +114,9 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-supabase-url.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
 
+# Postgres Database Connection (Server-only — the same one as the Go RoBo Store; product photos need it)
+DATABASE_URL=postgresql://user:password@your-neon-host/your-database
+
 # Admin Secret Key (Server-only — set a strong passkey; NEVER use NEXT_PUBLIC_)
 ADMIN_SECRET_KEY=replace-with-strong-admin-password
 
@@ -139,6 +143,9 @@ copyFile('lib/site.ts')
 copyFile('lib/rate-limit.ts')
 copyFile('lib/email.ts')
 copyFile('lib/products.ts')
+copyFile('lib/product-picture.ts')
+copyFile('lib/product-photos.ts')
+copyFile('lib/shrink-photo.ts')
 
 // 3. Components
 copyFile('components/HyperlocalRadarView.tsx')
@@ -148,6 +155,9 @@ copyFile('components/gorobo-logo.tsx')
 // 4. Admin UI Pages
 copyFile('app/admin/AdminClientDashboard.tsx')
 copyFile('app/admin/AdminComponentsTab.tsx')
+copyFile('app/admin/ProductPhotoField.tsx')
+copyFile('app/api/admin/components/photo/route.ts')
+copyFile('app/product-photos/[id]/[file]/route.ts')
 copyFile('app/admin/AdminInvoicesTab.tsx')
 copyFile('app/admin/layout.tsx')
 copyFile('app/admin/page.tsx')
@@ -270,7 +280,7 @@ npm install
 \`\`\`
 
 ### 3. Environment Setup
-Copy the sample environment file and configure your Supabase keys:
+Copy the sample environment file and configure your Supabase keys and the store's Postgres connection:
 \`\`\`bash
 cp .env.example .env.local
 \`\`\`
@@ -280,6 +290,7 @@ Fill in:
 NEXT_PUBLIC_SUPABASE_URL=https://your-supabase-url.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+DATABASE_URL=postgresql://user:password@your-neon-host/your-database
 ADMIN_SECRET_KEY=replace-with-strong-admin-password
 \`\`\`
 

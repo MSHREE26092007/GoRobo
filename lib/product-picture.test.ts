@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
-import { DRAWINGS, drawingOf, isDrawing, ownPicture } from "@/lib/product-picture"
+import { DRAWINGS, drawingOf, isDrawing, isUploaded, ownPicture } from "@/lib/product-picture"
 import { mapDbProductToProduct } from "@/lib/products-db"
 import { products } from "@/lib/products"
 
@@ -90,7 +90,7 @@ describe("the public catalogue file", () => {
     const folder = join(PUBLIC, "data/catalog")
     const manifest = JSON.parse(readFileSync(join(folder, "manifest.json"), "utf8"))
     const parts: { image: string }[] = JSON.parse(readFileSync(join(folder, manifest.files.index), "utf8"))
-    const missing = [...new Set(parts.map((p) => p.image))].filter((image) => !image.startsWith("/images/") || image.includes("_placeholder") || !existsSync(join(PUBLIC, image)))
+    const missing = [...new Set(parts.map((p) => p.image))].filter((image) => !isUploaded(image)).filter((image) => !image.startsWith("/images/") || image.includes("_placeholder") || !existsSync(join(PUBLIC, image)))
     expect(parts.length).toBe(manifest.count)
     expect(missing).toEqual([])
   })
