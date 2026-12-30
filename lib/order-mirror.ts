@@ -1,12 +1,13 @@
 import { queryNeon } from "./postgres-db"
+import { GOROBO_SUPABASE_URL, isSupabaseCloudConfigured } from "./supabase-config"
 
-const destination = "https://bgbnwzwxsphilmgrvkla.supabase.co/functions/v1/gorobo-order-sync"
+const destination = GOROBO_SUPABASE_URL + "/functions/v1/gorobo-order-sync"
 
 // Every order change is queued in the same transaction as the Neon write.
 // Concurrent checkout and admin refreshes can safely deliver the same revision.
 export async function syncPendingOrders() {
-  const token = process.env.ORDER_MIRROR_TOKEN
-  if (!token) return false
+  const token = process.env.GOROBO_ORDER_MIRROR_TOKEN
+  if (!token || !isSupabaseCloudConfigured()) return false
 
   try {
     const rows = await queryNeon<{ id: string; sync_revision: string }>(

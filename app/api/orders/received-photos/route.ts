@@ -1,7 +1,7 @@
 import { queryNeon } from "@/lib/postgres-db"
 import { NextRequest } from "next/server"
 import { findOrderByTracking } from "@/lib/orders-db"
-import { resolveOrderItemName, type Order } from "@/lib/orders-local"
+import { resolveOrderItemName } from "@/lib/orders-local"
 import {
   deleteReceivedPhoto,
   getAllReceivedPhotos,
@@ -37,12 +37,17 @@ export async function GET(req: NextRequest) {
   if (blocked) return blocked
 
   try {
+    const session = await getAuthenticatedSession(req)
+    if (!session.authenticated || !session.userId) {
+      return jsonWithCors(req, { success: false, error: "Please sign in to view delivery photos." }, { status: 401 })
+    }
+    const isAdmin = session.role === "admin"
     const { searchParams } = new URL(req.url)
     const showAll = searchParams.get("all") === "1"
 
     if (showAll) {
-      if (!(await isAuthorizedAdminRequest(req))) {
-        return jsonWithCors(req, { success: false, error: "Unauthorized" }, { status: 401 })
+      if (!isAdmin) {
+        return jsonWithCors(req, { success: false, error: "Unauthorized" }, { status: 403 })
       }
       const photos = await getAllReceivedPhotos(80)
       return jsonWithCors(req, { success: true, count: photos.length, photos })
@@ -63,21 +68,18 @@ export async function GET(req: NextRequest) {
       return jsonWithCors(req, { success: false, error: "Order not found" }, { status: 404 })
     }
 
-    const [isAdmin, session, enrichedItems] = await Promise.all([
-      isAuthorizedAdminRequest(req),
-      getAuthenticatedSession(req),
+    if (!isOrderOwnedBySession(session, order)) {
+      return jsonWithCors(req, { success: false, error: "Order not found" }, { status: 404 })
+    }
+    const [enrichedItems, rawPhotos] = await Promise.all([
       enrichOrderItemsWithFullNames(order.items || []),
+      getReceivedPhotosByOrder(order.id, order.tracking_number),
     ])
-    const canViewPhotos = isAdmin || isOrderOwnedBySession(session, order)
-
-    const rawPhotos = canViewPhotos
-      ? await getReceivedPhotosByOrder(order.id, order.tracking_number)
-      : []
     const photos = isAdmin
       ? rawPhotos
       : rawPhotos.map((p) => ({ ...p, customer_name: maskCustomerName(p.customer_name) }))
 
-    const [proof] = canViewPhotos && order.status === "delivered"
+    const [proof] = order.status === "delivered"
       ? await queryNeon("SELECT verified_at, attempts FROM public.parcel_receipts WHERE order_id::text = $1", [order.id])
       : []
     return jsonWithCors(req, {
@@ -97,7 +99,7 @@ export async function GET(req: NextRequest) {
           quantity: it.quantity,
           price: it.price || 0,
         })),
-        requires_auth: !canViewPhotos,
+        requires_auth: false,
         parcel_verified: Boolean(proof?.verified_at),
         code_issued: Boolean(proof),
         code_locked: Number(proof?.attempts) >= 5,
@@ -124,6 +126,10 @@ export async function POST(req: NextRequest) {
   if (blocked) return blocked
 
   try {
+    const session = await getAuthenticatedSession(req)
+    if (!session.authenticated || !session.userId) {
+      return jsonWithCors(req, { success: false, error: "Please sign in to upload delivery photos." }, { status: 401 })
+    }
     const rawBody = await req.json().catch(() => null)
     const parsed = receivedPhotoSubmissionSchema.safeParse(rawBody)
     if (!parsed.success) {
@@ -143,21 +149,8 @@ export async function POST(req: NextRequest) {
       return jsonWithCors(req, { success: false, error: "Order not found" }, { status: 404 })
     }
 
-    const [isAdmin, session] = await Promise.all([
-      isAuthorizedAdminRequest(req),
-      getAuthenticatedSession(req),
-    ])
-    const isOwner = isOrderOwnedBySession(session, order)
-
-    if (!isAdmin && !isOwner) {
-      return jsonWithCors(
-        req,
-        {
-          success: false,
-          error: "Please sign in with the email or mobile number used on this order to upload delivery photos.",
-        },
-        { status: session.authenticated ? 403 : 401 }
-      )
+    if (!isOrderOwnedBySession(session, order)) {
+      return jsonWithCors(req, { success: false, error: "Order not found" }, { status: 404 })
     }
 
     const [proof] = await queryNeon(
@@ -210,7 +203,7 @@ export async function POST(req: NextRequest) {
       })
     }
 
-    const maskedSaved = isAdmin
+    const maskedSaved = session.role === "admin"
       ? saved
       : saved.map((p) => ({ ...p, customer_name: maskCustomerName(p.customer_name) }))
     return jsonWithCors(

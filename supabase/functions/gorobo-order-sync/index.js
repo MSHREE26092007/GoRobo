@@ -1,6 +1,7 @@
-const fingerprint = "25e412cf26090b86341055031af4649ffcaf0046dca37beae401594f9990540b"
+const fingerprint = Deno.env.get("GOROBO_ORDER_MIRROR_SHA256")
 
 Deno.serve(async req => {
+  if (!fingerprint || Deno.env.get("SUPABASE_URL") !== "https://iftjfycerfievnxmosjy.supabase.co") return new Response(null, { status: 503 })
   if (req.method !== "POST") return new Response(null, { status: 405 })
   const token = req.headers.get("authorization")?.match(/^Bearer ([a-f0-9]{64})$/)?.[1]
   if (!token) return new Response(null, { status: 401 })

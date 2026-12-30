@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createServerClient } from "@supabase/ssr"
+import { isCustomerPage } from "@/lib/customer-routes"
+import { hasSupabaseSession, supabaseAuthConfig } from "@/lib/supabase-config"
 import { rejectDisallowedOrigin } from "@/lib/cors"
 
 export async function proxy(req: NextRequest) {
@@ -14,31 +16,31 @@ export async function proxy(req: NextRequest) {
   let res = NextResponse.next({ request: req })
 
   // 2. Refresh @supabase/ssr session cookies securely across app navigation when a session cookie exists
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseAnonKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-  const hasSupabaseSessionCookie = req.cookies
-    .getAll()
-    .some((c) => c.name.startsWith("sb-") && Boolean(c.value))
-
-  if (
-    supabaseUrl &&
-    supabaseAnonKey &&
-    hasSupabaseSessionCookie &&
-    !pathname.startsWith("/_next/") &&
-    !pathname.startsWith("/api/gorobo/")
-  ) {
+  const auth = supabaseAuthConfig()
+  if (auth && hasSupabaseSession(req.cookies.getAll()) &&
+      !pathname.startsWith("/_next/") && !pathname.startsWith("/api/") &&
+      pathname !== "/auth/callback") {
     const isProd = process.env.NODE_ENV === "production"
     try {
-      const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+      const supabase = createServerClient(auth.url, auth.key, {
+        global: {
+          fetch: (input, init) => fetch(input, {
+            ...init, cache: "no-store", signal: AbortSignal.timeout(4000),
+          }),
+        },
         cookies: {
           getAll() {
             return req.cookies.getAll()
           },
-          setAll(cookiesToSet) {
+          setAll(cookiesToSet, headers) {
             cookiesToSet.forEach(({ name, value }) => req.cookies.set(name, value))
+            const previous = res
             res = NextResponse.next({ request: req })
+            previous.cookies.getAll().forEach(cookie => res.cookies.set(cookie))
+            for (const key of ["Cache-Control", "Pragma", "Expires"]) {
+              const value = headers[key] || previous.headers.get(key)
+              if (value) res.headers.set(key, value)
+            }
             cookiesToSet.forEach(({ name, value, options }) =>
               res.cookies.set(name, value, {
                 ...options,
@@ -52,19 +54,18 @@ export async function proxy(req: NextRequest) {
         },
       })
 
-      await Promise.race([
-        supabase.auth.getUser(),
-        new Promise<void>((resolve) => setTimeout(resolve, 4000)),
-      ])
+      // Refresh expiring cookies. Pages and APIs separately verify the user.
+      await supabase.auth.getClaims()
     } catch {
       // Allow public pages to render even if Supabase is transiently unreachable
     }
   }
 
   // 3. Anti-scraping & sensitive route indexing protection
-  if (pathname.startsWith("/admin") || pathname.startsWith("/api/")) {
+  if (pathname.startsWith("/admin") || pathname.startsWith("/api/") ||
+      pathname.startsWith("/auth/") || isCustomerPage(pathname) || pathname === "/login") {
     res.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive")
-    res.headers.set("Cache-Control", "no-store, max-age=0")
+    res.headers.set("Cache-Control", "private, no-store, max-age=0")
   }
 
   res.headers.set("X-Content-Type-Options", "nosniff")

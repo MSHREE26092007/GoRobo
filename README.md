@@ -18,7 +18,7 @@
 | **Build Guides & Quotes** | `/projects`, `/estimate` | Curated robotics kit BOMs (FPV Quadcopter, 4WD Rover, SLAM UGV, Telemetry Node), 3D slicing/BOM quotation (`/api/quote`, `/api/ai/project-estimate`), and hardware detection (`/api/ai/hardware-detect`). |
 | **Live Order Tracking** | `/track` | Track by order code, phone lookup, or Porter/Rapido hyperlocal delivery links (`/api/track`, `/api/track/scrape`). |
 | **Customer Portal** | `/dashboard`, `/dashboard/orders`, `/dashboard/billing`, `/orders`, `/billing`, `/received-photos` | Authenticated customer order history, server-generated GST PDF tax invoices (`/api/pdf`), billing guide, and delivery proof photo uploads (`/api/orders/received-photos`). |
-| **Authentication** | `/api/auth/google`, `/api/auth/phone-otp`, `/api/auth/session` | Direct Google OAuth 2.0 + PKCE (Neon Postgres backed), Twilio Phone OTP, and Supabase fallback with signed `httpOnly` session cookies (`lib/security.ts`). |
+| **Authentication** | `/api/auth/google`, `/api/auth/phone-otp`, `/api/auth/session` | [Supabase Auth and protected pages](./docs/supabase-auth.md), existing direct Google accounts and phone OTP. Sessions use HttpOnly cookies. |
 | **Admin Operations** | `/admin`, `/admin/login` | Order & revenue management, inventory toggles, customer ledger, delivery photos, invoice manager, WhatsApp alerts (CallMeBot/Twilio), Direct Google OAuth setup, and Zoho CRM v8 sync/webhooks (`/api/admin/*`, `/api/webhooks/zoho-crm`). |
 | **AI Support & Voice Bot** | `/api/chat`, `/api/call`, `/api/voice/*` | AI assistant widget and Twilio voice agent with webhook signature verification, XML escaping, and transcript dispatch. |
 | **Company & Updates** | `/about`, `/hall-of-fame`, `/changelog` | Brand overview, community showcase, and platform changelog. |
@@ -86,7 +86,7 @@ The bundled catalog snapshot (`public/data/catalog/manifest.json`) indexes **6,6
 
 2. **Configure environment variables:**
    Copy `.env.example` to `.env.local` and populate your credentials (never commit `.env.local`):
-   - **Database:** `DATABASE_URL` (Neon Postgres) and/or `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+   - **Database:** `DATABASE_URL` (Neon Postgres) and/or `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
    - **Auth & Signing Secrets:** `ADMIN_SECRET_KEY`, `ADMIN_TOKEN_SECRET`, `USER_SESSION_SECRET` (required in production; ephemeral fallback only runs in dev/test)
    - **Optional Direct Google OAuth:** Configure in `/admin` → **Alerts & Google Auth** (saved to Neon `public.auth_settings`), or set `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET` with Authorized Redirect URI `https://go-robo.vercel.app/api/auth/google/callback`
    - **Optional AI / Comms / CRM:** `GEMINI_API_KEY`, `OPENAI_API_KEY`, `RESEND_API_KEY`, `TWILIO_*`, `ZOHO_*` (see [`.env.example`](./.env.example))

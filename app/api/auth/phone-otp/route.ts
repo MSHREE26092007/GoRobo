@@ -533,9 +533,7 @@ export async function POST(req: NextRequest) {
           const { data: list } = await admin.auth.admin.listUsers()
           const found = list?.users?.find(
             (u) =>
-              u.email === userEmail ||
-              u.phone === `+91${phone}` ||
-              u.user_metadata?.phone === phone
+              u.phone_confirmed_at && u.phone?.replace(/^\+/, "") === `91${phone}`
           )
 
           if (!found) {

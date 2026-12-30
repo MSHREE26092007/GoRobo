@@ -38,8 +38,8 @@ export async function GET(req: NextRequest) {
   if (session.userId !== "admin") {
     const neonProfile = await getUserProfileFromNeon({
       userId: session.userId,
-      email: session.email,
-      phone: session.phone,
+      email: session.verifiedEmail,
+      phone: session.verifiedPhone,
     }).catch(() => null)
 
     if (neonProfile) {
@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
       if (typeof neonProfile.avatar_url === "string" && neonProfile.avatar_url) {
         avatarUrl = neonProfile.avatar_url
       }
-    } else if (isSupabaseCloudConfigured()) {
+    } else if (isSupabaseCloudConfigured() && process.env.SUPABASE_SERVICE_ROLE_KEY) {
       try {
         const health = await isSupabaseReachable()
         if (health.reachable) {
@@ -80,7 +80,7 @@ export async function GET(req: NextRequest) {
         (v): v is Record<string, { uid?: string; phone?: string; addresses?: unknown[] }> =>
           Boolean(v && typeof v === "object" && !Array.isArray(v))
       )
-      const sessionPhoneKey = session.phone ? canonicalizePhoneIdentity(session.phone) : ""
+      const sessionPhoneKey = session.verifiedPhone ? canonicalizePhoneIdentity(session.verifiedPhone) : ""
       const directMatch =
         (sessionPhoneKey ? localPhoneUsers[sessionPhoneKey] : undefined) ||
         Object.values(localPhoneUsers).find(
@@ -105,7 +105,7 @@ export async function GET(req: NextRequest) {
         phone: session.phone || undefined,
         avatarUrl,
         role: session.role || "customer",
-        authProvider: session.provider === "phone_otp" ? "phone_otp" : "google",
+        authProvider: session.provider,
         savedAddresses,
       },
     },
@@ -126,7 +126,7 @@ export async function DELETE(req: NextRequest) {
 
   try {
     const supabase = await createSupabaseServerClient()
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: "local" })
   } catch {
     // proceed to expire cookies even if Supabase call errors
   }

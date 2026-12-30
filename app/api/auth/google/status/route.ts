@@ -2,7 +2,7 @@ import { NextRequest } from "next/server"
 import { guardApiRequest } from "@/lib/api-guard"
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors"
 import { getEffectiveGoogleAuthSettings, getGoogleCallbackUrl } from "@/lib/google-auth"
-import { isSupabaseReachable } from "@/lib/supabase-server"
+import { getSupabaseProviders } from "@/lib/supabase-login"
 
 export const dynamic = "force-dynamic"
 
@@ -24,11 +24,11 @@ export async function GET(req: NextRequest) {
 
   const [{ record }, supa] = await Promise.all([
     getEffectiveGoogleAuthSettings(),
-    isSupabaseReachable().catch(() => ({ configured: false, reachable: false })),
+    getSupabaseProviders(),
   ])
 
   const directGoogleConfigured = Boolean(record.google_client_id && record.google_client_secret)
-  const supabaseReachable = Boolean(supa.configured && supa.reachable)
+  const supabaseReachable = supa.google
 
   return jsonWithCors(
     req,

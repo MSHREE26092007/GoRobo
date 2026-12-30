@@ -6,8 +6,8 @@ import { createClient as createSupabaseClient, type SupabaseClient, type User } 
 import {
   type UserProfile,
   type MarketingSubscriber,
-  isSupabaseCloudConfigured,
 } from "./supabase"
+import { GOROBO_SUPABASE_URL, isSupabaseCloudConfigured, supabaseAuthConfig } from "./supabase-config"
 import { isPostgresConfigured, queryNeon } from "./postgres-db"
 import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "./local-store"
 
@@ -32,7 +32,7 @@ const SUPABASE_UNREACHABLE_COOLDOWN_MS = 60_000
  * subsequent queries in the same serverless invocation fail fast in 0ms.
  */
 export function markSupabaseUnavailable(reason = "Supabase endpoint unreachable"): void {
-  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "")
+  const url = GOROBO_SUPABASE_URL
   cachedReachability = {
     url,
     checkedAt: Date.now(),
@@ -79,11 +79,11 @@ export async function isSupabaseReachable(force = false): Promise<{
     return {
       configured: false,
       reachable: false,
-      reason: "Supabase project URL is not configured.",
+      reason: "Go-RoBo-Services project URL is missing or does not match.",
     }
   }
 
-  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "")
+  const url = GOROBO_SUPABASE_URL
   const now = Date.now()
   if (!force && cachedReachability && cachedReachability.url === url) {
     const ttl = cachedReachability.reachable
@@ -98,19 +98,20 @@ export async function isSupabaseReachable(force = false): Promise<{
     }
   }
 
-  const anonKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    ""
+  const anonKey = supabaseAuthConfig()?.key
+  if (!anonKey) {
+    return { configured: false, reachable: false, reason: "Supabase publishable key is missing." }
+  }
 
   try {
     const res = await fetch(`${url}/auth/v1/health`, {
       method: "GET",
-      headers: anonKey ? { apikey: anonKey } : undefined,
+      headers: { apikey: anonKey },
+      redirect: "error",
       signal: AbortSignal.timeout(SUPABASE_HEALTH_TIMEOUT_MS),
       cache: "no-store",
     })
-    const reachable = res.status < 500
+    const reachable = res.ok
     const reason = reachable ? undefined : `Supabase returned HTTP ${res.status}.`
     cachedReachability = { url, checkedAt: now, configured: true, reachable, reason }
     return { configured: true, reachable, reason }
@@ -134,9 +135,9 @@ export function getSupabaseAdmin(): SupabaseClient {
   if (typeof window !== "undefined") {
     throw new Error("getSupabaseAdmin() cannot be called in the browser")
   }
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || ""
+  const url = GOROBO_SUPABASE_URL
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ""
-  if (!url || !serviceKey) {
+  if (!isSupabaseCloudConfigured() || !serviceKey) {
     throw new Error("SUPABASE_SERVICE_ROLE_KEY or NEXT_PUBLIC_SUPABASE_URL is not configured")
   }
   if (!cachedAdminClient) {
@@ -160,14 +161,19 @@ export function getSupabaseAdmin(): SupabaseClient {
  * the Next.js cookie store using strict httpOnly/secure/sameSite="lax" attributes.
  */
 export async function createSupabaseServerClient() {
+  const config = supabaseAuthConfig()
+  if (!config) throw new Error("Go-RoBo-Services Auth is not configured")
   const cookieStore = await cookies()
   const isProd = process.env.NODE_ENV === "production"
   return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL || "",
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-      "",
+    config.url,
+    config.key,
     {
+      global: {
+        fetch: (input, init) => fetch(input, {
+          ...init, cache: "no-store", signal: AbortSignal.timeout(5000),
+        }),
+      },
       cookies: {
         getAll() {
           return cookieStore.getAll()
@@ -298,8 +304,8 @@ export async function syncUserProfileAndMarketing(user: User): Promise<{
       await attemptSupabaseSync(profile, subscriber)
       source = "supabase"
       console.log(`[marketing-sync] ✅ Cloud sync successful for ${email}`)
-    } catch (err: any) {
-      console.warn(`[marketing-sync] Cloud sync failed (${err.message}), using local fallback`)
+    } catch {
+      console.warn("[marketing-sync] Cloud sync failed, using local fallback")
     }
   }
 

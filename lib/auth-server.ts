@@ -1,3 +1,4 @@
+import { hasSupabaseSession } from "./supabase-config"
 import { cookies } from "next/headers"
 import { NextRequest } from "next/server"
 import {
@@ -7,7 +8,6 @@ import {
   isSupabaseReachable,
 } from "@/lib/supabase-server"
 import {
-  canonicalizePhoneIdentity,
   parseVerifiedUserSessionToken,
   verifyAdminRequest,
 } from "@/lib/security"
@@ -93,24 +93,20 @@ export async function getAuthenticatedSession(
   }
   const verifiedCustomSession = parseVerifiedUserSessionToken(signedToken)
 
-  // 2. Supabase SSR Auth (only attempt if a Supabase session cookie exists and Supabase is reachable)
+  // 2. Supabase SSR Auth (verify the current user directly, independent of database health)
   try {
     const cookieList =
       req && req instanceof NextRequest
         ? req.cookies.getAll()
         : (await cookies()).getAll()
-    const hasSupabaseCookie = cookieList.some(
-      (c) => c.name.startsWith("sb-") && Boolean(c.value)
-    )
-
-    if (hasSupabaseCookie && (await isSupabaseReachable()).reachable) {
+    if (hasSupabaseSession(cookieList)) {
       const supabase = await createSupabaseServerClient()
       const {
         data: { user },
         error,
       } = await supabase.auth.getUser()
 
-      if (!error && user) {
+      if (!error && user?.id && !user.is_anonymous && (user.email_confirmed_at || user.phone_confirmed_at)) {
         const sbSignInMs = user.last_sign_in_at ? Date.parse(user.last_sign_in_at) || 0 : 0
         const customIsNewer =
           Boolean(verifiedCustomSession) &&
@@ -125,7 +121,7 @@ export async function getAuthenticatedSession(
             null
           let dbPhone: string | null = user.phone || null
 
-          if (isSupabaseCloudConfigured() && (await isSupabaseReachable()).reachable) {
+          if (isSupabaseCloudConfigured() && process.env.SUPABASE_SERVICE_ROLE_KEY) {
             try {
               const admin = getSupabaseAdmin()
               const { data: profile } = await admin
@@ -146,9 +142,9 @@ export async function getAuthenticatedSession(
             }
           }
 
-          const verifiedPhone = user.phone || null
+          const verifiedPhone = user.phone_confirmed_at ? user.phone || null : null
           const verifiedEmail =
-            user.email && (Boolean(user.email_confirmed_at) || user.app_metadata?.provider === "google")
+            user.email && user.email_confirmed_at
               ? user.email
               : null
 
@@ -195,7 +191,7 @@ export async function getAuthenticatedSession(
         if (neonProfile.name) name = neonProfile.name
         if (neonProfile.email) email = neonProfile.email
         if (neonProfile.phone) phone = neonProfile.phone
-      } else if (isSupabaseCloudConfigured() && (await isSupabaseReachable()).reachable) {
+      } else if (isSupabaseCloudConfigured() && process.env.SUPABASE_SERVICE_ROLE_KEY && (await isSupabaseReachable()).reachable) {
         try {
           const admin = getSupabaseAdmin()
           const clean10 = verified.phone.replace(/\D/g, "").slice(-10)

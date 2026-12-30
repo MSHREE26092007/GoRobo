@@ -1,7 +1,7 @@
 import crypto from "crypto"
 import type { NextRequest } from "next/server"
 import { isPostgresConfigured, queryNeon } from "@/lib/postgres-db"
-import { isSupabaseReachable } from "@/lib/supabase-server"
+import { getSupabaseProviders } from "@/lib/supabase-login"
 import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "@/lib/local-store"
 
 export interface GoogleAuthSettingsRecord {
@@ -295,7 +295,7 @@ export async function getMaskedGoogleAuthStatus(
 ): Promise<MaskedGoogleAuthStatus> {
   const [{ record, source }, supa] = await Promise.all([
     getEffectiveGoogleAuthSettings(),
-    isSupabaseReachable().catch(() => ({ configured: false, reachable: false })),
+    getSupabaseProviders(),
   ])
 
   const configured = Boolean(record.google_client_id && record.google_client_secret)
@@ -306,7 +306,7 @@ export async function getMaskedGoogleAuthStatus(
     has_client_secret: Boolean(record.google_client_secret),
     source,
     redirect_uri: getGoogleCallbackUrl(req),
-    supabase_fallback_available: Boolean(supa.configured && supa.reachable),
+    supabase_fallback_available: supa.google,
     updated_at: record.updated_at,
   }
 }

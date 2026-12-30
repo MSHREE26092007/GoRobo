@@ -202,7 +202,7 @@ export async function insertOrder(input: CreateOrderInput): Promise<Order> {
       const pgOrder = await pgInsertOrder(localOrder, structuredNotes)
       if (pgOrder) {
         saveSingleLocalOrder(pgOrder)
-        if (process.env.ORDER_MIRROR_TOKEN) {
+        if (process.env.GOROBO_ORDER_MIRROR_TOKEN) {
           scheduleAfterResponse("order-sync", async () => { await syncPendingOrders() })
         }
         return pgOrder

@@ -67,10 +67,10 @@ importers:
         specifier: ^4.0.537
         version: 4.0.548(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@supabase/ssr':
-        specifier: ^0.12.7
+        specifier: 0.12.7
         version: 0.12.7(@supabase/supabase-js@2.120.0)
       '@supabase/supabase-js':
-        specifier: ^2.117.2
+        specifier: 2.120.0
         version: 2.120.0
       '@types/canvas-confetti':
         specifier: ^1.9.0

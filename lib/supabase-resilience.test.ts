@@ -1,3 +1,4 @@
+import { GOROBO_SUPABASE_URL } from "./supabase-config"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { getLiveProducts, invalidateLiveProductsCache } from "@/lib/products-db"
 import {
@@ -18,9 +19,12 @@ describe("Supabase fallback and reachability resilience", () => {
   const originalPgNonPoolingUrl = process.env.POSTGRES_URL_NON_POOLING
 
   afterEach(() => {
-    process.env.NEXT_PUBLIC_SUPABASE_URL = originalUrl
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = originalAnon
-    process.env.SUPABASE_SERVICE_ROLE_KEY = originalServiceKey
+    if (originalUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = originalUrl
+    if (originalAnon === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = originalAnon
+    if (originalServiceKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = originalServiceKey
     if (originalDbUrl === undefined) delete process.env.DATABASE_URL
     else process.env.DATABASE_URL = originalDbUrl
     if (originalDbUnpooledUrl === undefined) delete process.env.DATABASE_URL_UNPOOLED
@@ -42,7 +46,7 @@ describe("Supabase fallback and reachability resilience", () => {
   })
 
   it("detects unreachable Supabase health endpoint gracefully", async () => {
-    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://unreachable-test-ref.supabase.co"
+    process.env.NEXT_PUBLIC_SUPABASE_URL = GOROBO_SUPABASE_URL
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key"
     vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new Error("ENOTFOUND"))
 
@@ -53,7 +57,7 @@ describe("Supabase fallback and reachability resilience", () => {
   })
 
   it("short-circuits subsequent reachability probes when marked unavailable", async () => {
-    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://unreachable-cache-test.supabase.co"
+    process.env.NEXT_PUBLIC_SUPABASE_URL = GOROBO_SUPABASE_URL
     const fetchSpy = vi.spyOn(globalThis, "fetch")
 
     markSupabaseUnavailable("DNS ENOTFOUND")
@@ -84,7 +88,7 @@ describe("Supabase fallback and reachability resilience", () => {
     delete process.env.DATABASE_URL_UNPOOLED
     delete process.env.POSTGRES_URL
     delete process.env.POSTGRES_URL_NON_POOLING
-    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://unreachable-order-test.supabase.co"
+    process.env.NEXT_PUBLIC_SUPABASE_URL = GOROBO_SUPABASE_URL
     process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key"
     markSupabaseUnavailable("Supabase Auth is unreachable (fetch failed).")
     const fetchSpy = vi.spyOn(globalThis, "fetch")

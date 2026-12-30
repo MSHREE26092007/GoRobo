@@ -1,11 +1,7 @@
 "use client"
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react"
-import {
-  getSupabase,
-  signInWithGoogle as supabaseSignInWithGoogle,
-  signOut as supabaseSignOut,
-} from "@/lib/supabase"
+import { customerDestination, isCustomerPage } from "@/lib/customer-routes"
 import { clearLocalOrders, setActiveOrderCacheScope } from "@/lib/orders-local"
 
 export interface Address {
@@ -112,27 +108,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // ignore storage access issues
     }
 
-    let unsubscribe: (() => void) | undefined
+    void Promise.resolve().then(refreshSession).finally(() => setIsLoading(false))
 
-    refreshSession().finally(() => {
-      setIsLoading(false)
-    })
-
-    try {
-      const supabase = getSupabase()
-      const {
-        data: { subscription },
-      } = supabase.auth.onAuthStateChange(() => {
-        refreshSession().catch(() => {})
-      })
-      unsubscribe = () => subscription.unsubscribe()
-    } catch {
-      // Supabase client env not configured
-    }
-
-    return () => {
-      if (unsubscribe) unsubscribe()
-    }
+    // HttpOnly sessions belong to the server. Recheck when returning from
+    // another tab, including after a sign-out or a completed login.
+    const refresh = () => { void refreshSession() }
+    window.addEventListener("focus", refresh)
+    return () => window.removeEventListener("focus", refresh)
   }, [refreshSession])
 
   // ── Phone OTP Authentication (backed exclusively by httpOnly signed session cookies) ──
@@ -182,74 +164,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  // ── Google OAuth Sign-In (prefers Direct Google OAuth 2.0 + Neon, falls back to Supabase if reachable) ──
-  const signInWithGoogle = async (): Promise<{ error?: string }> => {
-    setIsLoading(true)
-    try {
-      const origin = typeof window !== "undefined" ? window.location.origin : ""
-      const currentPath =
-        typeof window !== "undefined" && window.location.pathname.startsWith("/dashboard")
-          ? window.location.pathname
-          : "/dashboard/orders"
-
-      const statusRes = await fetch("/api/auth/google/status", {
-        signal: AbortSignal.timeout(9000),
-        cache: "no-store",
-      }).catch(() => null)
-
-      if (statusRes?.ok) {
-        const status = (await statusRes.json().catch(() => null)) as {
-          directGoogleConfigured?: boolean
-          supabaseReachable?: boolean
-        } | null
-
-        if (status?.directGoogleConfigured) {
-          if (typeof window !== "undefined") {
-            window.location.href = `/api/auth/google?next=${encodeURIComponent(currentPath)}`
-            return {}
-          }
-        }
-
-        if (status?.supabaseReachable) {
-          const { error } = (await supabaseSignInWithGoogle(`${origin}/auth/callback?next=${encodeURIComponent(currentPath)}`)) as {
-            error?: { message?: string } | null
-          }
-          if (error) {
-            return { error: error.message || "Google sign-in failed." }
-          }
-          return {}
-        }
-
-        return {
-          error:
-            "Google Sign-In is waiting for your Google Client ID & Secret in Admin (/admin -> Alerts & Google Auth).",
-        }
-      }
-
-      // If /api/auth/google/status timed out or failed transiently, still prefer Direct Google OAuth
-      // server-side (/api/auth/google validates Neon credentials directly without selecting Supabase blindly).
-      if (typeof window !== "undefined") {
-        window.location.href = `/api/auth/google?next=${encodeURIComponent(currentPath)}`
-        return {}
-      }
-
-      return { error: "Google sign-in is currently unavailable." }
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Google sign-in failed."
-      return { error: message }
-    } finally {
-      setIsLoading(false)
-    }
+  const signInWithGoogle = async () => {
+    const { pathname, search } = window.location
+    const next = customerDestination(
+      pathname === "/login" ? new URLSearchParams(search).get("next") : pathname + search
+    )
+    // OAuth starts with a document request and redirects to the provider.
+    const authorize = new URL("/api/auth/google", window.location.origin)
+    authorize.searchParams.set("next", next)
+    window.location.assign(authorize)
+    return {}
   }
 
   const signOut = async () => {
-    try {
-      await supabaseSignOut()
-    } catch {
-      // ignore
+    const response = await fetch("/api/auth/session", { method: "DELETE" }).catch(() => null)
+    if (!response?.ok) {
+      window.alert("Sign-out failed. Check your connection and try again.")
+      return
     }
     clearLocalOrders()
     setUser(null)
+    // Clear the client router cache as well as the current view.
+    window.location.replace(isCustomerPage(window.location.pathname) ? "/" : window.location.href)
   }
 
   const updateProfile = async (updates: Partial<UserProfile>) => {

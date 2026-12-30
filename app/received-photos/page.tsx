@@ -1,3 +1,4 @@
+import { requireCustomer } from "@/lib/require-customer"
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import { ReceivedPhotosUploader } from "@/components/ReceivedPhotosUploader"
@@ -8,7 +9,11 @@ export const metadata: Metadata = {
     "Enter your delivery code and submit a parcel photo to confirm receipt.",
 }
 
-export default function ReceivedPhotosPage() {
+export default async function ReceivedPhotosPage({ searchParams }: { searchParams: Promise<{ code?: string; orderId?: string }> }) {
+  const params = await searchParams
+  const code = params.code || params.orderId
+  const query = typeof code === "string" ? "?code=" + encodeURIComponent(code) : ""
+  await requireCustomer("/received-photos" + query)
   return (
     <Suspense
       fallback={
