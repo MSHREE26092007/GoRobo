@@ -71,7 +71,7 @@ describe("the wires", () => {
     expect(strands("autonomous-rover", "brain")).toBe(6)
     expect(strands("fpv-drone", "brain")).toBe(4)
     expect(strands("fpv-drone", "driver")).toBe(3)
-    expect(strands("rfid-door-lock", "sensor")).toBe(4)
+    expect(strands("rfid-door-lock", "sensor")).toBe(5)
     expect(strands("smart-garden", "sensor")).toBe(1)
   })
 })

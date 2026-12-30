@@ -1,4 +1,4 @@
-import { generatePinoutConnections, type ResolvedBuildComponent, type SimulationMode } from "@/lib/project-simulator"
+import { pinRow, type ResolvedBuildComponent, type SimulationMode } from "@/lib/project-simulator"
 
 /** What the homepage's project simulator shows: five parts of a kit, the wires between them, and what a reading does. */
 
@@ -15,11 +15,6 @@ export type KitWire = {
   strands: number
   /** Carries the supply, not a signal. */
   power: boolean
-}
-
-/** The row in the simulator's pin list for one part. The pin list matches the firmware the simulator writes. */
-function pinRow(brain: ResolvedBuildComponent, part: ResolvedBuildComponent, mode: SimulationMode) {
-  return generatePinoutConnections(mode, [brain, part])[0]
 }
 
 /**

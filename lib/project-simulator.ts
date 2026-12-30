@@ -47,7 +47,8 @@ export interface SimulatorPartSlot {
   defaultQty: number
   matchTerms: string[]
   preferredCategories?: string[]
-  pinHint: string
+  /** Advice for this part. Its pins come from the pin list, see pinLabel, so do not write them here. */
+  pinHint?: string
 }
 
 export interface SimulatorProjectPreset {
@@ -72,6 +73,7 @@ export interface ResolvedBuildComponent {
   product: Product
   qty: number
   spec: ComponentElectricalSpec
+  /** Advice that goes with the part, without its pins. */
   pinHint: string
 }
 
@@ -516,6 +518,20 @@ export function inferComponentSpec(product: Product, roleHint?: SlotRole): Compo
       isPowerSource: true,
     }
   }
+  // Before the supplies: the shop files converters under "Power Supply & Converters".
+  if (s.includes("buck") || s.includes("lm2596") || s.includes("mini360") || s.includes("mini560") || s.includes("xl4015") || s.includes("7805")) {
+    return {
+      voltageLabel: "Step-Down ➔ 5V / 3.3V (3A)",
+      voltageMinV: 5,
+      voltageMaxV: 35,
+      idleCurrentMa: 8,
+      peakCurrentMa: 25,
+      weightGrams: 12,
+      interfaces: ["IN+/IN-", "Regulated OUT+/OUT-"],
+      summary: "High-efficiency buck regulator protecting 5V logic from 7.4V–24V packs",
+      isVoltageRegulator: true,
+    }
+  }
   if (s.includes("adaptor") || s.includes("adapter") || s.includes("powerbank") || s.includes("power supply")) {
     const is12v = s.includes("12v")
     return {
@@ -530,19 +546,6 @@ export function inferComponentSpec(product: Product, roleHint?: SlotRole): Compo
       batteryCapacityMah: 12000,
       nominalVoltageV: is12v ? 12 : 5,
       isPowerSource: true,
-    }
-  }
-  if (s.includes("buck") || s.includes("lm2596") || s.includes("mini360") || s.includes("mini560") || s.includes("xl4015") || s.includes("7805")) {
-    return {
-      voltageLabel: "Step-Down ➔ 5V / 3.3V (3A)",
-      voltageMinV: 5,
-      voltageMaxV: 35,
-      idleCurrentMa: 8,
-      peakCurrentMa: 25,
-      weightGrams: 12,
-      interfaces: ["IN+/IN-", "Regulated OUT+/OUT-"],
-      summary: "High-efficiency buck regulator protecting 5V logic from 7.4V–24V packs",
-      isVoltageRegulator: true,
     }
   }
   if (s.includes("boost") || s.includes("mt3608") || s.includes("xl6009") || s.includes("tp4056") || s.includes("bms")) {
@@ -810,7 +813,6 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["HC-SR04 Ultrasonic sensor", "VL53L0X Time-of-Flight"],
         preferredCategories: ["Sensors & Modules"],
-        pinHint: "TRIG -> Pin D9 · ECHO -> Pin D10",
       },
       {
         slotId: "rover-turret",
@@ -819,7 +821,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["TowerPro SG90 180 Servo Motor"],
         preferredCategories: ["Motors & Actuators"],
-        pinHint: "PWM -> Pin D6 (sweeps ultrasonic left/right)",
+        pinHint: "Sweeps the ultrasonic sensor left and right",
       },
       {
         slotId: "rover-driver",
@@ -829,7 +831,6 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["L298N Dual H-Bridge Motor Driver Module", "L293D Motor Driver"],
         preferredCategories: ["Motor Driver & Shield"],
-        pinHint: "IN1..IN4 -> D2..D5 · ENA/ENB -> D3/D11 PWM",
       },
       {
         slotId: "rover-motors",
@@ -901,7 +902,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["GPS NEO 6M with Patch Antenna", "gps pixhawk"],
         preferredCategories: ["Sensors & Modules", "Quadcopter & Drones"],
-        pinHint: "UART TX/RX -> FC GPS Port for position hold",
+        pinHint: "GPS port of the flight controller, for position hold",
       },
       {
         slotId: "drone-esc",
@@ -911,7 +912,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 4,
         matchTerms: ["30A Simonk ESC Brushless Motor Speed Controller"],
         preferredCategories: ["Quadcopter & Drones"],
-        pinHint: "Signal leads to FC M1–M4; 3-phase wires to BLDCs",
+        pinHint: "3-phase wires to BLDCs",
       },
       {
         slotId: "drone-motors",
@@ -983,7 +984,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["ESP32 WROOM DEVIKIT V1 30 Pins", "NodeMCU ESP8266"],
         preferredCategories: ["ESP Boards & Shields"],
-        pinHint: "ADC GPIO34 (Soil) · GPIO4 (DHT11) · GPIO26 (Relay)",
+        pinHint: "Reads the soil & climate sensors and switches the pump relay",
       },
       {
         slotId: "garden-soil",
@@ -993,7 +994,6 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["capacitive soil moisture V2.0", "Soil Moisture Sensor Module"],
         preferredCategories: ["Sensors & Modules"],
-        pinHint: "AOUT -> ESP32 GPIO34 (Analog)",
       },
       {
         slotId: "garden-temp",
@@ -1002,7 +1002,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["DHT11 Temperature and Humidity Sensor", "DHT 22 Temperature"],
         preferredCategories: ["Sensors & Modules"],
-        pinHint: "DATA -> GPIO4 with 10k pull-up",
+        pinHint: "10k pull-up resistor on DATA",
       },
       {
         slotId: "garden-relay",
@@ -1012,7 +1012,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["1 Channel 5V Relay Module"],
         preferredCategories: ["Relays"],
-        pinHint: "IN -> GPIO26 · COM/NO switches pump 5V rail",
+        pinHint: "COM/NO switches pump 5V rail",
       },
       {
         slotId: "garden-pump",
@@ -1031,7 +1031,6 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["0.96 Inch OLED Display Module"],
         preferredCategories: ["Display Board & LED"],
-        pinHint: "SDA -> GPIO21 · SCL -> GPIO22",
       },
       {
         slotId: "garden-power",
@@ -1085,7 +1084,6 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["HC-SR04 Ultrasonic sensor"],
         preferredCategories: ["Sensors & Modules"],
-        pinHint: "TRIG -> Pin D10 · ECHO -> Pin D11",
       },
       {
         slotId: "radar-servo",
@@ -1095,7 +1093,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["TowerPro SG90 180 Servo Motor"],
         preferredCategories: ["Motors & Actuators"],
-        pinHint: "Signal -> Pin D12 (PWM sweeps 15°–165°)",
+        pinHint: "Sweeps 15°–165°",
       },
       {
         slotId: "radar-lcd",
@@ -1104,7 +1102,6 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["LCD 16x2 with I2C Soldered Display", "0.96 Inch OLED Display Module"],
         preferredCategories: ["Display Board & LED"],
-        pinHint: "SDA -> A4 · SCL -> A5",
       },
       {
         slotId: "radar-buzzer",
@@ -1113,7 +1110,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["Buzzer Small - 5V Piezo Beeper"],
         preferredCategories: ["Sensors & Modules"],
-        pinHint: "+ -> Pin D8 (pulses when target < 30cm)",
+        pinHint: "Sounds when target < 30cm",
       },
       {
         slotId: "radar-power",
@@ -1167,7 +1164,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["RC522 RFID Module for Arduino"],
         preferredCategories: ["Sensors & Modules"],
-        pinHint: "3.3V ONLY! SDA->D10, SCK->D13, MOSI->D11, MISO->D12",
+        pinHint: "3.3V ONLY!",
       },
       {
         slotId: "lock-cards",
@@ -1186,7 +1183,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["1 Channel 5V Relay Module"],
         preferredCategories: ["Relays"],
-        pinHint: "IN -> D4 · Isolates 12V inductive solenoid coil",
+        pinHint: "Isolates 12V inductive solenoid coil",
       },
       {
         slotId: "lock-solenoid",
@@ -1205,7 +1202,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["Buzzer Small - 5V Piezo Beeper"],
         preferredCategories: ["Sensors & Modules"],
-        pinHint: "Pin D6 chime on grant / double-beep on deny",
+        pinHint: "Short beep on grant, long beep on deny",
       },
       {
         slotId: "lock-buck",
@@ -1290,7 +1287,7 @@ export function buildProjectFromPreset(
       product,
       qty: slot.defaultQty,
       spec: inferComponentSpec(product, slot.role),
-      pinHint: slot.pinHint,
+      pinHint: slot.pinHint ?? "",
     })
   })
   return result
@@ -1665,7 +1662,7 @@ function getBoardPinConfig(isEsp32: boolean) {
         hcsr04EchoNum: 18,
         i2cSda: "GPIO 21",
         i2cScl: "GPIO 22",
-        spiPins: "VSPI (5,18,19,23)",
+        spiPins: "GPIO 5, 18, 23, 19, 22",
         spiSsNum: 5,
         spiRstNum: 22,
         soilPinLabel: "GPIO 34 (ADC1)",
@@ -1690,7 +1687,7 @@ function getBoardPinConfig(isEsp32: boolean) {
         hcsr04EchoNum: 10,
         i2cSda: "A4 (SDA)",
         i2cScl: "A5 (SCL)",
-        spiPins: "D10, D13, D11, D12",
+        spiPins: "D10, D13, D11, D12, D9",
         spiSsNum: 10,
         spiRstNum: 9,
         soilPinLabel: "A0",
@@ -1710,6 +1707,9 @@ function getBoardPinConfig(isEsp32: boolean) {
       }
 }
 
+/** RFID cards and tags carry the reader's name, but have no wires. */
+const isKeyCard = (name: string) => /\b(cards?|tags?|fobs?)\b/.test(name) && !/\b(module|reader)\b/.test(name)
+
 export function generatePinoutConnections(
   simMode: SimulationMode,
   components: ResolvedBuildComponent[]
@@ -1724,38 +1724,38 @@ export function generatePinoutConnections(
 
   const powerSrc = components.find((c) => c.spec.isPowerSource)
   const buck = components.find((c) => c.spec.isVoltageRegulator)
-  if (powerSrc) {
-    const pName = powerSrc.product.name.split(" ").slice(0, 3).join(" ")
-    if (buck) {
-      rows.push({
-        fromModule: pName,
-        fromPin: "+V / GND",
-        toModule: buck.product.name.split(" ").slice(0, 3).join(" "),
-        toPin: "IN+ / IN-",
-        bus: "POWER",
-        voltage: powerSrc.spec.voltageLabel,
-        note: "Steps battery/adapter pack down safely to 5V regulated logic rail",
-      })
-      rows.push({
-        fromModule: "LM2596 Regulator",
-        fromPin: "OUT+ (5V)",
-        toModule: mcuName,
-        toPin: isEsp32 ? "VIN (5V) / GND" : "5V / GND",
-        bus: "POWER",
-        voltage: "5.0V",
-        note: "Clean regulated power rail shared with sensors",
-      })
-    } else {
-      rows.push({
-        fromModule: pName,
-        fromPin: "VCC / GND",
-        toModule: mcuName,
-        toPin: "VIN / GND",
-        bus: "POWER",
-        voltage: powerSrc.spec.voltageLabel,
-        note: "Primary power distribution rail",
-      })
-    }
+  const short = (c: ResolvedBuildComponent) => c.product.name.split(" ").slice(0, 3).join(" ")
+  if (powerSrc && buck) {
+    rows.push({
+      fromModule: short(powerSrc),
+      fromPin: "+V / GND",
+      toModule: short(buck),
+      toPin: "IN+ / IN-",
+      bus: "POWER",
+      voltage: powerSrc.spec.voltageLabel,
+      note: "Steps battery/adapter pack down safely to 5V regulated logic rail",
+    })
+  }
+  if (buck) {
+    rows.push({
+      fromModule: short(buck),
+      fromPin: "OUT+ / OUT-",
+      toModule: mcuName,
+      toPin: isEsp32 ? "VIN (5V) / GND" : "5V / GND",
+      bus: "POWER",
+      voltage: "5.0V",
+      note: "Clean regulated power rail shared with sensors",
+    })
+  } else if (powerSrc) {
+    rows.push({
+      fromModule: short(powerSrc),
+      fromPin: "VCC / GND",
+      toModule: mcuName,
+      toPin: "VIN / GND",
+      bus: "POWER",
+      voltage: powerSrc.spec.voltageLabel,
+      note: "Primary power distribution rail",
+    })
   }
 
   for (const c of components) {
@@ -1783,12 +1783,12 @@ export function generatePinoutConnections(
         voltage: "3.3V / 5V",
         note: "Shared 2-wire I2C bus (unique device addresses)",
       })
-    } else if (n.includes("rfid") || n.includes("rc522")) {
+    } else if ((n.includes("rfid") || n.includes("rc522")) && !isKeyCard(n)) {
       rows.push({
         fromModule: mcuName,
         fromPin: pins.spiPins,
         toModule: "RC522 RFID Reader",
-        toPin: "SDA, SCK, MOSI, MISO",
+        toPin: "SDA, SCK, MOSI, MISO, RST",
         bus: "SPI",
         voltage: "3.3V STRICT",
         note: "Connect RC522 VCC ONLY to 3.3V pin (never 5V)",
@@ -1877,6 +1877,45 @@ export function generatePinoutConnections(
   }
 
   return rows
+}
+
+/** The pin list's row for one part. Undefined for a part with no wire to the controller. */
+export function pinRow(
+  brain: ResolvedBuildComponent,
+  part: ResolvedBuildComponent,
+  simMode: SimulationMode
+): PinConnection | undefined {
+  return generatePinoutConnections(simMode, [brain, part])[0]
+}
+
+/** What the parts list says about a part: its pins as in the pin list for the kit's controller, then the advice. */
+export function pinLabel(
+  part: ResolvedBuildComponent,
+  kit: readonly ResolvedBuildComponent[],
+  simMode: SimulationMode
+): string {
+  const brain = kit.find((c) => c.role === "brain")
+  const row = brain && part.role !== "power" ? pinRow(brain, part, simMode) : undefined
+  return [row && `${row.toPin} -> ${row.fromPin}`, part.pinHint].filter(Boolean).join(" · ") || ROLE_META[part.role].defaultPinHint
+}
+
+/** Puts another product in a part's place. The advice stays only if the new one is wired in the same way. */
+export function swapPart(
+  part: ResolvedBuildComponent,
+  product: Product,
+  kit: readonly ResolvedBuildComponent[],
+  simMode: SimulationMode
+): ResolvedBuildComponent {
+  const next = { ...part, product, spec: inferComponentSpec(product, part.role) }
+  const brain = kit.find((c) => c.role === "brain")
+  const wires = (c: ResolvedBuildComponent) => brain && pinRow(brain, c, simMode)?.toPin
+  return wires(part) === wires(next) ? next : { ...next, pinHint: "" }
+}
+
+/** The advice for a part of a saved build. Older ones hold labels with pins typed in, some of them wrong. */
+export function savedPinNote(slotId: string, saved: string): string {
+  const slot = SIMULATOR_PRESETS.flatMap((p) => p.slots).find((s) => s.slotId === slotId)
+  return saved && slot ? (slot.pinHint ?? "") : saved
 }
 
 export function generateArduinoFirmware(

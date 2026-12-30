@@ -50,7 +50,10 @@ import {
   buildProjectFromPreset,
   inferComponentSpec,
   inferRoleFromProduct,
+  pinLabel,
   resolveCatalogProduct,
+  savedPinNote,
+  swapPart,
 } from "@/lib/project-simulator"
 import { SimulationArena } from "./SimulationArena"
 import { CatalogPartPickerModal } from "./CatalogPartPickerModal"
@@ -214,7 +217,7 @@ export function ProjectSimulatorStudio() {
           product: prod,
           qty: item.qty,
           spec: inferComponentSpec(prod, item.role),
-          pinHint: item.pinHint,
+          pinHint: savedPinNote(item.slotId, item.pinHint),
         })
       }
       setSelectedPresetId(record.presetId)
@@ -303,13 +306,7 @@ export function ProjectSimulatorStudio() {
     if (pickerState.mode === "swap" && pickerState.targetInstanceId) {
       setComponents((prev) =>
         prev.map((c) =>
-          c.instanceId === pickerState.targetInstanceId
-            ? {
-                ...c,
-                product,
-                spec: inferComponentSpec(product, c.role),
-              }
-            : c
+          c.instanceId === pickerState.targetInstanceId ? swapPart(c, product, prev, simMode) : c
         )
       )
       showToast(`Swapped component to "${product.name}"`)
@@ -799,7 +796,7 @@ export function ProjectSimulatorStudio() {
                             {comp.product.name}
                           </h3>
                           <p className="text-[11px] text-muted-foreground mt-0.5">
-                            {comp.pinHint} · <span className="font-mono">{comp.spec.interfaces.slice(0, 2).join(", ")}</span>
+                            {pinLabel(comp, components, simMode)} · <span className="font-mono">{comp.spec.interfaces.slice(0, 2).join(", ")}</span>
                           </p>
                         </div>
                       </div>
