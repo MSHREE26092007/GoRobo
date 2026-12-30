@@ -545,7 +545,7 @@ export function ReceivedPhotosUploader() {
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs text-white/55">
-                    Recipient: {order.customer_name} ({order.phone_masked}) · Order Total: {formatINR(order.subtotal)}
+                    Recipient: {order.customer_name} ({order.phone_masked}) · Total without delivery: {formatINR(order.subtotal)}
                   </p>
                 </div>
 

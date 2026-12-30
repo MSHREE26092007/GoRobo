@@ -28,7 +28,20 @@ describe("what the assistant says about the shop's terms when no AI service is s
     ["do you have a promo code or coupon", DISCOUNT_NOTE],
     ["do you give a gst invoice", INVOICE_NOTE],
     ["what is your return policy", FAULT_NOTE],
+    ["My order was delivered damaged. Can I return it?", FAULT_NOTE],
+    ["the sensor was delivered broken", FAULT_NOTE],
+    ["Where is my order? It says delivered.", "How to Track Your Go RoBo Order"],
+    ["can I track my buzz delivery", "How to Track Your Go RoBo Order"],
   ])("%s", async (question, fact) => {
     expect(await answer(question)).toContain(fact)
+  })
+
+  it.each([
+    ["what is the delivery charge", DELIVERY_CHARGE_NOTE],
+    ["my part was delivered broken", FAULT_NOTE],
+    ["the board was shipped to me with a defect", FAULT_NOTE],
+  ])("on a phone call: %s", async (question, fact) => {
+    const { generateVoiceReply } = await import("@/lib/voice-bot")
+    expect(await generateVoiceReply(question, [])).toContain(fact)
   })
 })
