@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { jumpToId } from "@/components/3d/scroll-to"
 import {
@@ -692,6 +693,7 @@ export function Catalog() {
           <Text className="text-xs text-muted-foreground">
             {CONTACT_PHONE} &middot; {CONTACT_EMAIL}
           </Text>
+          <Link href="/photo-credits" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Photo credits</Link>
         </View>
         </div>
       </main>

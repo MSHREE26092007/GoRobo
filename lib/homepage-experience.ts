@@ -1,3 +1,4 @@
+import { isFreePhoto } from "@/lib/free-photos"
 import { isDrawing } from "@/lib/product-picture"
 import type { Product } from "@/lib/products"
 
@@ -105,7 +106,7 @@ export type Photo = { large: string; thumb: string }
 export function showcasePhotos(product: Product | null, entry: ShowcaseItem): Photo[] {
   const copy = { large: `/images/showcase/${entry.id}.webp`, thumb: `/images/showcase/${entry.id}-thumb.webp` }
   const image = product?.image
-  const own = image && image !== entry.photo && !isDrawing(image) ? [{ large: image, thumb: image }] : []
+  const own = image && image !== entry.photo && !isDrawing(image) && !isFreePhoto(image) ? [{ large: image, thumb: image }] : []
   return !product || isPictured(product, entry) ? [...own, copy] : own
 }
 
