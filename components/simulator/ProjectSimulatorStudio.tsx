@@ -416,7 +416,7 @@ export function ProjectSimulatorStudio() {
   const handleAddToCart = (e: React.MouseEvent<HTMLElement>) => {
     const addedUnits = addBuildItemsToCart()
     if (addedUnits === 0) {
-      showToast("Add at least one in-stock component first.")
+      showToast("Add at least one available component first.")
       return
     }
     triggerFlyToCart(buyCardRef.current || e.currentTarget, inStockComponents[0]?.product.image, e.currentTarget, addedUnits)
@@ -426,7 +426,7 @@ export function ProjectSimulatorStudio() {
   const handleBuyNow = (e: React.MouseEvent<HTMLElement>) => {
     const addedUnits = addBuildItemsToCart()
     if (addedUnits === 0) {
-      showToast("Add at least one in-stock component first.")
+      showToast("Add at least one available component first.")
       return
     }
     triggerFlyToCart(buyCardRef.current || e.currentTarget, inStockComponents[0]?.product.image, e.currentTarget, addedUnits)
@@ -787,7 +787,7 @@ export function ProjectSimulatorStudio() {
                             </span>
                             {!comp.product.inStock && (
                               <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-400">
-                                Out of Stock
+                                Unavailable
                               </span>
                             )}
                           </div>

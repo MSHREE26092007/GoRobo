@@ -11,7 +11,7 @@ import {
   formatQuotationMarkdown,
 } from "@/lib/quotation"
 import { getLiveProducts } from "@/lib/products-db"
-import { deliveryTimeText, type DeliveryMode } from "@/lib/store-facts"
+import { DELIVERY_CHARGE_NOTE, deliveryTimeText, DISCOUNT_NOTE, FAULT_NOTE, INVOICE_NOTE, type DeliveryMode } from "@/lib/store-facts"
 import {
   generateProjectEstimate,
   type ProjectEstimate,
@@ -89,9 +89,7 @@ function searchKnowledgeBase(query: string): string {
   ) {
     matchingSnippets.push(
       `Discounts & Promos:\n` +
-        `• General: ${knowledgeBase.discountsAndPromos.general}\n` +
-        `• Bulk Orders: ${knowledgeBase.discountsAndPromos.bulk}\n` +
-        `• Students: ${knowledgeBase.discountsAndPromos.students}`
+        knowledgeBase.discountsAndPromos.general
     )
   }
 
@@ -108,10 +106,9 @@ function searchKnowledgeBase(query: string): string {
     q.includes("broken")
   ) {
     matchingSnippets.push(
-      `Return & Warranty Policy:\n` +
-        `• DOA Policy: ${knowledgeBase.returnAndWarranty.doaPolicy}\n` +
-        `• Help with faults: ${knowledgeBase.returnAndWarranty.testingProcess}\n` +
-        `• Exceptions: ${knowledgeBase.returnAndWarranty.exceptions}`
+      `Returns and faulty parts:\n` +
+        `• ${knowledgeBase.faultyParts.offer}\n` +
+        `• ${knowledgeBase.faultyParts.help}`
     )
   }
 
@@ -159,10 +156,9 @@ function searchKnowledgeBase(query: string): string {
     return (
       `Go RoBo is a robotics and electronics store based in Chennai. ` +
       `It sells microcontroller boards (ESP32, Arduino), motors and motor drivers, sensors, drone parts and power modules. ` +
-      `Prices and stock are shown on each product page; no price is known here. ` +
-      `Normal Delivery goes all over India by courier (flat ₹50, free above ₹999), and ⚡ Buzz Delivery is express two-wheeler delivery inside Chennai. ` +
-      `Buzz time: ${deliveryTimeText("buzz")}. Normal time: ${deliveryTimeText("normal")}. Flat 2% discount on the final quotation. ` +
-      `Official Tax Invoice available from your Dashboard → Orders.`
+      `Prices and availability are shown on each product page; no price is known here. ` +
+      `Normal Delivery goes all over India by courier, and ⚡ Buzz Delivery is express two-wheeler delivery inside Chennai. ` +
+      `Buzz time: ${deliveryTimeText("buzz")}. Normal time: ${deliveryTimeText("normal")}. ${DELIVERY_CHARGE_NOTE} ${DISCOUNT_NOTE} ${INVOICE_NOTE}`
     )
   }
 
@@ -417,8 +413,8 @@ function getIntelligentLocalReply(query: string, leadDetected: boolean, language
 1. ⚡ **Buzz டெலிவரி (சென்னை மட்டும்):**
    • சென்னை முழுவதும் (Guindy, Anna Nagar, OMR, T. Nagar, Tambaram) இருசக்கர வாகனத்தில் டெலிவரி செய்யப்படும்.
 2. 📦 **சாதாரண டெலிவரி (இந்தியா முழுவதும்):**
-   • கூரியர் மூலம் அனுப்பப்படும். ₹999-க்கு மேல் இலவச டெலிவரி.
-• டெலிவரி நேரம் ஆர்டர் செய்த பின் உறுதி செய்யப்படும்.`
+   • கூரியர் மூலம் அனுப்பப்படும்.
+• டெலிவரி நேரமும் கட்டணமும் டெலிவரி நிறுவனத்தைப் பொறுத்தது. ஆர்டர் செய்த பின் உறுதி செய்யப்படும்.`
     }
     if (q.includes("uno") || q.includes("arduino") || q.includes("l298n") || q.includes("விலை") || q.includes("price") || q.includes("மோட்டார்")) {
       return `### 🎛️ Go RoBo போர்டுகள் மற்றும் டிரைவர்கள்
@@ -426,7 +422,7 @@ function getIntelligentLocalReply(query: string, leadDetected: boolean, language
 • **Arduino Uno R3:** ATmega328P சிப், 5V.
 • **L298N டூயல் மோட்டார் டிரைவர்:** 7V-12V மோட்டார்கள் இயக்க ஏற்றது.
 • **விலை:** தயாரிப்பு பக்கத்தில் இன்றைய விலையும் இருப்பும் உள்ளன.
-• அனைத்து தயாரிப்புகளுக்கும் 7 நாட்கள் மாற்று உத்தரவாதம் (Warranty) மற்றும் அதிகாரப்பூர்வ Tax Invoice வழங்கப்படுகிறது.`
+• ஒவ்வொரு ஆர்டருக்கும் இன்வாய்ஸ் உண்டு. அது GST இன்வாய்ஸ் அல்ல.`
     }
     return `### 🤖 Go RoBo AI தொழில்நுட்ப உதவியாளர்
 
@@ -439,7 +435,7 @@ Go RoBo-வில் ரோபாட்டிக்ஸ் பாகங்கள�
     if (q.includes("esp32") || q.includes("स्टॉक") || q.includes("stock") || q.includes("बोर्ड")) {
       return `### ⚡ Go RoBo ESP32 स्टॉक और विवरण
 
-• **कीमत और स्टॉक:** आज की कीमत और स्टॉक प्रोडक्ट पेज पर देखें।
+• **कीमत और स्टॉक:** आज की कीमत और उपलब्धता प्रोडक्ट पेज पर देखें।
 • **वोल्टेज:** 3.3V लॉजिक लेवल, 5V USB इनपुट।
 • **डिलीवरी:** चेन्नई में बज़ डिलीवरी और पूरे भारत में कूरियर डिलीवरी उपलब्ध है। डिलीवरी का समय ऑर्डर के बाद बताया जाएगा।`
     }
@@ -457,21 +453,21 @@ Go RoBo-வில் ரோபாட்டிக்ஸ் பாகங்கள�
 1. ⚡ **बज़ डिलीवरी (केवल चेन्नई):**
    • पूरे चेन्नई में दोपहिया राइडर द्वारा डिलीवरी।
 2. 📦 **स्टैंडर्ड डिलीवरी (पूरे भारत में):**
-   • कूरियर द्वारा डिलीवरी। ₹999 से अधिक के ऑर्डर पर मुफ्त शिपिंग।
-• डिलीवरी का समय ऑर्डर के बाद बताया जाएगा।`
+   • कूरियर द्वारा डिलीवरी।
+• डिलीवरी का समय और शुल्क डिलीवरी कंपनी पर निर्भर है, और ऑर्डर के बाद बताया जाएगा।`
     }
     if (q.includes("uno") || q.includes("arduino") || q.includes("l298n") || q.includes("प्राइस") || q.includes("कीमत") || q.includes("price") || q.includes("मोटर")) {
       return `### 🎛️ Go RoBo बोर्ड्स और ड्राइवर्स
 
 • **Arduino Uno R3:** ATmega328P चिप, 5V।
 • **L298N डुअल मोटर ड्राइवर:** 7V-12V मोटर के लिए।
-• **कीमत:** आज की कीमत और स्टॉक प्रोडक्ट पेज पर देखें।
-• सभी कंपोनेंट्स पर 7 दिन की रिप्लेसमेंट वारंटी और ऑफिशियल टैक्स इनवॉइस उपलब्ध है।`
+• **कीमत:** आज की कीमत और उपलब्धता प्रोडक्ट पेज पर देखें।
+• हर ऑर्डर का इनवॉइस मिलता है। यह GST इनवॉइस नहीं है।`
     }
     return `### 🤖 Go RoBo AI असिस्टेंट
 
 Go RoBo पर रोबोटिक्स पार्ट्स, सेंसर्स, मोटर्स और माइक्रोकंट्रोलर्स मिलते हैं।
-• आज की कीमत और स्टॉक प्रोडक्ट पेज पर देखें।
+• आज की कीमत और उपलब्धता प्रोडक्ट पेज पर देखें।
 • चेन्नई में बज़ डिलीवरी और पूरे भारत में कूरियर डिलीवरी।
 • किसी भी सहायता के लिए हमें +91 91504 74495 पर कॉल करें।`
   }
@@ -496,7 +492,7 @@ Use a simple 2-resistor voltage divider on the Echo line:
 3. Connect the other side of the 2kΩ resistor to **GND**.
 *Result:* 5V × (2k / (1k + 2k)) = **3.33V safe input**!
 
-*(Today's price and stock are on each product page. Ask me for a quote if you want the total for a list.)*`
+*(Today's price and availability are on each product page. Ask me for a quote if you want the total for a list.)*`
   }
 
   // 2. L298N Motor Driver with Arduino / ESP32
@@ -515,7 +511,7 @@ Use a simple 2-resistor voltage divider on the Echo line:
 • **IN3 & IN4:** Arduino digital pins (e.g., **D6, D5**) — Controls Motor B direction.
 • **ENB:** Arduino PWM pin (e.g., **D3**) — Motor B speed control.
 
-*(Today's price and stock are on each product page. Ask me for a quote if you want the total for a list.)*`
+*(Today's price and availability are on each product page. Ask me for a quote if you want the total for a list.)*`
   }
 
   // 3. Servo Motors: SG90 vs MG996R or Servo Control
@@ -554,7 +550,7 @@ Use a simple 2-resistor voltage divider on the Echo line:
 • **ADC Pins:** ADC1 (GPIOs 32–39) is safe to use with Wi-Fi active. (ADC2 is shared with Wi-Fi and cannot be read while Wi-Fi is transmitting).
 • **Power Inputs:** Micro-USB / Type-C (5V), or Vin pin (5V–9V regulated internally to 3.3V).
 
-*(Today's price and stock are on each product page. Ask me for a quote if you want the total for a list.)*`
+*(Today's price and availability are on each product page. Ask me for a quote if you want the total for a list.)*`
   }
 
   // 5. Arduino Uno Pinout & Basics
@@ -573,13 +569,13 @@ Use a simple 2-resistor voltage divider on the Echo line:
   - **I2C Bus:** **A4 = SDA**, **A5 = SCL** (also mirrored on dedicated header pins near AREF).
 • **Power:** USB (5V), 2.1mm DC Barrel Jack (7V–12V recommended), 5V pin output, 3.3V pin output (50mA max).
 
-*(Today's price and stock are on each product page. Ask me for a quote if you want the total for a list.)*`
+*(Today's price and availability are on each product page. Ask me for a quote if you want the total for a list.)*`
   }
 
   // 6. Delivery Options & Buzz Delivery
   if (
     q.includes("buzz") ||
-    (q.includes("delivery") && (q.includes("chennai") || q.includes("fast") || q.includes("express") || q.includes("speed"))) ||
+    q.includes("deliver") ||
     q.includes("how long") ||
     q.includes("shipping")
   ) {
@@ -592,11 +588,19 @@ Use a simple 2-resistor voltage divider on the Echo line:
 2. 📦 **Normal Delivery (all India):**
    • Sent by courier.
    • ${deliveryTimeText("normal")}.
-   • **Cost:** **Flat ₹50** (free on orders above ₹999).
-   • **Tracking:** Enter your order code on the tracking page to see its status.`
+   • **Tracking:** Enter your order code on the tracking page to see its status.
+
+${DELIVERY_CHARGE_NOTE}`
   }
 
-  // 7. Official Tax Invoice & Reimbursements
+  // Discounts
+  if (q.includes("discount") || q.includes("promo") || q.includes("coupon")) {
+    return `### 🏷️ Prices
+
+${DISCOUNT_NOTE} The price of each part is on its product page. ${DELIVERY_CHARGE_NOTE}`
+  }
+
+  // 7. Invoices
   if (
     q.includes("invoice") ||
     q.includes("bill") ||
@@ -605,12 +609,11 @@ Use a simple 2-resistor voltage divider on the Echo line:
     q.includes("gst") ||
     q.includes("college reimbursement")
   ) {
-    return `### 🧾 Official Tax Invoice & Reimbursement Claims
+    return `### 🧾 Invoices
 
-• **Automatic Generation:** Every confirmed Go RoBo order automatically generates a PDF Tax Invoice.
 • **How to Download:** Go to your **Dashboard → Orders → Click "Download Bill / Invoice"**.
-• **Details Included:** Invoice number, HSN codes, itemized component breakdown, date, and customer name.
-• **Institutional Claims:** Use it for your college or company claim. Your institution decides what it accepts.`
+• **What It Shows:** Invoice number, date, your name, and each part with its price.
+• **GST:** ${INVOICE_NOTE}`
   }
 
   // 8. Order Tracking
@@ -622,7 +625,7 @@ Use a simple 2-resistor voltage divider on the Echo line:
 3. **Assistance:** Need urgent updates? Email **goroboservices@gmail.com** with your Order ID or click **"Call Support"** above.`
   }
 
-  // 9. Return & 7-Day Replacement Policy
+  // 9. Returns and faulty parts
   if (
     q.includes("return") ||
     q.includes("warranty") ||
@@ -631,12 +634,12 @@ Use a simple 2-resistor voltage divider on the Echo line:
     q.includes("damaged") ||
     q.includes("doa")
   ) {
-    return `### 🛡️ Go RoBo Return & Warranty Policy
+    return `### 🛠️ Returns and Faulty Parts
 
-• **7-Day Replacement Guarantee:** Full replacement for any Dead-On-Arrival (DOA) or functionally defective electronic modules.
-• **Remote Debugging:** Our engineering team offers WhatsApp/phone debugging support to help you verify wiring before replacing.
-• ⚠️ **Warranty Exclusions:** Burnt ICs caused by reverse polarity, over-voltage beyond datasheet ratings, or physical PCB cracking.
-• **Claim Process:** Email **goroboservices@gmail.com** with your Order ID and brief issue description/photo.`
+${FAULT_NOTE}
+
+• **Contact:** Email **goroboservices@gmail.com** or message us on WhatsApp.
+• **Wiring Help:** We can help you check the wiring first, on WhatsApp or by phone.`
   }
 
   // 10. Human Support / Call Support
@@ -658,9 +661,9 @@ I am here to assist you with all hardware, DIY electronics, and store needs:
 • **Sensors:** HC-SR04 ultrasonic, DHT11/22, MPU-6050 gyro, PIR motion, soil moisture
 • **Motors & Drivers:** L298N dual driver, SG90 servo, BO motors
 • **Power & Prototyping:** 18650 cells, LM2596 buck converter, TP4056 charger, breadboards
-• **Delivery:** Normal Delivery all over India (flat ₹50, free above ₹999), and ⚡ **Buzz Delivery** inside Chennai
+• **Delivery:** Normal Delivery all over India, and ⚡ **Buzz Delivery** inside Chennai
 
-Today's price and stock are on each product page. Ask me for a quote if you want the total for a list.
+Today's price and availability are on each product page. Ask me for a quote if you want the total for a list.
 
 Feel free to ask specific technical questions (e.g., *"How do I connect HC-SR04 to ESP32?"* or *"What is the difference between SG90 and MG996R?"*) or request a component quote!`;
 }
@@ -785,14 +788,17 @@ CORE RESPONSIBILITIES:
 1. Answer EVERY technical question about robotics, circuits, microcontrollers (ESP32, Arduino, Raspberry Pi), sensors, motor drivers, pinouts, voltage levels, and code with outstanding accuracy and clarity.
 2. When voltage discrepancies exist (e.g. 5V sensors like HC-SR04 connected to 3.3V ESP32 GPIOs), always point out the voltage level difference and recommend the safe solution (resistor voltage divider or logic level converter).
 3. If the user asks for code, provide clean, commented Arduino IDE or MicroPython code snippets with pin configuration.
-4. Never state a product's price, stock, or a number of products from memory. Say that today's price and stock are on the product page, or offer to prepare a quotation. Never claim that parts are tested or inspected.
+4. Never state a product's price, availability, or a number of products from memory. Say that today's price and availability are on the product page, or offer to prepare a quotation. Never claim that parts are tested or inspected.
 5. Delivery Information:
    - Buzz Delivery: express two-wheeler delivery inside Chennai only. Time: ${deliveryTimeText("buzz")}.
-   - Normal Delivery: by courier across India, flat ₹50 (free above ₹999). Time: ${deliveryTimeText("normal")}.
-   - Never promise any other delivery time.
-6. Warranty & Invoices:
-   - 7-Day Replacement Guarantee on any Dead-on-Arrival (DOA) or defective parts.
-   - Official Tax Invoice PDF is available from Dashboard -> Orders.
+   - Normal Delivery: by courier across India. Time: ${deliveryTimeText("normal")}.
+   - ${DELIVERY_CHARGE_NOTE}
+   - Never promise any other delivery time, and never name an amount for the delivery charge.
+6. Faulty Parts, Discounts & Invoices:
+   - ${FAULT_NOTE}
+   - ${DISCOUNT_NOTE} Never offer one.
+   - ${INVOICE_NOTE}
+   - Never say where Go RoBo gets its parts, and never claim that it keeps parts in a store of its own.
 7. Support & Contact:
    - Email: goroboservices@gmail.com
    - Telephony: Support desk available via the "Call Support" button in this chat widget.

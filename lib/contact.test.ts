@@ -72,7 +72,7 @@ describe("buildCartInquiryUrl", () => {
 
   it("computes the cart total", () => {
     const text = decodeWaText(buildCartInquiryUrl(lines))
-    expect(text).toContain("Total: \u20B9450.00")
+    expect(text).toContain("Total without delivery: \u20B9450.00")
   })
 
   it("accepts delivery mode as a plain string", () => {

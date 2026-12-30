@@ -178,7 +178,7 @@ import {
   BadgeCheck,
 } from "lucide-react"
 import { InvoiceTemplate } from "@/components/InvoiceTemplate"
-import { COMPANY_FULL_LEGAL_NAME, BRAND_NAME, COMPANY_GSTIN } from "@/lib/site"
+import { COMPANY_FULL_LEGAL_NAME, BRAND_NAME } from "@/lib/site"
 import { AdminComponentsTab } from "./AdminComponentsTab"
 import { AdminInvoicesTab } from "./AdminInvoicesTab"
 import { AdminZohoCrmTab } from "./AdminZohoCrmTab"
@@ -605,17 +605,17 @@ Track online: ${originUrl}/track?q=${order.tracking_number ?? order.id}`
           </div>
         )}
 
-        {/* Auto-Generated Certified Tax Invoice Card */}
+        {/* Invoice card */}
         <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               <BadgeCheck className="size-5 text-emerald-400" />
               <div>
                 <p className="text-xs font-bold text-white">
-                  {order.status === "delivered" ? "Official Tax Invoice (Auto-Generated)" : "Tax Invoice Preview"}
+                  {order.status === "delivered" ? "Invoice (Auto-Generated)" : "Invoice Preview"}
                 </p>
                 <p className="text-[10px] text-white/50">
-                  {COMPANY_FULL_LEGAL_NAME} · GSTIN: {COMPANY_GSTIN}
+                  {COMPANY_FULL_LEGAL_NAME}
                 </p>
               </div>
             </div>
@@ -1008,10 +1008,10 @@ function DeliveredInvoiceModal({
           DELIVERY VERIFIED &amp; SETTLED
         </div>
         <h3 className="text-xl font-bold text-white">
-          Tax Invoice Auto-Generated!
+          Invoice Auto-Generated!
         </h3>
         <p className="mt-1 text-xs text-white/60">
-          Order marked as delivered. Official tax invoice with company details ({COMPANY_FULL_LEGAL_NAME} / {BRAND_NAME}) is ready.
+          Order marked as delivered. The invoice with company details ({COMPANY_FULL_LEGAL_NAME} / {BRAND_NAME}) is ready.
         </p>
 
         <div className="my-5 rounded-2xl border border-white/10 bg-white/4 p-4 text-left">
@@ -1827,7 +1827,7 @@ export function AdminClientDashboard({
             ) : activeSection === "invoices" ? (
               <div className="flex items-center gap-2 text-xs text-violet-300 bg-violet-500/10 border border-violet-500/20 px-3 py-1.5 rounded-xl">
                 <Receipt className="size-3.5 text-violet-400" />
-                <span>GST Tax Invoice Tool · Print & PDF Support</span>
+                <span>Invoice Tool · Print & PDF Support</span>
               </div>
             ) : (
               <div className="flex items-center gap-2 text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl">
@@ -2373,7 +2373,7 @@ export function AdminClientDashboard({
                           <button
                             onClick={() => setPreviewInvoiceOrder(order)}
                             className="rounded-lg p-1.5 text-cyan-400 hover:bg-cyan-500/20 hover:text-cyan-300 transition"
-                            title="Generate Official GST Tax Invoice"
+                            title="Open the invoice"
                           >
                             <Receipt className="size-4" />
                           </button>
@@ -2383,7 +2383,7 @@ export function AdminClientDashboard({
                               target="_blank"
                               download={`GoRoBo-Invoice-${order.tracking_number || order.id.slice(0, 8)}.pdf`}
                               className="rounded-lg p-1.5 text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 transition"
-                              title="Download Auto-Generated Tax Invoice (PDF)"
+                              title="Download invoice (PDF)"
                             >
                               <FileText className="size-4" />
                             </a>
@@ -2493,7 +2493,7 @@ export function AdminClientDashboard({
                       <button
                         onClick={() => setPreviewInvoiceOrder(order)}
                         className="rounded-lg p-1.5 text-cyan-400 hover:bg-cyan-500/20 hover:text-cyan-300 transition"
-                        title="Generate Official GST Tax Invoice"
+                        title="Open the invoice"
                       >
                         <Receipt className="size-4" />
                       </button>

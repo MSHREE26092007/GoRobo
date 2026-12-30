@@ -37,6 +37,29 @@ describe("the invoice PDF", () => {
     expect(cancelled).not.toContain("ORDER CONFIRMED")
   })
 
+  it("shows no tax number, tax amount or tax code, because the shop has no GST registration", async () => {
+    for (const status of ["pending", "delivered"]) {
+      const text = await invoiceText({ status, items: [{ itemId: "esp32-1", name: "ESP32 board", quantity: 2, price: 50 }] })
+      expect(text).toContain("(This is not a GST tax invoice. No GST is charged.)")
+      expect(text.replace("This is not a GST tax invoice. No GST is charged.", "")).not.toMatch(/gst|\bcin\b|\bpan\b|hsn|tax|8542|8501|regd/i)
+    }
+  })
+
+  it("promises no replacement, and never calls delivery free", async () => {
+    const text = await invoiceText({})
+    expect(text).not.toMatch(/replacement|warranty|\(FREE\)/i)
+    expect(text).toContain("(Delivery Charge:)")
+    expect(text).toContain("(Not included)")
+    expect(text).toContain("(Total without delivery:)")
+  })
+
+  it("prints a delivery charge and an old discount when the order has them", async () => {
+    const text = await invoiceText({ delivery_fee: 70, discount_amount: 5, total: 165 })
+    expect(text).toContain("(INR 70)")
+    expect(text).toContain("(- INR 5)")
+    expect(text).toContain("(Total Amount Payable:)")
+  })
+
   it("does not call itself certified or verified, because nothing signs it", async () => {
     expect(await invoiceText({ status: "delivered" })).not.toMatch(/certified|verified/i)
   })

@@ -266,7 +266,7 @@ describe("CodeRabbit audit regression coverage", () => {
     expect(pdfText).toContain("Robotics Module Item 1")
     expect(pdfText).toContain("Robotics Module Item 22")
     expect(pdfText).toContain("Payment: Pending / COD")
-    expect(pdfText).toContain("(Total Amount Payable:)")
+    expect(pdfText).toContain("(Total without delivery:)")
     expect(pdfText).toContain("(INR 2200)")
     expect(pdfText).not.toContain("2% Online")
   })

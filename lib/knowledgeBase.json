@@ -12,7 +12,7 @@
       "id": "normal",
       "name": "Normal Delivery",
       "coverage": "All India (via BlueDart, DTDC, India Post)",
-      "cost": "Flat ₹50, free for orders above ₹999",
+      "cost": "Depends on the delivery partner. Our team confirms the charge after you order",
       "description": "Courier delivery. The order status is shown on the tracking page."
     },
     {
@@ -24,14 +24,11 @@
     }
   ],
   "discountsAndPromos": {
-    "general": "Flat 2% promotional discount on checkout or official quote request.",
-    "bulk": "Bulk orders (50 or more units of one product) qualify for special institutional pricing (5-15% discount).",
-    "students": "Special kit pricing for college robotic teams, Hackathon participants, and Maker Labs."
+    "general": "There are no discounts or promo codes at the moment. This also applies to large orders, students and colleges."
   },
-  "returnAndWarranty": {
-    "doaPolicy": "7-day replacement guarantee on any dead-on-arrival (DOA) or functionally defective electronic modules.",
-    "testingProcess": "If a part does not work, our engineering team helps you check the wiring remotely before replacing it.",
-    "exceptions": "Burnt chips due to reverse polarity, over-voltage input beyond datasheet limits, or physical PCB damage are not eligible for warranty."
+  "faultyParts": {
+    "offer": "Go RoBo has no fixed return or replacement offer.",
+    "help": "If a part arrives damaged or does not work, the customer should send the order number and a photo. Our team helps to check the wiring and says what we can do."
   },
   "featuredCategories": [
     {
@@ -136,7 +133,7 @@
     },
     {
       "question": "Are product prices inclusive of tax?",
-      "answer": "Listed prices are transparent. Go RoBo does not add hidden charges during checkout — the price you see is what you pay."
+      "answer": "The price on the product page is the price of the part, and no GST is added to it. The delivery charge is extra: it depends on the delivery partner, and our team confirms it after you order."
     },
     {
       "question": "How can I speak to human support?",
@@ -144,7 +141,7 @@
     },
     {
       "question": "Do you provide invoices for college / company reimbursement?",
-      "answer": "Yes! All orders come with a downloadable PDF invoice containing complete line items and order details, suitable for college and business reimbursement records."
+      "answer": "Every order has a downloadable PDF invoice with its items and prices. It is not a GST tax invoice, because Go RoBo has no GST number. Please ask your college or company before you order if it accepts that."
     }
   ]
 }

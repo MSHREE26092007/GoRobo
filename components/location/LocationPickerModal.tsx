@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from "react"
 import { useDeliveryLocation } from "./DeliveryLocationContext"
 import { LocationAccuracyMap } from "./LocationAccuracyMap"
-import { POPULAR_CHENNAI_AREAS, calculateDistanceKm } from "@/lib/geolocation"
+import { POPULAR_CHENNAI_AREAS } from "@/lib/geolocation"
 import {
   MapPin,
   Crosshair,
@@ -23,7 +23,6 @@ export function LocationPickerModal() {
     address,
     coords,
     hubMatch,
-    distanceKm,
     deliveryName,
     deliveryTime,
     isModalOpen,
@@ -139,7 +138,7 @@ export function LocationPickerModal() {
               <div>
                 <span className="font-semibold">{error}</span>
                 <p className="text-[11px] text-amber-700/80 dark:text-amber-300/80 mt-0.5">
-                  Select your area or robotics hub from the list below:
+                  Select your area from the list below:
                 </p>
               </div>
             </div>
@@ -150,8 +149,6 @@ export function LocationPickerModal() {
             <LocationAccuracyMap
               coords={coords}
               addressLabel={address.addressLine}
-              nearestHubName={hubMatch.nearestHub.name}
-              distanceKm={distanceKm}
               onSelectCoordinates={updateCoordinates}
             />
             <div className="flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-secondary/35 px-3 py-2 text-xs">
@@ -184,13 +181,6 @@ export function LocationPickerModal() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {filteredAreas.map((preset) => {
-                // Straight-line distance from Guindy
-                const dist = calculateDistanceKm(
-                  preset.coords.latitude,
-                  preset.coords.longitude,
-                  13.0067,
-                  80.2025 // Guindy central anchor
-                )
                 const isSelected = address.pincode === preset.pincode || address.addressLine.includes(preset.name)
 
                 return (
@@ -218,9 +208,6 @@ export function LocationPickerModal() {
 
                     <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-border/40 text-[10px] font-mono text-muted-foreground">
                       <span>PIN: {preset.pincode}</span>
-                      <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                        {dist < 0.1 ? "Guindy centre" : `${dist.toFixed(1)} km from Guindy`}
-                      </span>
                     </div>
                   </button>
                 )

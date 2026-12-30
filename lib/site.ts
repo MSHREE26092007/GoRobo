@@ -15,16 +15,12 @@ export const SHOW_BUZZ_EXTRA_CHARGES = false
 export const AMAZE_CP_NAME = "SHREE GROUPS OF COMPANIES"
 export const COMPANY_NAME = "SHREE GROUPS OF COMPANIES"
 export const AMAZE_CP_TAGLINE =
-  "A flagship venture of SHREE GROUPS OF COMPANIES — Robotics and DIY electronics component catalog, direct sourcing, and developer tools for the maker community."
+  "A flagship venture of SHREE GROUPS OF COMPANIES — Robotics and DIY electronics component catalog and developer tools for the maker community."
 
 // Official Organization & Billing Details for Invoicing
 export const COMPANY_FULL_LEGAL_NAME = "SHREE GROUPS OF COMPANIES"
 export const BRAND_NAME = "Go RoBo Electronics & Robotics"
 export const COMPANY_OFFICE_ADDRESS = "Anna Nagar Western Extension, Chennai, Tamil Nadu - 600040, India"
-export const COMPANY_GSTIN = "33AABCS8891G1Z4"
-export const COMPANY_CIN = "U72900TN2024PTC168920"
-export const COMPANY_PAN = "AABCS8891G"
-export const COMPANY_STATE_CODE = "33 (Tamil Nadu)"
 export const COMPANY_SUPPORT_EMAIL = "goroboservices@gmail.com"
 export const COMPANY_SUPPORT_PHONE = "+91 91504 74495"
 export const COMPANY_WEBSITE = "https://gorobo.in"

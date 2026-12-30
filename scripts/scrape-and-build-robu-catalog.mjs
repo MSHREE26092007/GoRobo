@@ -286,18 +286,7 @@ async function main() {
     generatedAt: new Date().toISOString(),
     apiLastUpdate: new Date().toISOString(),
     count: allItems.length,
-    source: "robu.in-scraper-tiered",
-    pricingRule: {
-      under5: "+1",
-      upTo10: "+5",
-      under50: "+10",
-      under100: "+25",
-      under200: "+50",
-      under500: "+100",
-      under750: "+150",
-      under1000: "+200",
-      above1000: "+300",
-    },
+    // This file is public, so it does not say where the parts or the prices come from.
     files: { index: `./${indexFile}` },
   };
 

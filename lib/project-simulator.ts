@@ -1631,8 +1631,8 @@ export function analyzeProjectBuild(
     diagnostics.push({
       id: "out-of-stock",
       severity: "warning",
-      title: `${outOfStockItems.length} Selected Part${outOfStockItems.length > 1 ? "s" : ""} Currently Out of Stock`,
-      detail: `Use "Swap Part" on ${outOfStockItems[0].product.name} to substitute an in-stock alternative.`,
+      title: `${outOfStockItems.length} Selected Part${outOfStockItems.length > 1 ? "s" : ""} Currently Unavailable`,
+      detail: `Use "Swap Part" on ${outOfStockItems[0].product.name} to substitute an available alternative.`,
     })
   }
 

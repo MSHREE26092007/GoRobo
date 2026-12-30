@@ -434,7 +434,7 @@ export function Catalog() {
               <div className="mt-3 flex items-center gap-2 border-t border-border pt-3">
                 <Switch checked={inStockOnly} onCheckedChange={setInStockOnly} />
                 <Label className="cursor-pointer" onClick={() => setInStockOnly((v) => !v)}>
-                  In stock only
+                  Available only
                 </Label>
               </div>
             </div>

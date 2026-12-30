@@ -146,7 +146,7 @@ export const HardwareMotionComposition: React.FC<HardwareMotionCompositionProps>
     scene === "product" && profile && productMedia
       ? [
           { label: "Price", value: productMedia.priceFormatted },
-          { label: "Stock", value: productMedia.inStock ? "In stock" : "Out of stock" },
+          { label: "Availability", value: productMedia.inStock ? "Available" : "Unavailable" },
         ]
       : stageCfg?.metrics ?? []
 

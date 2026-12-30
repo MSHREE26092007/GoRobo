@@ -9,12 +9,11 @@ import { useReducedMotion, useSceneTier } from "./scene-tier"
 import { useDeviceAllowsVideo } from "./video-support"
 import styles from "./experience.module.css"
 
-const HUBS = hubsToShow(process.env.SHOW_PLACEHOLDER_MEDIA === "1")
-const UNCONFIRMED = HUBS.some((h) => !h.confirmed)
+const HUBS = hubsToShow(false)
 
 /**
  * The hubs on a real map. No order has a GPS position (the couriers do not send one),
- * so there is no rider here. Left out until the shop has confirmed a hub.
+ * so there is no rider here. The shop has no hubs, so this shows nothing, in previews too.
  */
 export function DeliveryMap({ order = false }: { /** On the page of one order: no tour, which could be taken for the parcel moving. */ order?: boolean }) {
   const [stop, setStop] = useState(-1)
@@ -64,7 +63,6 @@ export function DeliveryMap({ order = false }: { /** On the page of one order: n
           <a href="https://overturemaps.org" target="_blank" rel="noopener noreferrer">Overture Maps Foundation</a>
         </p>
       </div>
-      {UNCONFIRMED && <p className={styles.placeholderMark}>Preview only. These hubs are not confirmed yet.</p>}
     </section>
   )
 }

@@ -57,7 +57,7 @@ export const LANGUAGE_CONFIGS: Record<VoiceLanguage, LanguageConfig> = {
     inputPlaceholder: "Or type technical query here...",
     tryAsking: "Try asking:",
     sampleQuestions: [
-      "What microcontrollers do you have in stock?",
+      "Which microcontrollers do you sell?",
       "How do I connect HC-SR04 ultrasonic to ESP32 safely?",
       "What is Buzz delivery in Chennai?",
       "Give me a quote for Arduino Uno and L298N driver.",

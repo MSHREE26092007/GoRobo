@@ -6,7 +6,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { 
   Zap, 
   Radio, 
-  ArrowRight, 
   Sparkles, 
   Truck, 
   ShieldCheck, 
@@ -28,7 +27,7 @@ import {
   type HubDistanceMatch,
   calculateDistanceKm
 } from "@/lib/geolocation";
-import { deliveryTimeText } from "@/lib/store-facts";
+import { DELIVERY_CHARGE_NOTE, deliveryTimeText } from "@/lib/store-facts";
 
 interface ChennaiZone {
   id: string;
@@ -41,7 +40,7 @@ interface ChennaiZone {
 }
 
 const CHENNAI_ZONES: ChennaiZone[] = [
-  { id: "guindy", name: "Guindy Hub", pincode: "600032", angle: 35, radius: 0.35, lat: 13.0067, lon: 80.2025 },
+  { id: "guindy", name: "Guindy", pincode: "600032", angle: 35, radius: 0.35, lat: 13.0067, lon: 80.2025 },
   { id: "annanagar", name: "Anna Nagar", pincode: "600040", angle: 120, radius: 0.55, lat: 13.0850, lon: 80.2101 },
   { id: "omr", name: "OMR Tech Corridor", pincode: "600097", angle: 210, radius: 0.70, lat: 12.9249, lon: 80.2285 },
   { id: "tnagar", name: "T. Nagar", pincode: "600017", angle: 280, radius: 0.30, lat: 13.0418, lon: 80.2341 },
@@ -179,7 +178,7 @@ export function BuzzRadarHero() {
       ctx.fill();
       ctx.restore();
 
-      // Draw Chennai Central Warehouse Node (Center)
+      // The centre of the picture
       ctx.fillStyle = "#f59e0b";
       ctx.beginPath();
       ctx.arc(centerX, centerY, 5, 0, Math.PI * 2);
@@ -191,18 +190,6 @@ export function BuzzRadarHero() {
         const x = centerX + Math.cos(rad) * maxRadius * zone.radius;
         const y = centerY + Math.sin(rad) * maxRadius * zone.radius;
         const isSelected = zone.id === selectedZone.id;
-
-        // Draw trajectory line if selected
-        if (isSelected) {
-          ctx.strokeStyle = "rgba(245, 158, 11, 0.8)";
-          ctx.lineWidth = 2;
-          ctx.setLineDash([4, 4]);
-          ctx.beginPath();
-          ctx.moveTo(centerX, centerY);
-          ctx.lineTo(x, y);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
 
         // Node circle
         ctx.fillStyle = isSelected ? "#f59e0b" : "#10b981";
@@ -234,7 +221,7 @@ export function BuzzRadarHero() {
         const userX = centerX + Math.cos(userAngleRad) * maxRadius * userRadiusRel;
         const userY = centerY + Math.sin(userAngleRad) * maxRadius * userRadiusRel;
 
-        // Draw dashed trajectory line to selected hub
+        // Draw a dashed line to the selected area
         const targetRad = (selectedZone.angle * Math.PI) / 180;
         const targetX = centerX + Math.cos(targetRad) * maxRadius * selectedZone.radius;
         const targetY = centerY + Math.sin(targetRad) * maxRadius * selectedZone.radius;
@@ -310,7 +297,7 @@ export function BuzzRadarHero() {
             {/* Ambient Glow */}
             <div className="absolute -right-10 -top-10 w-40 h-40 bg-amber-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-amber-500/20 transition-all" />
 
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between relative z-10 gap-3">
+            <div className="relative z-10 flex flex-col gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shadow-inner shrink-0">
                   <Zap className="w-6 h-6 animate-pulse" />
@@ -323,7 +310,7 @@ export function BuzzRadarHero() {
                     {locationMatch && (
                       <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 flex items-center gap-1">
                         <Navigation className="w-3 h-3 text-cyan-400" />
-                        Nearest hub: {locationMatch.nearestHub.name}
+                        Near {locationMatch.nearestHub.name}
                       </span>
                     )}
                   </div>
@@ -351,7 +338,7 @@ export function BuzzRadarHero() {
                 <button
                   type="button"
                   onClick={handleDetectLocation}
-                  title="Find the hub nearest to you"
+                  title="Find your area"
                   className={`text-xs font-medium flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-all cursor-pointer ${
                     locationMatch 
                       ? "bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border-cyan-500/40" 
@@ -374,7 +361,7 @@ export function BuzzRadarHero() {
                   type="button"
                   className="text-xs text-amber-400 font-medium flex items-center gap-1 bg-amber-500/10 hover:bg-amber-500/20 px-3 py-1.5 rounded-lg border border-amber-500/30 transition-all cursor-pointer"
                 >
-                  {isExpanded ? "Collapse" : "Hub map"}
+                  {isExpanded ? "Collapse" : "Show areas"}
                 </button>
               </div>
             </div>
@@ -397,7 +384,7 @@ export function BuzzRadarHero() {
                   <div className="bg-slate-950/80 rounded-xl p-4 border border-slate-800 flex flex-col items-center">
                     <div className="w-full flex items-center justify-between mb-2">
                       <span className="text-xs font-medium text-emerald-400 flex items-center gap-1.5">
-                        <Radio className="w-3.5 h-3.5" /> Chennai hubs
+                        <Radio className="w-3.5 h-3.5" /> Areas in Chennai
                       </span>
                       <span className="text-[10px] text-slate-400">Centre: Guindy</span>
                     </div>
@@ -420,7 +407,7 @@ export function BuzzRadarHero() {
                       <div className="w-full mt-2 p-2 rounded-lg bg-cyan-950/50 border border-cyan-500/30 text-[11px] text-cyan-300 flex items-center justify-between gap-2">
                         <span className="flex items-center gap-1.5 font-medium truncate">
                           <Navigation className="w-3 h-3 text-cyan-400 shrink-0" />
-                          <span className="truncate">Nearest hub: {locationMatch.nearestHub.name}, about {locationMatch.distanceKm} km</span>
+                          <span className="truncate">Near {locationMatch.nearestHub.name}</span>
                         </span>
                         <div className="flex items-center gap-2 shrink-0">
                           <button
@@ -454,7 +441,7 @@ export function BuzzRadarHero() {
                         className="w-full mt-2 p-2 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-400 hover:text-white hover:border-slate-700 flex items-center justify-center gap-1.5 cursor-pointer transition-all"
                       >
                         <Navigation className="w-3 h-3 text-amber-400" />
-                        <span>Use my location to find the nearest hub</span>
+                        <span>Use my location to find my area</span>
                       </button>
                     )}
 
@@ -576,7 +563,7 @@ export function BuzzRadarHero() {
           </motion.div>
 
           {/* NORMAL DELIVERY CARD */}
-          <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-xl backdrop-blur-md flex flex-col justify-between hover:border-blue-500/40 transition-all group">
+          <div className="md:col-span-2 rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-xl backdrop-blur-md flex flex-col hover:border-blue-500/40 transition-all group">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
                 <Truck className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
@@ -589,28 +576,7 @@ export function BuzzRadarHero() {
             <p className="text-xs text-slate-400 mt-2">
               Courier delivery across India. {deliveryTimeText("normal")}.
             </p>
-            <div className="mt-3 text-[11px] text-blue-400 font-medium flex items-center gap-1">
-              View transit zones <ArrowRight className="w-3 h-3" />
-            </div>
-          </div>
-
-          {/* 2% OFF EVERY ORDER CARD */}
-          <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 shadow-xl backdrop-blur-md flex flex-col justify-between hover:border-emerald-500/40 transition-all group">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                <ShieldCheck className="w-5 h-5 group-hover:scale-110 transition-transform" />
-              </div>
-              <div>
-                <span className="text-xs text-slate-400">Maker Discount</span>
-                <h4 className="text-sm font-bold text-white">2% Off Every Order</h4>
-              </div>
-            </div>
-            <p className="text-xs text-slate-400 mt-2">
-              Automatic checkout savings on all hardware modules and sensor kits.
-            </p>
-            <div className="mt-3 text-[11px] text-emerald-400 font-medium flex items-center gap-1">
-              Active on cart <CheckCircle2 className="w-3 h-3" />
-            </div>
+            <p className="mt-3 text-[11px] font-medium text-blue-400">{DELIVERY_CHARGE_NOTE}</p>
           </div>
 
         </div>

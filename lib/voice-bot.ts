@@ -10,7 +10,7 @@
 import knowledgeBase from "@/lib/knowledgeBase.json"
 import { readJsonStore, resolveLocalStorePaths, writeJsonStore } from "@/lib/local-store"
 import { isPostgresConfigured, queryNeon } from "@/lib/postgres-db"
-import { deliveryTimeText, type DeliveryMode } from "@/lib/store-facts"
+import { DELIVERY_CHARGE_NOTE, deliveryTimeText, DISCOUNT_NOTE, FAULT_NOTE, INVOICE_NOTE, type DeliveryMode } from "@/lib/store-facts"
 import { escapeHtml } from "@/lib/validation"
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -249,25 +249,19 @@ function searchKnowledgeBase(query: string): string {
 
   if (q.match(/discount|promo|coupon|offer|bulk|student|hackathon|price/)) {
     snippets.push(
-      `Discounts: ${knowledgeBase.discountsAndPromos.general} ` +
-        `Bulk: ${knowledgeBase.discountsAndPromos.bulk} ` +
-        `Students: ${knowledgeBase.discountsAndPromos.students}`
+      `Discounts: ${knowledgeBase.discountsAndPromos.general}`
     )
   }
 
   if (q.match(/return|warranty|replace|defect|burnt|dead|refund|broken|doa/)) {
     snippets.push(
-      `Warranty: ${knowledgeBase.returnAndWarranty.doaPolicy} ` +
-        `Help with faults: ${knowledgeBase.returnAndWarranty.testingProcess} ` +
-        `Exceptions: ${knowledgeBase.returnAndWarranty.exceptions}`
+      `Returns and faulty parts: ${knowledgeBase.faultyParts.offer} ${knowledgeBase.faultyParts.help}`
     )
   }
 
   if (q.match(/invoice|bill|tax|reimburse/)) {
     snippets.push(
-      `Invoices: Official tax invoice PDF is available for every order. ` +
-        `Download from Dashboard then Orders then Download Bill. ` +
-        `Suitable for college and corporate reimbursements.`
+      `Invoices: ${INVOICE_NOTE} Download from Dashboard then Orders then Download Bill.`
     )
   }
 
@@ -292,10 +286,10 @@ function searchKnowledgeBase(query: string): string {
     return (
       `Go RoBo is Chennai based robotics and electronics store. ` +
       `We sell ESP32 and Arduino boards, sensors, motors, drone parts and power modules. ` +
-      `Prices and stock are on each product page; no price is known here. ` +
+      `Prices and availability are on each product page; no price is known here. ` +
       `We offer Normal Delivery all over India by courier, and express Buzz Delivery inside Chennai. ` +
       `Buzz time: ${deliveryTimeText("buzz")}. Normal time: ${deliveryTimeText("normal")}. ` +
-      `Flat 2 percent discount on all orders. 7 day warranty on all components.`
+      `${DELIVERY_CHARGE_NOTE} ${DISCOUNT_NOTE}`
     )
   }
 
@@ -309,7 +303,7 @@ const VOICE_SYSTEM_PROMPT = `You are Priya, the friendly AI voice assistant for 
 RULES FOR VOICE RESPONSES:
 1. You are speaking on a phone call, so respond naturally and conversationally.
 2. Keep responses SHORT — 2 to 3 sentences maximum. No bullet points or markdown.
-3. Speak all numbers naturally. Say "fifty rupees" not "₹50".
+3. Speak all numbers naturally. Say "rupees", not the rupee sign.
 4. Only answer from the Knowledge Base Context provided. Never state a product's price, stock or delivery time that is not in it. If unsure, say you will have a human engineer call them back.
 5. Be warm, helpful, and professional. Use Indian English naturally.
 6. If the caller wants to place an order or needs a human agent, tell them you will send their details to the support team.
@@ -415,19 +409,19 @@ export async function generateVoiceReply(
 function buildLocalReply(query: string, context: string): string {
   const q = query.toLowerCase()
   if (q.match(/esp32|arduino|microcontroller|nodemcu/)) {
-    return "We sell ESP32 and Arduino boards. The ESP32 has WiFi and Bluetooth, so it is great for IoT projects. Today's price and stock are on the product page. Would you like our team to call you back with a quote?"
+    return "We sell ESP32 and Arduino boards. The ESP32 has WiFi and Bluetooth, so it is great for IoT projects. Today's price and availability are on the product page. Would you like our team to call you back with a quote?"
   }
   if (q.match(/deliver|buzz|ship|express/)) {
-    return `We offer normal delivery all over India at a flat fifty rupees charge, and express Buzz Delivery inside Chennai. Normal Delivery: ${deliveryTimeText("normal")}. Buzz Delivery: ${deliveryTimeText("buzz")}. Which delivery would you prefer?`
+    return `We offer normal delivery all over India, and express Buzz Delivery inside Chennai. Normal Delivery: ${deliveryTimeText("normal")}. Buzz Delivery: ${deliveryTimeText("buzz")}. ${DELIVERY_CHARGE_NOTE} Which delivery would you prefer?`
   }
   if (q.match(/price|cost|how much|rate/)) {
-    return "Today's price for every part is on its product page. We also offer a flat two percent discount on the final quotation. Can I help you find a specific component?"
+    return "Today's price for every part is on its product page. Can I help you find a specific component?"
   }
   if (q.match(/warranty|return|defect|broken|replace/)) {
-    return "We offer a seven-day replacement guarantee on any defective or dead on arrival components. Please contact our support team with your order ID and we will help you right away."
+    return FAULT_NOTE
   }
   if (q.match(/invoice|bill|tax/)) {
-    return "Yes, an official tax invoice is available for every order. You can download it from your Dashboard under the Orders section. It is accepted for college and company reimbursements."
+    return INVOICE_NOTE
   }
   if (q.match(/order|buy|purchase/)) {
     return "To place an order, visit our website at go robo dot in, add items to your cart, and use the WhatsApp inquiry button for instant quotes. I can also have our support team call you back. What products are you looking for?"
@@ -435,7 +429,7 @@ function buildLocalReply(query: string, context: string): string {
   if (q.match(/hello|hi|namaste|hey/)) {
     return "Hello! Welcome to Go RoBo, your robotics and electronics store in Chennai. I am Priya, your AI assistant. How can I help you today?"
   }
-  return "Thank you for calling Go RoBo. I can help you with product information, delivery options, pricing, and warranty queries. What would you like to know today?"
+  return "Thank you for calling Go RoBo. I can help you with product information, delivery options and prices. What would you like to know today?"
 }
 
 // ─── Email Transcript ─────────────────────────────────────────────────────────

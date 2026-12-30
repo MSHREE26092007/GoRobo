@@ -273,7 +273,7 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                 </div>
                 <span className="inline-flex">
                   <Badge variant={product.inStock ? "success" : "danger"} size="md">
-                    {product.inStock ? "In Stock" : "Out of Stock"}
+                    {product.inStock ? "Available" : "Unavailable"}
                   </Badge>
                 </span>
                 {product.inStock && (
@@ -292,14 +292,14 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                   {formatINR(product.price)}
                 </InfoRow>
                 <InfoRow icon={<PackageCheck className="size-4" aria-hidden="true" />}>
-                  {product.inStock ? "Ready to ship" : "Currently unavailable"}
+                  {product.inStock ? "We get it for you after you order" : "Currently unavailable"}
                 </InfoRow>
                 <InfoRow icon={<Hash className="size-4" aria-hidden="true" />}>
                   SKU: GR-{product.id.padStart(4, "0")}
                 </InfoRow>
 
                 <Alert variant="info" className="mt-1 text-xs">
-                  Bulk pricing, custom BOM procurement, and institutional quotations available on request.
+                  Need many of these, or a part you cannot find? Ask us for a quotation.
                 </Alert>
                 {/microcontroller|board|arduino|esp32|raspberry|motor|servo|actuator|driver|sensor/i.test(
                   product.category + " " + product.name
@@ -327,7 +327,7 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                           onClick={(e) => handleAddToCart(e)}
                         >
                           <ShoppingCart className="size-4" aria-hidden="true" />
-                          {product.inStock ? "Add to Cart" : "Out of Stock"}
+                          {product.inStock ? "Add to Cart" : "Unavailable"}
                         </Button>
                       </motion.div>
                     ) : (

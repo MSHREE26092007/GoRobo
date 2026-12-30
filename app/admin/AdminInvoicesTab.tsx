@@ -146,9 +146,7 @@ export function AdminInvoicesTab({ orders, onOpenInvoiceModal, onCreateOrder }: 
   const subtotal = Math.round(
     lineItems.reduce((acc, it) => acc + Math.round((Number(it.price) || 0) * 100) * (Number(it.quantity) || 1), 0)
   ) / 100
-  const discount = 0
-  const grandTotal = Math.max(0, subtotal - discount)
-  const gstPortion = Math.round((grandTotal * 0.18) / 1.18)
+  const grandTotal = subtotal
 
   const handleGenerateCustomInvoice = async () => {
     setCustomSuccessNotice(null)
@@ -174,7 +172,7 @@ export function AdminInvoicesTab({ orders, onOpenInvoiceModal, onCreateOrder }: 
         price: it.price,
       })),
       subtotal,
-      discount_amount: discount,
+      discount_amount: 0,
       total: grandTotal,
       status: "confirmed",
       address: custAddress.trim() || undefined,
@@ -267,7 +265,7 @@ export function AdminInvoicesTab({ orders, onOpenInvoiceModal, onCreateOrder }: 
         </div>
 
         <span className="hidden text-xs text-slate-400 sm:inline-block">
-          Official GST Compliant Invoices with Print & PDF Support
+          Invoices with Print & PDF Support
         </span>
       </div>
 
@@ -597,12 +595,8 @@ export function AdminInvoicesTab({ orders, onOpenInvoiceModal, onCreateOrder }: 
                   <span className="font-mono text-white">{formatINR(subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-slate-400">
-                  <span>Promo / Maker Discount (2%)</span>
-                  <span className="font-mono text-red-400">-{formatINR(discount)}</span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Included GST (18%)</span>
-                  <span className="font-mono text-slate-300">{formatINR(gstPortion)}</span>
+                  <span>Delivery charge</span>
+                  <span className="text-slate-300">Not included</span>
                 </div>
                 <div className="border-t border-white/10 pt-3 flex justify-between font-bold text-base text-white">
                   <span>Net Payable Total</span>

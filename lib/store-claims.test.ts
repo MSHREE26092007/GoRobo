@@ -12,7 +12,14 @@ import knowledgeBase from "@/lib/knowledgeBase.json"
 const ROOT = join(__dirname, "..")
 
 // Staff screens, and the parser that reads couriers' own pages.
-const NOT_SHOWN_TO_CUSTOMERS = [/^app\/admin\//, /^lib\/hyperlocal-tracking\.ts$/, /^lib\/store-facts\.ts$/]
+// The hub map shows nothing while the shop has no hubs, and nothing imports the supplier's sample list.
+const NOT_SHOWN_TO_CUSTOMERS = [
+  /^app\/admin\//,
+  /^lib\/hyperlocal-tracking\.ts$/,
+  /^lib\/store-facts\.ts$/,
+  /^components\/3d\/(?:DeliveryMap|HubMap)\.tsx$/,
+  /^lib\/robu-products\.ts$/,
+]
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(join(ROOT, dir)).flatMap((name) => {
@@ -56,12 +63,27 @@ const UNPROVEN: [string, RegExp][] = [
   ["an unproven quality claim", /pre-?tested|\b\d+(?:\.\d+)?%\s*(?:match|on-?time|accura|qa|pre)|on-time record|\bqa verified\b|voltage tested|pre-dispatch qa|qa check|qa batch|bench-tested|quality inspected|inspection passed|packaging certificate|(?:qa|inspection|security|holographic) seal|components? (?:are |is |undergo |are undergoing )?(?:tested|inspected|inspection)|safety inspection|tested batch|stage · vcc|pin 1-4 · i\/o|inspect pinouts|factory calibrated|bootloader verified|verified tolerance|bench qc|barcode qa|verified for (?:high|robotics)|validated for|sealed packaging|100% genuine|gorobo genuine|most popular|latency: \d|in \d+\s?ms\b/i],
   ["a certificate nobody issued", /(?:digitally|computer)[- ]certified|certified (?:gst|invoice|tax)|-VERIFIED$|(?:verified|certified) delivery seal|delivered & verified|valid for 100%|verified go robo/i],
   ["a video that is really an animation", /4k (?:cinematic|assembly|video)|1080p|studio live/i],
+  ["a tax registration the shop does not have", /\bgst(?:in)?\b|\bcin\b|\btax[- ]?invoic|\btax bill|\bhsn\b|\breg(?:d|istered)?\.? (?:office|business|company)|place of supply|formal invoice/i],
+  ["a tax registration the shop does not have", /\bPAN\b(?! head)/],
+  ["a discount the shop does not give", /\d\s?%[^.]{0,30}(?:\boff\b|discount|promo|saving)|(?:\boff\b|discount|promo|saving)[^.]{0,30}\b\d+\s?%|\b(?:promo|promotional|bulk|institutional|special|maker|student)\w* (?:kit |quote |order )?(?:discount|pric|saving|rate)|5\s?(?:-|–|to)\s?15\s?%|2\s?% (?:छूट|தள்ளுபடி)|\bflat 2\b/i],
+  ["a replacement promise the shop does not make", /\b(?:7|seven)[- ]?days?\b[^.]{0,20}(?:replace|return|warrant|guarantee)|replacement (?:guarantee|warranty|policy)|(?:full|free) replacement|\bwarrant(?:y|ies)\b|7 நாட்கள்|7 दिन|மாற்று உத்தரவாதம்|dead[- ]on[- ]arrival|\bdoa\b/i],
+  ["a promise of free calls", /100% free|zero carrier|\bfree (?:hd |live |voice |phone |instant )*(?:call|voice|support|contact)|toll[- ]free/i],
+  ["a hub the shop does not have", /(?<!\b(?:usb|sensor|wheel|projects?|invoices|orders|iot|motor|media|learning|developer) )\bhubs?\b(?! (?:motor|with|for|of))|dark store|(?:central|our|chennai|local) (?:warehouse|store room)|km from guindy|fulfil?lment cent/i],
+  ["a delivery charge the shop did not set", /₹\s?50\b|₹\s?999\b|\bfree (?:standard |all-india |courier )*(?:delivery|shipping|courier)|\bflat (?:rate )?₹/i],
+  ["where the parts come from", /\brobu\b|robu\.in|own stock|direct(?:ly)? sourc|\bin[- ]stock\b|ready to ship|ready stock|100% (?:genuine|original|authentic)|genuine (?:part|component)|authori[sz]ed (?:dealer|distributor|reseller)/i],
   ["an unproven ranking", /world(?:'|’|&apos;)?s most|india(?:'|’|&apos;)?s (?:leading|premier|largest|#1|best)/i],
 ]
 
-function claimsIn(entries: { where: string; text: string }[]) {
+/** Saying that the shop has no GST number is not claiming one. */
+const HONEST_NO = /not a gst tax invoice|no gst number|no gst is (?:charged|added)|\*\*gst:\*\*|GST இன்வாய்ஸ் அல்ல|GST इनवॉइस नहीं है|no fixed return or replacement offer/gi
+/** Words the assistant listens for, not words it says. */
+const LISTENS_FOR = /^[a-z-]+$|\bhints="/
+
+function claimsIn(entries: { where: string; text: string }[], claims = UNPROVEN) {
   return entries.flatMap(({ where, text }) => {
-    const hit = UNPROVEN.find(([, pattern]) => pattern.test(text))
+    if (LISTENS_FOR.test(text)) return []
+    const said = text.replace(HONEST_NO, "")
+    const hit = claims.find(([, pattern]) => pattern.test(said))
     return hit ? [`${where} ${hit[0]}: ${text.slice(0, 140)}`] : []
   })
 }
@@ -92,6 +114,21 @@ describe("claims the shop makes to customers", () => {
       "printed with rapid turnaround",
       "Valid for 100% academic reimbursement",
       "The world's most intelligent engine",
+      "GSTIN: 00AAAAA0000A0A0",
+      "Official Tax Invoice (Delivered)",
+      "PAN: AAAAA0000A",
+      "Applicable GST @ 18% (Included):",
+      "Flat 2% promo applied on final quote",
+      "2% Off Every Order",
+      "special institutional pricing (5-15% discount)",
+      "7-day replacement for dead-on-arrival parts",
+      "Instant Voice & WhatsApp Support (100% Free)",
+      "Request a Free Callback",
+      "Nearest hub: Guindy",
+      "Free delivery above ₹999",
+      "Flat ₹50 All-India Courier",
+      "In Stock",
+      "Ready to ship",
     ]) {
       expect(flagged(claim), claim).toBe(true)
     }
@@ -100,8 +137,11 @@ describe("claims the shop makes to customers", () => {
       "Time confirmed after you order",
       "Your code is valid for 10 minutes",
       "915MHz telemetry radio, 100mW",
-      "7-day replacement for dead-on-arrival parts",
-      "Free delivery above ₹999",
+      "USB hub with 4 ports",
+      "Resistor, 2% tolerance",
+      "Delivery charge confirmed after you order",
+      "Available to order",
+      "This is not a GST tax invoice. No GST is charged.",
     ]) {
       expect(flagged(plain), plain).toBe(false)
     }
@@ -117,6 +157,19 @@ describe("claims the shop makes to customers", () => {
     expect(claims).toEqual([])
   })
 
+  it("shows staff no tax number either, because their invoices go to customers", () => {
+    const tax = UNPROVEN.filter(([name]) => name.startsWith("a tax registration"))
+    expect(tax.length).toBe(2)
+    const screens = sourceFiles("app/admin").flatMap((path) => wordsIn(path).map(({ line, text }) => ({ where: `${path}:${line}`, text })))
+    expect(claimsIn(screens, tax)).toEqual([])
+  })
+
+  it("does not publish where the parts or their prices come from", () => {
+    const folder = join(ROOT, "public/data/catalog")
+    const manifest = JSON.parse(readFileSync(join(folder, "manifest.json"), "utf8"))
+    expect(Object.keys(manifest).sort()).toEqual(["apiLastUpdate", "count", "files", "generatedAt", "rev"])
+  })
+
   it("has no unproven claim in the app listing or the assistant's knowledge", () => {
     const strings = (value: unknown): string[] =>
       typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : []
@@ -126,8 +179,7 @@ describe("claims the shop makes to customers", () => {
   })
 
   it("never has the assistant quote a product price from memory", () => {
-    // The catalogue holds the prices. Only the delivery charge and the free-delivery limit are fixed.
-    const fixedPrice = /₹\s?(?!(?:50|999)\b)\d|\b(?!50\b)\d+ rupees|(?:hundred|-five|forty)[a-z -]* rupees/i
+    const fixedPrice = /₹\s?\d|\b\d+ rupees|(?:hundred|-five|forty)[a-z -]* rupees/i
     const quoted = ["app/api/chat/route.ts", "lib/voice-bot.ts"].flatMap((path) =>
       wordsIn(path).filter(({ text }) => fixedPrice.test(text)).map(({ line, text }) => `${path}:${line} ${text.slice(0, 100)}`)
     )

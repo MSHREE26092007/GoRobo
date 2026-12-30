@@ -227,20 +227,17 @@ export function CallButton({
         <button
           onClick={handleOpenModal}
           className={`group flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-600/30 transition-all hover:bg-emerald-500 hover:shadow-emerald-600/50 hover:scale-105 active:scale-95 ${className}`}
-          title="Instant Voice & WhatsApp Support (100% Free)"
+          title="Voice & WhatsApp Support"
           aria-label="Call Support"
         >
           <PhoneCall className="h-4 w-4 animate-pulse" />
           <span>Call Support</span>
-          <span className="rounded bg-emerald-700/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-200">
-            Free
-          </span>
         </button>
       ) : variant === "compact" ? (
         <button
           onClick={handleOpenModal}
           className={`flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-400 hover:bg-emerald-500/20 transition-all ${className}`}
-          title="Instant Voice & WhatsApp Support (100% Free)"
+          title="Voice & WhatsApp Support"
         >
           <Phone className="h-3.5 w-3.5 text-emerald-400" />
           <span>Call Support</span>
@@ -252,7 +249,6 @@ export function CallButton({
         >
           <Headphones className="h-4 w-4 text-emerald-400" />
           <span>Call Support</span>
-          <span className="text-[10px] text-muted-foreground">(100% Free)</span>
         </button>
       ) : (
         <button
@@ -288,7 +284,7 @@ export function CallButton({
             <div className="mb-3 flex items-center justify-center">
               <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-950/70 px-3 py-1 text-[11px] font-semibold text-emerald-300">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                <span>100% Free Live Support &bull; Zero Carrier Charges</span>
+                <span>WhatsApp, phone or a call back</span>
               </div>
             </div>
 
@@ -303,7 +299,7 @@ export function CallButton({
               </p>
             </div>
 
-            {/* Tabs for Free Contact Channels */}
+            {/* Tabs for the ways to reach us */}
             <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-800/90 p-1 border border-slate-700/60 text-[11px] font-semibold mb-4">
               <button
                 onClick={() => setActiveTab("whatsapp")}
@@ -354,7 +350,7 @@ export function CallButton({
               </button>
             </div>
 
-            {/* TAB 1: WHATSAPP VOICE & CHAT (RECOMMENDED - 100% FREE) */}
+            {/* TAB 1: WHATSAPP VOICE & CHAT (RECOMMENDED) */}
             {activeTab === "whatsapp" && (
               <div className="space-y-4 rounded-2xl bg-slate-800/50 p-4 border border-slate-700/50">
                 <div className="flex items-start gap-3">
@@ -372,7 +368,7 @@ export function CallButton({
                 <div className="rounded-xl bg-emerald-950/40 border border-emerald-500/20 p-3 text-xs text-emerald-200/90 space-y-1">
                   <div className="flex items-center gap-2 font-semibold text-emerald-300">
                     <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                    <span>Free HD Voice Calls &bull; Instant Answers</span>
+                    <span>Chat or call on WhatsApp</span>
                   </div>
                   <p className="text-[11px] text-slate-300">
                     Tap the green button below to chat or click the <strong>Phone Call</strong> icon inside WhatsApp for instant HD voice.
@@ -436,7 +432,7 @@ export function CallButton({
                     onClick={() => setActiveTab("callback")}
                     className="text-xs text-emerald-400 hover:underline"
                   >
-                    Can&apos;t call right now? Request a Free Callback &rarr;
+                    Can&apos;t call right now? Request a callback &rarr;
                   </button>
                 </div>
               </div>
@@ -510,7 +506,7 @@ export function CallButton({
               </div>
             )}
 
-            {/* TAB 4: REQUEST A FREE CALLBACK */}
+            {/* TAB 4: REQUEST A CALLBACK */}
             {activeTab === "callback" && (
               <div className="space-y-3 rounded-2xl bg-slate-800/50 p-4 border border-slate-700/50">
                 <div className="flex items-start gap-3 mb-2">
@@ -518,7 +514,7 @@ export function CallButton({
                     <Clock className="h-4 w-4" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-white">Request a Free Callback</h4>
+                    <h4 className="text-sm font-bold text-white">Request a Callback</h4>
                     <p className="text-xs text-slate-400">
                       Request a callback or leave a message for our support team.
                     </p>
@@ -613,7 +609,7 @@ export function CallButton({
                       ) : (
                         <>
                           <Send className="h-4 w-4" />
-                          <span>{messageOnly?"Send message":"Request Free Callback"}</span>
+                          <span>{messageOnly?"Send message":"Request callback"}</span>
                         </>
                       )}
                     </button>

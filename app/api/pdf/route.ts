@@ -1,25 +1,22 @@
 import { publicCode } from "@/lib/private-delivery"
 import { NextRequest, NextResponse } from "next/server"
 import { findOrderByTracking } from "@/lib/orders-db"
-import { confirmedDeliveryTime, deliveryName, orderSeal } from "@/lib/store-facts"
+import { confirmedDeliveryTime, deliveryName, INVOICE_SHORT_NOTE, orderSeal } from "@/lib/store-facts"
 import {
   COMPANY_FULL_LEGAL_NAME,
   BRAND_NAME,
   COMPANY_OFFICE_ADDRESS,
-  COMPANY_GSTIN,
-  COMPANY_CIN,
-  COMPANY_STATE_CODE,
   COMPANY_SUPPORT_EMAIL,
   COMPANY_SUPPORT_PHONE,
   COMPANY_WEBSITE,
 } from "@/lib/site"
 
 /**
- * Go RoBo Official Tax Invoice PDF Generator
+ * Go RoBo invoice PDF generator
  *
- * Generates an official, standard-compliant vector PDF binary buffer
- * for any order with full company registration details, HSN codes,
- * GST breakdown, and delivery verification stamp with zero external canvas dependencies.
+ * Generates a vector PDF for any order, with zero external canvas dependencies.
+ * The shop has no GST registration, so it must not show a tax number, a tax amount,
+ * HSN codes or the words "tax invoice".
  */
 
 function sanitizeText(str: string): string {
@@ -32,7 +29,7 @@ export interface OrderData {
   customer_name?: string
   phone?: string
   delivery_mode?: string
-  items?: Array<{ name?: string; itemId?: string; quantity: number; price?: number; hsn?: string }>
+  items?: Array<{ name?: string; itemId?: string; quantity: number; price?: number }>
   subtotal?: number
   discount_amount?: number
   delivery_fee?: number
@@ -109,7 +106,7 @@ function buildPdfBytes(order: OrderData): Buffer {
   const items =
     order.items && order.items.length > 0
       ? order.items
-      : [{ name: "Robotics Electronics Component Kit", quantity: 1, price: order.subtotal || 1250, hsn: "8542.31" }]
+      : [{ name: "Robotics Electronics Component Kit", quantity: 1, price: order.subtotal || 0 }]
 
   const computedItemsSubtotal = items.reduce(
     (sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 1),
@@ -123,7 +120,6 @@ function buildPdfBytes(order: OrderData): Buffer {
     typeof order.total === "number" && order.total >= 0
       ? order.total
       : Math.max(0, subtotal - discountAmount + deliveryFee)
-  const gstPortion = Math.round((grandTotal * 0.18) / 1.18)
   const paymentLabel = formatPaymentStatusLabel(order.payment_status)
 
   const pages: string[][] = []
@@ -134,8 +130,7 @@ function buildPdfBytes(order: OrderData): Buffer {
     lines.push(`40 ${yBar} 515 22 re f`)
     const yTxt = yBar + 7
     drawPdfText(lines, 48, yTxt, 8.5, "1 1 1", "S.No")
-    drawPdfText(lines, 80, yTxt, 8.5, "1 1 1", "HSN")
-    drawPdfText(lines, 130, yTxt, 8.5, "1 1 1", "Item Description")
+    drawPdfText(lines, 80, yTxt, 8.5, "1 1 1", "Item Description")
     drawPdfText(lines, 360, yTxt, 8.5, "1 1 1", "Qty")
     drawPdfText(lines, 415, yTxt, 8.5, "1 1 1", "Rate (INR)")
     drawPdfText(lines, 490, yTxt, 8.5, "1 1 1", "Amount")
@@ -148,7 +143,7 @@ function buildPdfBytes(order: OrderData): Buffer {
       70,
       7.5,
       "0.5 0.55 0.6",
-      `This is a computer-generated Tax Invoice (Page ${pageNum}). No physical signature is required.`
+      `This is a computer-generated invoice (Page ${pageNum}). No physical signature is required.`
     )
     drawPdfText(
       lines,
@@ -165,19 +160,11 @@ function buildPdfBytes(order: OrderData): Buffer {
   lines.push("40 762 515 4 re f")
   drawPdfText(lines, 40, 748, 8, "0.35 0.4 0.45", COMPANY_FULL_LEGAL_NAME)
   drawPdfText(lines, 40, 728, 16, "0.05 0.35 0.75", BRAND_NAME.toUpperCase())
-  drawPdfText(lines, 40, 714, 8, "0.3 0.35 0.4", `Regd. Office: ${COMPANY_OFFICE_ADDRESS}`)
+  drawPdfText(lines, 40, 714, 8, "0.3 0.35 0.4", `Office: ${COMPANY_OFFICE_ADDRESS}`)
   drawPdfText(
     lines,
     40,
     703,
-    8,
-    "0.3 0.35 0.4",
-    `GSTIN: ${COMPANY_GSTIN} | CIN: ${COMPANY_CIN} | State: ${COMPANY_STATE_CODE}`
-  )
-  drawPdfText(
-    lines,
-    40,
-    692,
     8,
     "0.3 0.35 0.4",
     `Email: ${COMPANY_SUPPORT_EMAIL} | Tel: ${COMPANY_SUPPORT_PHONE} | Web: ${COMPANY_WEBSITE}`
@@ -188,7 +175,7 @@ function buildPdfBytes(order: OrderData): Buffer {
     lines.push("380 710 175 42 re f")
     lines.push("0.1 0.65 0.35 rg")
     lines.push("380 710 175 42 re S")
-    drawPdfText(lines, 392, 738, 10, "0.05 0.55 0.25", "TAX INVOICE - DELIVERED")
+    drawPdfText(lines, 392, 738, 10, "0.05 0.55 0.25", "INVOICE - DELIVERED")
     drawPdfText(lines, 392, 724, 8, "0.1 0.5 0.2", `Delivered: ${deliveredDateStr}`)
     drawPdfText(lines, 392, 714, 8, "0.1 0.5 0.2", paymentLabel)
   } else {
@@ -196,7 +183,7 @@ function buildPdfBytes(order: OrderData): Buffer {
     lines.push("380 710 175 42 re f")
     lines.push("0.08 0.45 0.85 rg")
     lines.push("380 710 175 42 re S")
-    drawPdfText(lines, 392, 738, 10, "0.08 0.45 0.85", "TAX INVOICE / ORDER BILL")
+    drawPdfText(lines, 392, 738, 10, "0.08 0.45 0.85", "INVOICE / ORDER BILL")
     drawPdfText(
       lines,
       392,
@@ -243,7 +230,7 @@ function buildPdfBytes(order: OrderData): Buffer {
       764,
       10,
       "0.05 0.35 0.75",
-      `${BRAND_NAME.toUpperCase()} — TAX INVOICE ${invoiceId} (Continued)`
+      `${BRAND_NAME.toUpperCase()} — INVOICE ${invoiceId} (Continued)`
     )
     drawTableHeader(730)
     currentY = 708
@@ -257,9 +244,7 @@ function buildPdfBytes(order: OrderData): Buffer {
     const qty = Number(item.quantity) || 1
     const unitRate = Number(item.price) || 0
     const itemTotal = unitRate * qty
-    const nameStr = (item.name || item.itemId || "Electronic Component").slice(0, 34)
-    const hsnCode =
-      item.hsn || (item.itemId?.includes("esp") || item.itemId?.includes("uno") ? "8542.31" : "8501.10")
+    const nameStr = (item.name || item.itemId || "Electronic Component").slice(0, 44)
 
     if (index % 2 === 1) {
       lines.push("0.97 0.98 0.99 rg")
@@ -267,8 +252,7 @@ function buildPdfBytes(order: OrderData): Buffer {
     }
 
     drawPdfText(lines, 50, currentY, 8, "0.2 0.25 0.3", String(index + 1))
-    drawPdfText(lines, 80, currentY, 8, "0.2 0.25 0.3", hsnCode)
-    drawPdfText(lines, 130, currentY, 8, "0.2 0.25 0.3", nameStr)
+    drawPdfText(lines, 80, currentY, 8, "0.2 0.25 0.3", nameStr)
     drawPdfText(lines, 368, currentY, 8, "0.2 0.25 0.3", String(qty))
     drawPdfText(lines, 420, currentY, 8, "0.2 0.25 0.3", String(unitRate))
     drawPdfText(lines, 490, currentY, 8, "0.2 0.25 0.3", String(itemTotal))
@@ -293,25 +277,15 @@ function buildPdfBytes(order: OrderData): Buffer {
   drawPdfText(lines, 318, summaryY - 10, 8, "0.35 0.4 0.45", "Order Subtotal:")
   drawPdfText(lines, 485, summaryY - 10, 8, "0.1 0.15 0.2", `INR ${subtotal}`)
 
+  drawPdfText(lines, 318, summaryY - 24, 8, "0.35 0.4 0.45", "Delivery Charge:")
+  drawPdfText(lines, 485, summaryY - 24, 8, "0.1 0.15 0.2", deliveryFee > 0 ? `INR ${deliveryFee}` : "Not included")
+
   if (discountAmount > 0) {
-    drawPdfText(lines, 318, summaryY - 24, 8, "0.35 0.4 0.45", "Discount Applied:")
-    drawPdfText(lines, 485, summaryY - 24, 8, "0.1 0.15 0.2", `- INR ${discountAmount}`)
-  } else {
-    drawPdfText(lines, 318, summaryY - 24, 8, "0.35 0.4 0.45", "Shipping & Handling:")
-    drawPdfText(
-      lines,
-      485,
-      summaryY - 24,
-      8,
-      "0.1 0.15 0.2",
-      deliveryFee > 0 ? `INR ${deliveryFee}` : "FREE"
-    )
+    drawPdfText(lines, 318, summaryY - 38, 8, "0.35 0.4 0.45", "Discount Applied:")
+    drawPdfText(lines, 485, summaryY - 38, 8, "0.1 0.15 0.2", `- INR ${discountAmount}`)
   }
 
-  drawPdfText(lines, 318, summaryY - 38, 8, "0.35 0.4 0.45", "Applicable GST @ 18% [Included]:")
-  drawPdfText(lines, 485, summaryY - 38, 8, "0.1 0.15 0.2", `INR ${gstPortion}`)
-
-  drawPdfText(lines, 318, summaryY - 58, 10, "0.05 0.35 0.75", "Total Amount Payable:")
+  drawPdfText(lines, 318, summaryY - 58, 10, "0.05 0.35 0.75", deliveryFee > 0 ? "Total Amount Payable:" : "Total without delivery:")
   drawPdfText(lines, 485, summaryY - 58, 10, "0.05 0.35 0.75", `INR ${grandTotal}`)
 
   // Order Status & Policies Box (Bottom Left)
@@ -334,7 +308,7 @@ function buildPdfBytes(order: OrderData): Buffer {
     summaryY - 24,
     7,
     "0.35 0.4 0.45",
-    "7-day replacement warranty for defective/DOA modules"
+    INVOICE_SHORT_NOTE
   )
   drawPdfText(
     lines,
@@ -342,7 +316,7 @@ function buildPdfBytes(order: OrderData): Buffer {
     summaryY - 36,
     7,
     "0.35 0.4 0.45",
-    "Keep this invoice for your college or company records"
+    "Keep this invoice for your records"
   )
   drawPdfText(
     lines,
@@ -456,12 +430,6 @@ export async function GET(req: NextRequest) {
           itemId: it.itemId,
           quantity: it.quantity,
           price: it.price,
-          hsn:
-            it.itemId?.includes("esp") || it.itemId?.includes("uno") || it.itemId?.includes("nano")
-              ? "8542.31"
-              : it.itemId?.includes("motor") || it.itemId?.includes("driver") || it.itemId?.includes("servo")
-                ? "8501.10"
-                : "9031.80",
         })) || [],
       tracking_number: publicCode(dbOrder),
       carrier: "Go RoBo",

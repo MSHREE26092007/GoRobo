@@ -17,7 +17,7 @@ import { formatINR } from "@/lib/products"
 import { buildCartInquiryUrl } from "@/lib/contact"
 import { placeOrder } from "@/lib/gorobo-api"
 import { SHOW_BUZZ_EXTRA_CHARGES } from "@/lib/site"
-import { deliveryTimeText } from "@/lib/store-facts"
+import { DELIVERY_CHARGE_NOTE, deliveryTimeText } from "@/lib/store-facts"
 import { useCart } from "@/components/cart-context"
 import { useAuth } from "@/components/auth-context"
 import { useDeliveryLocation } from "@/components/location/DeliveryLocationContext"
@@ -202,11 +202,8 @@ export function CartPanel({ open, onOpenChange }: CartPanelProps) {
                   {formatINR(total)}
                 </Text>
               </View>
-              <Badge variant="success" size="sm" className="self-start">
-                Flat 2% promo applied on final quote
-              </Badge>
               <Text className="text-xs text-muted-foreground">
-                The flat 2% promo discount will be applied when your final official quote is sent.
+                {DELIVERY_CHARGE_NOTE}
               </Text>
 
               {/* Delivery Mode Selection */}

@@ -701,7 +701,7 @@ function CustomerOrderTrackingContent({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Origin Hub */}
+          {/* Origin */}
           <div className="flex items-center gap-3.5 rounded-2xl border border-white/10 bg-white/5 p-4">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/20 border border-blue-500/30 text-blue-400">
               <Building className="size-5" />
@@ -745,7 +745,7 @@ function CustomerOrderTrackingContent({
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
             <FileText className="size-4 text-emerald-400" />
-            <span>Download Tax Invoice (PDF)</span>
+            <span>Download Invoice (PDF)</span>
           </button>
 
           {/* WhatsApp Support Button */}

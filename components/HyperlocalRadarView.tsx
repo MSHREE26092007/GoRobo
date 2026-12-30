@@ -210,7 +210,7 @@ export function HyperlocalRadarView({
 
         {/* The Two Points & Trajectory */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-          {/* Point A: Go RoBo Central Hub */}
+          {/* Point A: Go RoBo */}
           <div className="rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm">
             <div className="flex items-center gap-3">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/20 border border-blue-500/40 text-blue-400">
@@ -360,7 +360,7 @@ export function HyperlocalRadarView({
             </p>
           </div>
 
-          {/* Step 2: Hub Handover */}
+          {/* Step 2: Handover */}
           <div className={`rounded-xl border p-3 ${
             isCancelled
               ? "border-white/10 bg-white/5 opacity-60"

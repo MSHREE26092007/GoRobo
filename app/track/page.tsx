@@ -996,7 +996,7 @@ function TrackContent() {
               isRefreshing={isScrapingLive}
             />
 
-            {/* ── HUB LOCATIONS: no order has a GPS position, so there is no rider to show ── */}
+            {/* ── HUB MAP: shows nothing, because the shop has no hubs (docs/delivery-map.md) ── */}
             {!order.is_completed && !order.is_cancelled && <OrderHubMap />}
 
             {/* ── CARD 4: COMPONENT MANIFEST BREAKDOWN ── */}
@@ -1069,7 +1069,7 @@ function TrackContent() {
               )}
             </div>
 
-            {/* ── CARD: OFFICIAL AUTO-GENERATED TAX INVOICE (DELIVERED) ── */}
+            {/* ── CARD: INVOICE (DELIVERED) ── */}
             {order.status === "delivered" && (
               <div className="rounded-3xl border border-emerald-500/40 bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-transparent p-6 sm:p-8 backdrop-blur-xl flex flex-col sm:flex-row items-center justify-between gap-5">
                 <div className="flex items-center gap-4">
@@ -1079,13 +1079,13 @@ function TrackContent() {
                   <div>
                     <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-mono font-semibold text-emerald-300 border border-emerald-500/30 mb-1">
                       <CheckCircle2 className="size-3" />
-                      TAX INVOICE AUTO-GENERATED
+                      INVOICE
                     </div>
                     <h4 className="text-lg font-bold text-white">
-                      Official Tax Invoice &amp; Bill Ready
+                      Your Invoice Is Ready
                     </h4>
                     <p className="mt-0.5 text-xs text-white/60">
-                      Invoice with complete company details (SHREE GROUPS OF COMPANIES / Go RoBo), HSN codes, and the order status.
+                      Your parts, their prices and the status of the order.
                     </p>
                   </div>
                 </div>
@@ -1097,7 +1097,7 @@ function TrackContent() {
                   className="shrink-0 inline-flex items-center gap-2 rounded-2xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-black shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 transition active:scale-95"
                 >
                   <Download className="size-4" />
-                  Download Tax Invoice (PDF)
+                  Download Invoice (PDF)
                 </a>
               </div>
             )}

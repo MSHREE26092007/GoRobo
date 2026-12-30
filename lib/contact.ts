@@ -25,7 +25,6 @@ export function buildInquiryUrl(product: Product, extra?: { name?: string; qty?:
   lines.push(
     "",
     `Delivery: ⚡ ${deliveryLabel("buzz")} or ${deliveryLabel("normal")}.`,
-    "Please apply the flat 2% promo discount when generating the final official quote.",
     `Please share availability and details. (Ref email: ${CONTACT_EMAIL})`,
   )
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`
@@ -71,7 +70,7 @@ export function buildCartInquiryUrl(
     "",
     ...itemLines,
     "",
-    `Total: ${formatINR(total)}`,
+    `Total without delivery: ${formatINR(total)}`,
     deliveryText,
   ]
 
@@ -81,7 +80,6 @@ export function buildCartInquiryUrl(
 
   textLines.push(
     "",
-    "Please apply the flat 2% promo discount when generating the final official quote.",
     `Please share availability and details. (Ref email: ${CONTACT_EMAIL})`,
   )
 

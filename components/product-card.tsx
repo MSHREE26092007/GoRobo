@@ -186,7 +186,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
                       transition={{ type: "spring", stiffness: 350, damping: 22 }}
                     >
                       <Badge variant={product.inStock ? "success" : "danger"} size="sm">
-                        {product.inStock ? "In Stock" : "Out of Stock"}
+                        {product.inStock ? "Available" : "Unavailable"}
                       </Badge>
                     </motion.div>
                   )}
@@ -230,7 +230,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
                       >
                         <ResponsiveButton
                           icon={<ShoppingCart className="size-4 shrink-0" aria-hidden="true" />}
-                          label={product.inStock ? "Add to Cart" : "Out of Stock"}
+                          label={product.inStock ? "Add to Cart" : "Unavailable"}
                           disabled={!product.inStock}
                           onClick={handleAddToCart}
                           collapseBelow="sm"
@@ -402,7 +402,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
                         transition={{ type: "spring", stiffness: 350, damping: 22 }}
                       >
                         <Badge variant={product.inStock ? "success" : "danger"} size="sm">
-                          {product.inStock ? "In Stock" : "Out of Stock"}
+                          {product.inStock ? "Available" : "Unavailable"}
                         </Badge>
                       </motion.div>
                     )}
@@ -431,7 +431,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
                 >
                   <ResponsiveButton
                     icon={<ShoppingCart className="size-4 shrink-0" aria-hidden="true" />}
-                    label={product.inStock ? "Add to Cart" : "Out of Stock"}
+                    label={product.inStock ? "Add to Cart" : "Unavailable"}
                     disabled={!product.inStock}
                     onClick={handleAddToCart}
                     collapseBelow="sm"

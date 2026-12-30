@@ -12,7 +12,6 @@ import {
   Plus,
 } from "lucide-react"
 import {
-  CHENNAI_HUBS,
   type GeoCoordinates,
   classifyAccuracy,
   getMetersPerPixel,
@@ -24,8 +23,6 @@ import {
 export interface LocationAccuracyMapProps {
   coords: GeoCoordinates
   addressLabel?: string
-  nearestHubName?: string
-  distanceKm?: number
   compact?: boolean
   className?: string
   onSelectCoordinates?: (coords: GeoCoordinates) => Promise<void> | void
@@ -38,8 +35,6 @@ const MAX_ZOOM = 18
 export function LocationAccuracyMap({
   coords,
   addressLabel,
-  nearestHubName,
-  distanceKm,
   compact = false,
   className = "",
   onSelectCoordinates,
@@ -141,16 +136,6 @@ export function LocationAccuracyMap({
     return items
   }, [centerWorld.x, centerWorld.y, size.height, size.width, zoom])
 
-  // Project nearby Chennai hubs onto viewport so customer sees hub proximity when zoomed
-  const visibleHubs = useMemo(() => {
-    return CHENNAI_HUBS.map((hub) => {
-      const hw = latLngToWorldPixel(hub.latitude, hub.longitude, zoom)
-      const sx = size.width / 2 + (hw.x - centerWorld.x)
-      const sy = size.height / 2 + (hw.y - centerWorld.y)
-      return { hub, x: sx, y: sy }
-    }).filter(({ x, y }) => x >= -24 && x <= size.width + 24 && y >= -24 && y <= size.height + 24)
-  }, [centerWorld.x, centerWorld.y, size.height, size.width, zoom])
-
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement)?.closest("button, a")) return
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -240,11 +225,6 @@ export function LocationAccuracyMap({
           >
             {accuracyInfo.label}
           </span>
-          {nearestHubName && typeof distanceKm === "number" && (
-            <span className="hidden sm:inline truncate text-[11px] font-mono text-muted-foreground">
-              &bull; {distanceKm.toFixed(1)} km from {nearestHubName}
-            </span>
-          )}
         </div>
 
         <a
@@ -304,20 +284,6 @@ export function LocationAccuracyMap({
             />
           ))}
         </div>
-
-        {/* Nearby Dark Store Hubs (visible when inside viewport) */}
-        {visibleHubs.map(({ hub, x, y }) => (
-          <div
-            key={hub.id}
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center"
-            style={{ left: `${x}px`, top: `${y}px` }}
-          >
-            <div className="rounded-md bg-slate-950/90 px-1.5 py-0.5 text-[9px] font-mono font-bold text-amber-300 border border-amber-400/50 shadow">
-              ⚡ {hub.name.split(" ")[0]}
-            </div>
-            <span className="mt-0.5 size-2.5 rounded-full bg-amber-400 border border-slate-950 shadow" />
-          </div>
-        ))}
 
         {/* True-Scale Metric Accuracy Radius Circle */}
         {accuracyRadiusPx > 0 && (

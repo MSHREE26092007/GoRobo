@@ -7,7 +7,7 @@ describe("delivery times", () => {
 
   it("says the time comes after ordering until the shop has confirmed one", () => {
     expect(deliveryTimeText("buzz", unconfirmed)).toBe("Time confirmed after you order")
-    expect(deliveryTimeText("normal", unconfirmed)).toBe("Time confirmed after you order")
+    expect(deliveryTimeText("normal", unconfirmed)).toBe("Time depends on the delivery partner")
   })
 
   it("shows the confirmed time for the chosen delivery", () => {
@@ -25,11 +25,11 @@ describe("delivery times", () => {
 
   it("keeps each time with its own delivery when both are described together", () => {
     expect(deliverySummary(unconfirmed)).toBe(
-      "Buzz Delivery in Chennai, or courier across India. Time confirmed after you order."
+      "Buzz Delivery in Chennai, or courier across India. We confirm the time and the charge after you order."
     )
     expect(deliverySummary(confirmed)).toBe("Buzz Delivery in Chennai: 60 to 90 minutes. Courier across India: 3 to 5 days.")
     expect(deliverySummary({ buzz: "60 to 90 minutes", normal: null })).toBe(
-      "Buzz Delivery in Chennai: 60 to 90 minutes. Courier across India: time confirmed after you order."
+      "Buzz Delivery in Chennai: 60 to 90 minutes. Courier across India: time depends on the delivery partner."
     )
   })
 

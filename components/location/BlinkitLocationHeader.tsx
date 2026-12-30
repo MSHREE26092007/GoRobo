@@ -79,7 +79,7 @@ export function BlinkitLocationHeader() {
                   {!isLocationChosen
                     ? "Chennai and all India"
                     : isChennai
-                      ? `Nearest hub: ${hubMatch.nearestHub.name}`
+                      ? `Near ${hubMatch.nearestHub.name}`
                       : "Courier across India"}
                 </span>
                 {typeof coords.accuracy === "number" && coords.accuracy > 0 && (

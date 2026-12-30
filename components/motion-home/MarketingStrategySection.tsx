@@ -243,7 +243,7 @@ export function MarketingStrategySection() {
                   </h4>
                   {topMatch && (
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      {formatINR(topMatch.price)} &middot; In stock
+                      {formatINR(topMatch.price)} &middot; Available to order
                     </p>
                   )}
                 </div>
@@ -385,7 +385,7 @@ export function MarketingStrategySection() {
               </div>
             </div>
 
-            {/* Interactive Hub Dispatch Matrix */}
+            {/* Choose your area */}
             <div className="lg:col-span-7 flex flex-col rounded-2xl border border-amber-500/30 bg-background/90 p-5 sm:p-7 shadow-xl">
               <div className="flex items-center justify-between border-b border-border/80 pb-3 mb-4">
                 <span className="text-xs font-mono font-bold text-amber-500 uppercase tracking-wider flex items-center gap-2">
@@ -454,7 +454,7 @@ export function MarketingStrategySection() {
                   </div>
                   <div className="flex items-center gap-2.5 text-xs font-semibold text-foreground">
                     <CheckCircle2 className="size-4 text-emerald-500" />
-                    <span>A tax invoice with every order</span>
+                    <span>An invoice with every order</span>
                   </div>
                   <div className="flex items-center gap-2.5 text-xs font-semibold text-foreground">
                     <CheckCircle2 className="size-4 text-emerald-500" />

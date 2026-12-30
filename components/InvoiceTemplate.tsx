@@ -16,16 +16,13 @@ import {
   Truck,
 } from "lucide-react"
 import { formatINR } from "@/lib/products"
-import { deliveryLabel, orderSeal } from "@/lib/store-facts"
+import { deliveryLabel, INVOICE_SHORT_NOTE, orderSeal } from "@/lib/store-facts"
 import { buildOrderInvoicePdfUrl, sanitizeInvoicePdfFilename } from "@/lib/orders-local"
 import { GoRoboLogo } from "@/components/gorobo-logo"
 import {
   COMPANY_FULL_LEGAL_NAME,
   BRAND_NAME,
   COMPANY_OFFICE_ADDRESS,
-  COMPANY_GSTIN,
-  COMPANY_CIN,
-  COMPANY_STATE_CODE,
   COMPANY_SUPPORT_EMAIL,
   COMPANY_SUPPORT_PHONE,
   COMPANY_WEBSITE,
@@ -36,7 +33,6 @@ export interface InvoiceItem {
   name?: string
   quantity: number
   price?: number
-  hsn?: string
 }
 
 export interface InvoiceData {
@@ -77,7 +73,7 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
   const invoiceNo = order.invoice_number || `INV-${trackingCode}-${new Date().getFullYear()}`
 
   const items = order.items && order.items.length > 0 ? order.items : [
-    { name: "Robotics Electronics Component Kit", quantity: 1, price: order.subtotal || 1200, hsn: "8542.31" },
+    { name: "Robotics Electronics Component Kit", quantity: 1, price: order.subtotal || 1200 },
   ]
 
   const computedItemsSubtotal = items.reduce((sum, it) => sum + (it.price || 0) * it.quantity, 0)
@@ -87,7 +83,6 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
   const grandTotal = typeof order.total === "number" && order.total >= 0
     ? order.total
     : Math.max(0, subtotal - promoDiscount + deliveryFee)
-  const gstPortion = Math.round((grandTotal * 0.18) / 1.18) // 18% GST portion
 
   const orderDate = new Date(order.created_at).toLocaleDateString("en-IN", {
     day: "numeric",
@@ -159,7 +154,7 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
           <div className="flex items-center gap-2">
             <span className={`flex h-2.5 w-2.5 rounded-full ${isDelivered ? "bg-emerald-500 animate-pulse" : "bg-blue-500"}`} />
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {isDelivered ? "Official Tax Invoice (Delivered)" : "Official Tax Invoice Preview"}
+              {isDelivered ? "Invoice (Delivered)" : "Invoice Preview"}
             </span>
           </div>
 
@@ -212,9 +207,9 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
           <div className="flex items-center gap-2">
             <BadgeCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <div>
-              <p className="font-bold">Computer-Generated Tax Invoice</p>
+              <p className="font-bold">Computer-Generated Invoice</p>
               <p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">
-                Generated on delivery, {deliveredDate}. Keep it for your college or company records.
+                Generated on delivery, {deliveredDate}. Keep it for your records.
               </p>
             </div>
           </div>
@@ -241,9 +236,8 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
               </div>
             </div>
             <p className="text-xs font-medium text-slate-600 max-w-sm mt-1">
-              Reg. Office: {COMPANY_OFFICE_ADDRESS}<br />
-              <span className="font-semibold">GSTIN:</span> {COMPANY_GSTIN} &bull; <span className="font-semibold">CIN:</span> {COMPANY_CIN}<br />
-              State: {COMPANY_STATE_CODE} &bull; Email: {COMPANY_SUPPORT_EMAIL}<br />
+              Office: {COMPANY_OFFICE_ADDRESS}<br />
+              Email: {COMPANY_SUPPORT_EMAIL}<br />
               Helpline: {COMPANY_SUPPORT_PHONE} &bull; Web: {COMPANY_WEBSITE}
             </p>
           </div>
@@ -254,7 +248,7 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
                 ? "bg-emerald-50 text-emerald-700 border-emerald-300"
                 : "bg-blue-50 text-blue-700 border-blue-200"
             }`}>
-              {isDelivered ? "Tax Invoice (Delivered)" : "Tax Invoice / Bill"}
+              {isDelivered ? "Invoice (Delivered)" : "Invoice / Bill"}
             </div>
             <p className="text-xs text-slate-500">Invoice No: <span className="font-mono font-bold text-slate-900">{invoiceNo}</span></p>
             <p className="text-xs text-slate-500">Order ID: <span className="font-mono font-semibold text-slate-700">{order.id}</span></p>
@@ -272,7 +266,6 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
             <p className="text-sm font-bold text-slate-900">{order.customer_name || "Valued Maker"}</p>
             <p className="text-slate-600">Phone: {order.phone}</p>
             {order.address && <p className="text-slate-600">{order.address}</p>}
-            <p className="text-slate-600">Place of Supply: State Code 33 (Tamil Nadu, India)</p>
           </div>
 
           <div className="sm:text-right flex flex-col justify-between">
@@ -304,13 +297,12 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
           </div>
         </div>
 
-        {/* Items Table with HSN */}
+        {/* Items Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b-2 border-slate-300 bg-slate-100/70 text-slate-700">
                 <th className="py-2.5 px-3 font-bold w-10">#</th>
-                <th className="py-2.5 px-3 font-bold w-20">HSN</th>
                 <th className="py-2.5 px-3 font-bold">Item Description</th>
                 <th className="py-2.5 px-3 font-bold text-center">Qty</th>
                 <th className="py-2.5 px-3 font-bold text-right">Unit Price</th>
@@ -321,11 +313,9 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
               {items.map((item, idx) => {
                 const itemPrice = item.price || 0
                 const itemTotal = itemPrice * item.quantity
-                const hsn = item.hsn || (item.itemId?.includes("esp") || item.itemId?.includes("uno") ? "8542.31" : "8501.10")
                 return (
                   <tr key={idx} className={idx % 2 === 1 ? "bg-slate-50/50" : ""}>
                     <td className="py-3 px-3 text-slate-500">{idx + 1}</td>
-                    <td className="py-3 px-3 font-mono text-[11px] text-slate-600">{hsn}</td>
                     <td className="py-3 px-3">
                       <p className="font-semibold text-slate-900">{item.name || item.itemId || "Electronic Component"}</p>
                     </td>
@@ -345,11 +335,11 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
             <div className="rounded-lg border border-slate-200 p-3 bg-slate-50 text-[11px] text-slate-600">
               <p className="font-bold text-slate-800 mb-1 flex items-center gap-1.5">
                 <ShieldCheck className="h-3.5 w-3.5 text-blue-600" />
-                <span>Go RoBo Replacement Policy:</span>
+                <span>About this invoice:</span>
               </p>
               <ul className="list-disc pl-4 space-y-0.5">
-                <li>7-day replacement warranty for functionally defective components.</li>
-                <li>Computer-generated tax invoice for college &amp; business reimbursements.</li>
+                <li>{INVOICE_SHORT_NOTE}</li>
+                <li>If a part is damaged or does not work, contact us with your order number.</li>
               </ul>
             </div>
           </div>
@@ -359,25 +349,20 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
               <span>Order Subtotal:</span>
               <span className="font-semibold text-slate-900">{formatINR(subtotal)}</span>
             </div>
-            {promoDiscount > 0 ? (
+            {promoDiscount > 0 && (
               <div className="flex justify-between text-emerald-700">
                 <span>Discount Applied:</span>
                 <span className="font-semibold">- {formatINR(promoDiscount)}</span>
               </div>
-            ) : (
-              <div className="flex justify-between text-slate-600">
-                <span>Shipping &amp; Handling:</span>
-                <span className="font-semibold text-slate-900">
-                  {deliveryFee > 0 ? formatINR(deliveryFee) : "FREE"}
-                </span>
-              </div>
             )}
-            <div className="flex justify-between text-slate-500 text-[11px]">
-              <span>Applicable GST @ 18% (Included):</span>
-              <span className="font-mono">{formatINR(gstPortion)}</span>
+            <div className="flex justify-between text-slate-600">
+              <span>Delivery Charge:</span>
+              <span className="font-semibold text-slate-900">
+                {deliveryFee > 0 ? formatINR(deliveryFee) : "Not included"}
+              </span>
             </div>
             <div className="border-t border-slate-300 pt-2 flex justify-between text-sm font-black text-slate-950">
-              <span>Grand Total:</span>
+              <span>{deliveryFee > 0 ? "Grand Total:" : "Total without delivery:"}</span>
               <span className="text-blue-700">{formatINR(grandTotal)}</span>
             </div>
             <p className="text-[10px] text-slate-500 text-right">All prices in INR (Indian Rupee)</p>
@@ -388,7 +373,7 @@ export function InvoiceTemplate({ order, onClose, showActions = true }: InvoiceT
         <div className="flex flex-col sm:flex-row justify-between items-end border-t border-slate-200 pt-6 text-[11px] text-slate-500">
           <div>
             <p className="font-bold text-slate-700">{COMPANY_FULL_LEGAL_NAME} &bull; {BRAND_NAME}</p>
-            <p>This is a computer-generated Tax Invoice. No physical signature required.</p>
+            <p>This is a computer-generated invoice. No physical signature required.</p>
           </div>
 
           <div className="mt-4 sm:mt-0 text-center sm:text-right">

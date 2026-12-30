@@ -5,7 +5,6 @@ import { motion, AnimatePresence, LayoutGroup } from "framer-motion"
 import {
   Clock,
   Truck,
-  Percent,
   FileCheck,
   CheckCircle2,
   Zap,
@@ -21,11 +20,11 @@ import { useExpressMode } from "@/components/motion/ExpressModeContext"
 import { buildGeneralInquiryUrl } from "@/lib/contact"
 
 const CHENNAI_NODES = [
-  { name: "Guindy", x: 42, y: 52, label: "Electronics Hub" },
-  { name: "OMR", x: 68, y: 72, label: "Robotics Strip" },
-  { name: "Anna Nagar", x: 30, y: 32, label: "West Hub" },
-  { name: "T. Nagar", x: 50, y: 44, label: "GoRoBo Central" },
-  { name: "Tambaram", x: 38, y: 84, label: "South Gate" },
+  { name: "Guindy", x: 42, y: 52, label: "South-west" },
+  { name: "OMR", x: 68, y: 72, label: "South-east" },
+  { name: "Anna Nagar", x: 30, y: 32, label: "West" },
+  { name: "T. Nagar", x: 50, y: 44, label: "Centre" },
+  { name: "Tambaram", x: 38, y: 84, label: "South" },
 ]
 
 export function ValuePropGrid({ className = "" }: { className?: string }) {
@@ -289,38 +288,6 @@ export function ValuePropGrid({ className = "" }: { className?: string }) {
                   <span className="font-bold">By courier</span>
                 </motion.div>
               )}
-            </div>
-          </motion.div>
-
-          {/* 3. "2% OFF EVERY ORDER" CARD */}
-          <motion.div
-            layout
-            transition={{ type: "spring", stiffness: 280, damping: 24 }}
-            className="group relative overflow-hidden rounded-2xl border border-emerald-500/35 bg-card/90 p-3 backdrop-blur-md transition-all duration-300 hover:border-emerald-500/70 hover:shadow-lg"
-          >
-            {/* Rotating Conic Gradient Border Shimmer Beam */}
-            <div
-              className="pointer-events-none absolute -inset-[100%] z-0 opacity-20 transition-opacity duration-300 group-hover:opacity-40 animate-spin"
-              style={{
-                animationDuration: "5s",
-                background: "conic-gradient(from 0deg, transparent 0deg, #10b981 120deg, transparent 240deg)",
-              }}
-              aria-hidden="true"
-            />
-
-            <div className="relative z-10 flex items-center gap-2.5">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
-                <motion.div
-                  animate={{ y: [0, -3, 0] }}
-                  transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                >
-                  <Percent className="size-4.5" />
-                </motion.div>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">2% off</span>
-                <span className="text-xs font-medium text-muted-foreground">Every order &middot; Cart instant</span>
-              </div>
             </div>
           </motion.div>
 

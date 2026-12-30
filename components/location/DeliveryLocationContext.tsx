@@ -29,7 +29,6 @@ interface DeliveryLocationContextType {
   address: GeocodedAddress
   coords: GeoCoordinates
   hubMatch: HubDistanceMatch
-  distanceKm: number
   /** "Buzz Delivery" inside Chennai, "Normal Delivery" elsewhere. */
   deliveryName: string
   /** The confirmed delivery time, or a line saying it is confirmed after ordering. */
@@ -74,7 +73,6 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
   const selectionGenRef = useRef(0)
 
   const hubMatch = useMemo(() => resolveNearestHub(coords), [coords])
-  const distanceKm = hubMatch.distanceKm
   const isChennai = hubMatch.isChennaiMetro
   const deliveryName = isChennai ? "Buzz Delivery" : "Normal Delivery"
   const deliveryTime = deliveryTimeText(isChennai ? "buzz" : "normal")
@@ -232,7 +230,7 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
   const setManualAddress = useCallback((customText: string, pincode?: string) => {
     selectionGenRef.current += 1
     setIsDetecting(false)
-    // If pincode matches any Chennai hub or default
+    // The area with this pincode, or the first one
     const matchedHub = CHENNAI_HUBS.find((h) => h.pincode === pincode) || CHENNAI_HUBS[0]
     const newCoords = { latitude: matchedHub.latitude, longitude: matchedHub.longitude }
     const newAddress: GeocodedAddress = {
@@ -257,7 +255,6 @@ export function DeliveryLocationProvider({ children }: { children: React.ReactNo
         address,
         coords,
         hubMatch,
-        distanceKm,
         deliveryName,
         deliveryTime,
         isChennai,

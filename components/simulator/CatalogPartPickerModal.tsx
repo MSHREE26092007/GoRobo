@@ -208,7 +208,7 @@ export function CatalogPartPickerModal({
                 onChange={(e) => setInStockOnly(e.target.checked)}
                 className="accent-emerald-500 size-3.5"
               />
-              <span>In stock only</span>
+              <span>Available only</span>
             </label>
           </div>
 
@@ -268,7 +268,7 @@ export function CatalogPartPickerModal({
                           product.inStock ? "text-emerald-400" : "text-rose-400"
                         }`}
                       >
-                        {product.inStock ? "In Stock" : "Out of Stock"}
+                        {product.inStock ? "Available" : "Unavailable"}
                       </span>
                     </div>
                     <div className="text-xs font-bold text-foreground line-clamp-2" title={product.name}>

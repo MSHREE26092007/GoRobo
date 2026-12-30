@@ -1,5 +1,5 @@
 /**
- * Go RoBo — High-Precision Geolocation & Chennai Hyperlocal Hub Resolver
+ * Go RoBo — High-Precision Geolocation & Chennai area lookup
  */
 
 export interface GeoCoordinates {
@@ -18,14 +18,18 @@ export interface ChennaiDispatchHub {
   radius: number // Relative radial distance on radar [0, 1]
 }
 
+/**
+ * Areas of Chennai, used to name the area someone is in and to tell if Buzz Delivery reaches it.
+ * The shop has no hubs, so nothing on the site may call one of these a hub.
+ */
 export const CHENNAI_HUBS: ChennaiDispatchHub[] = [
-  { id: "guindy", name: "Guindy Central Hub", pincode: "600032", latitude: 13.0067, longitude: 80.2025, angle: 35, radius: 0.35 },
+  { id: "guindy", name: "Guindy", pincode: "600032", latitude: 13.0067, longitude: 80.2025, angle: 35, radius: 0.35 },
   { id: "annanagar", name: "Anna Nagar West", pincode: "600040", latitude: 13.085, longitude: 80.2101, angle: 120, radius: 0.55 },
   { id: "omr", name: "OMR Tech Corridor", pincode: "600097", latitude: 12.9249, longitude: 80.2285, angle: 210, radius: 0.7 },
-  { id: "tnagar", name: "T. Nagar Hub", pincode: "600017", latitude: 13.0418, longitude: 80.2341, angle: 280, radius: 0.3 },
+  { id: "tnagar", name: "T. Nagar", pincode: "600017", latitude: 13.0418, longitude: 80.2341, angle: 280, radius: 0.3 },
   { id: "velachery", name: "Velachery / IIT-M Park", pincode: "600042", latitude: 12.9815, longitude: 80.218, angle: 175, radius: 0.45 },
   { id: "porur", name: "Porur & DLF Cybercity", pincode: "600116", latitude: 13.0382, longitude: 80.1565, angle: 300, radius: 0.65 },
-  { id: "tambaram", name: "Tambaram South Hub", pincode: "600045", latitude: 12.9249, longitude: 80.1275, angle: 320, radius: 0.85 },
+  { id: "tambaram", name: "Tambaram", pincode: "600045", latitude: 12.9249, longitude: 80.1275, angle: 320, radius: 0.85 },
 ]
 
 export interface PopularAreaPreset {
@@ -50,7 +54,7 @@ export const POPULAR_CHENNAI_AREAS: PopularAreaPreset[] = [
   },
   {
     id: "guindy",
-    name: "Guindy Tech Hub",
+    name: "Guindy",
     area: "Guindy Industrial Estate, Chennai",
     pincode: "600032",
     landmark: "Near Olympia Tech Park & Kathipara",
@@ -59,7 +63,7 @@ export const POPULAR_CHENNAI_AREAS: PopularAreaPreset[] = [
   },
   {
     id: "tnagar",
-    name: "T. Nagar Electronics Corridor",
+    name: "T. Nagar",
     area: "T. Nagar, Chennai",
     pincode: "600017",
     landmark: "Near Panagal Park & Usman Road",
@@ -95,7 +99,7 @@ export const POPULAR_CHENNAI_AREAS: PopularAreaPreset[] = [
   },
   {
     id: "tambaram",
-    name: "Tambaram & MEPZ South Hub",
+    name: "Tambaram & MEPZ",
     area: "Tambaram Sanatorium, Chennai",
     pincode: "600045",
     landmark: "Near MEPZ Special Economic Zone",
@@ -291,7 +295,7 @@ export function calculateDistanceKm(
 }
 
 /**
- * Finds the nearest Go RoBo hub, and whether Buzz Delivery reaches these coordinates.
+ * Finds the nearest of the areas above, and whether Buzz Delivery reaches these coordinates.
  */
 export function resolveNearestHub(coords: GeoCoordinates): HubDistanceMatch {
   let minDistance = Infinity
@@ -310,7 +314,7 @@ export function resolveNearestHub(coords: GeoCoordinates): HubDistanceMatch {
     }
   }
 
-  // Chennai Metro delivery threshold: ~40km from any hub
+  // Chennai Metro delivery threshold: ~40km from any of the areas
   const isChennaiMetro = minDistance <= 40
 
   return {
