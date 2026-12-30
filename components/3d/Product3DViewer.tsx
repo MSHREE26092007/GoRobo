@@ -1,74 +1,99 @@
 "use client"
 
-import { Suspense, useEffect, useMemo, useRef, type RefObject } from "react"
-import { useFrame, useThree } from "@react-three/fiber"
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react"
+import { useFrame, useLoader, useThree } from "@react-three/fiber"
 import * as THREE from "three"
-import type { ModelId } from "@/lib/homepage-experience"
-import { Dust, GroundShade, LabFloor, Workshop } from "./LabBackdrop"
-import { damp, step, useModel, type ModelNodes } from "./Model"
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
+import { damp, motionStep, step } from "./Model"
+import { SceneBoundary, type SceneProps } from "./SceneLoader"
 import { ReadySignal, Stage, useStage } from "./Stage"
-import type { SceneProps } from "./SceneLoader"
+import { StudioShadow } from "./StudioShadow"
 
 /** Written by the page's rotate buttons, read by the scene. */
 export type TurnRequest = { yaw: number; pitch: number }
 
-type Pose = { rotation: [number, number, number]; yaw: number; size: number; animate?: (n: ModelNodes, t: number) => void }
+/** Every product is scaled to fit a ball of this radius, so all look equally big. */
+const RADIUS = 1.5
+const FOV = 28
+const START = { yaw: 0.55, pitch: 0.48 }
+/** How far the camera may tip: just above the table to almost straight down. */
+const PITCH = [0.1, 1.35] as const
 
-const POSES: Partial<Record<ModelId, Pose>> = {
-  esp32: { rotation: [0.72, 0, 0], yaw: 0.5, size: 1.42 },
-  "arduino-uno": { rotation: [0.66, 0, 0], yaw: 0.5, size: 1.5 },
-  "gear-motor": { rotation: [0.1, 0, 0.12], yaw: -0.75, size: 1.5, animate: (n, t) => { n.rotor.rotation.x = t * 5 } },
-  servo: { rotation: [0, 0, 0], yaw: 0.55, size: 1.75, animate: (n, t) => { n.horn.rotation.y = Math.sin(t * 3.4) * 1.35 } },
-  ultrasonic: { rotation: [1.12, 0, 0], yaw: -0.45, size: 1.4 },
-  bldc: { rotation: [0.16, 0, 0], yaw: 0.4, size: 1.95, animate: (n, t) => { n.rotor.rotation.y = t * 13 } },
-  rover: { rotation: [0, 0, 0], yaw: -0.65, size: 1.65, animate: (n, t) => { for (let i = 0; i < 4; i++) n[`wheel_${i}`].rotation.z = -t * 4.5 } },
+/**
+ * Real models carry their own pictures. three.js would read those with fetch(),
+ * which the site's Content-Security-Policy blocks for blob: links; <img> may.
+ */
+type Parser = { textureLoader: THREE.Loader; options: { manager: THREE.LoadingManager } }
+const picturesThroughImg = (parser: unknown) => {
+  const p = parser as Parser
+  p.textureLoader = new THREE.TextureLoader(p.options.manager)
+  return { name: "pictures-through-img" }
 }
-const DEFAULT_POSE: Pose = { rotation: [0, 0, 0], yaw: 0.4, size: 1.5 }
+const prepare = (loader: GLTFLoader) => { loader.register(picturesThroughImg) }
 
-function Subject({ model }: { model: ModelId }) {
-  const { root, nodes } = useModel(model)
-  const { reducedMotion } = useStage()
-  const pose = POSES[model] ?? DEFAULT_POSE
-  const group = useRef<THREE.Group>(null)
-  const age = useRef(0)
+function Subject({ file }: { file: string }) {
+  const { scene } = useLoader(GLTFLoader, file, prepare)
+  const { tier } = useStage()
 
-  // Centre every product and bring it to the same visual size.
-  const fit = useMemo(() => {
+  const model = useMemo(() => {
+    const root = scene.clone(true)
+    root.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return
+      o.castShadow = o.receiveShadow = true
+      for (const m of [o.material].flat() as THREE.MeshStandardMaterial[]) {
+        // Keeps print on a board readable when seen at a slant.
+        for (const t of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap]) if (t) t.anisotropy = tier === "high" ? 8 : 4
+      }
+    })
     const box = new THREE.Box3().setFromObject(root)
     const centre = box.getCenter(new THREE.Vector3())
-    const k = pose.size / (box.getSize(new THREE.Vector3()).length() / 2)
-    return { k, offset: centre.multiplyScalar(-k).toArray() as [number, number, number] }
-  }, [root, pose.size])
+    const scale = RADIUS / box.getBoundingSphere(new THREE.Sphere()).radius
+    // Centred over the turntable, standing on it.
+    const product = new THREE.Group().add(root)
+    product.scale.setScalar(scale)
+    product.position.set(-centre.x * scale, -box.min.y * scale, -centre.z * scale)
+    return { product, height: (box.max.y - box.min.y) * scale }
+  }, [scene, tier])
 
-  useFrame((_, delta) => {
-    age.current += step(delta)
-    const t = age.current
-    const grow = reducedMotion ? 1 : 1 - Math.pow(1 - Math.min(t / 0.45, 1), 4)
-    group.current!.scale.setScalar(0.72 + 0.28 * grow)
-    if (!reducedMotion) pose.animate?.(nodes, t)
-  })
+  // Frees GPU memory with the canvas. The parsed model stays cached for the next visit.
+  useEffect(() => () => {
+    model.product.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return
+      o.geometry.dispose()
+      for (const m of [o.material].flat() as THREE.Material[]) {
+        for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose()
+        m.dispose()
+      }
+    })
+  }, [model])
+
+  const camera = useThree((s) => s.camera)
+  useLayoutEffect(() => { camera.userData.aim = model.height / 2 }, [camera, model.height])
 
   return (
-    <group ref={group}>
-      <group rotation={pose.rotation}>
-        <group position={fit.offset} scale={fit.k}><primitive object={root} dispose={null} /></group>
-      </group>
-    </group>
+    <>
+      <primitive object={model.product} dispose={null} />
+      <StudioShadow product={model.product} reach={RADIUS * 2.2} opacity={0.72} />
+    </>
   )
 }
 
-function Turntable({ model, turn }: { model: ModelId; turn: RefObject<TurnRequest> }) {
+function Turntable({ file, turn, onBroken }: { file: string; turn: RefObject<TurnRequest>; onBroken: (file: string) => void }) {
   const { gl, camera, size } = useThree()
-  const { reducedMotion, tier } = useStage()
+  const { reducedMotion } = useStage()
   const table = useRef<THREE.Group>(null)
   const view = useRef({ yaw: 0, pitch: 0, idle: 0, dragging: false, x: 0, y: 0 })
-  const pose = POSES[model] ?? DEFAULT_POSE
+
+  useLayoutEffect(() => {
+    // Made for product pictures: colours stay as they are in the model.
+    gl.toneMapping = THREE.NeutralToneMapping
+  }, [gl])
 
   useEffect(() => {
-    turn.current.yaw = pose.yaw
-    turn.current.pitch = 0
-    view.current.yaw = pose.yaw - (reducedMotion ? 0 : 0.7)
-  }, [model, pose.yaw, turn, reducedMotion])
+    turn.current = { ...START }
+    view.current.yaw = START.yaw - (reducedMotion ? 0 : 0.7)
+    view.current.pitch = START.pitch
+  }, [file, turn, reducedMotion])
 
   useEffect(() => {
     const el = gl.domElement
@@ -77,6 +102,7 @@ function Turntable({ model, turn }: { model: ModelId; turn: RefObject<TurnReques
     const move = (e: PointerEvent) => {
       if (!v.dragging) return
       turn.current.yaw += (e.clientX - v.x) * 0.011
+      // On a touch screen, moving up and down scrolls the page.
       if (e.pointerType !== "touch") turn.current.pitch += (e.clientY - v.y) * 0.007
       v.x = e.clientX
       v.y = e.clientY
@@ -101,42 +127,37 @@ function Turntable({ model, turn }: { model: ModelId; turn: RefObject<TurnReques
     const v = view.current
     v.idle += dt
     // Turns by itself until someone takes over, and picks up again later.
-    if (!v.dragging && !reducedMotion && v.idle > 0.9) turn.current.yaw += dt * 0.62
-    turn.current.pitch = THREE.MathUtils.clamp(turn.current.pitch, -0.35, 0.9)
+    if (!v.dragging && !reducedMotion && v.idle > 1.5) turn.current.yaw += motionStep(delta) * 0.42
+    turn.current.pitch = THREE.MathUtils.clamp(turn.current.pitch, ...PITCH)
     v.yaw = damp(v.yaw, turn.current.yaw, 9, dt)
     v.pitch = damp(v.pitch, turn.current.pitch, 9, dt)
-    table.current!.rotation.set(v.pitch, v.yaw, 0, "XYZ")
-    camera.position.set(0, 2.15, size.width / size.height < 1 ? 7.6 : 6.1)
-    camera.lookAt(0, 1.32, 0)
+    table.current!.rotation.y = v.yaw
+    // Far enough back for the whole product to stay in the frame whichever way it is turned.
+    const half = Math.atan(Math.tan((FOV / 2) * (Math.PI / 180)) * Math.min(1, size.width / size.height))
+    const distance = (RADIUS / Math.sin(half)) * 1.04
+    const aim = camera.userData.aim ?? 0.5
+    camera.position.set(0, aim + Math.sin(v.pitch) * distance, Math.cos(v.pitch) * distance)
+    camera.lookAt(0, aim, 0)
   })
 
   return (
     <>
-      <group position={[0, 1.42, 0]}>
-        <group ref={table}>
-          <Suspense fallback={null}><Subject key={model} model={model} /><ReadySignal /></Suspense>
-        </group>
+      <group ref={table}>
+        <SceneBoundary key={file} onError={() => onBroken(file)}>
+          <Suspense fallback={null}><Subject file={file} /><ReadySignal /></Suspense>
+        </SceneBoundary>
       </group>
-      <mesh position={[0, 0.06, 0]} receiveShadow>
-        <cylinderGeometry args={[1.75, 1.85, 0.12, 64]} />
-        <meshStandardMaterial color="#24282e" metalness={0.6} roughness={0.5} />
-      </mesh>
-      <mesh position={[0, 0.123, 0]} rotation-x={-Math.PI / 2}>
-        <ringGeometry args={[1.62, 1.645, 96]} />
-        <meshBasicMaterial color="#6fd4ff" toneMapped={false} transparent opacity={0.8} />
-      </mesh>
-      <GroundShade position={[0, 0.13, 0]} radius={1.45} opacity={tier === "high" ? 0.35 : 0.7} />
     </>
   )
 }
 
-export default function Product3DViewer({ model, turn, ...props }: SceneProps & { model: ModelId; turn: RefObject<TurnRequest> }) {
+type ViewerProps = { file: string; turn: RefObject<TurnRequest>; onBroken: (file: string) => void }
+
+/** A real 3D model of a product on a turntable. The page paints the studio behind it. */
+export default function Product3DViewer({ file, turn, onBroken, ...props }: SceneProps & ViewerProps) {
   return (
-    <Stage {...props} fresh ownReady camera={{ position: [0, 2.15, 6.1], fov: 36 }} shadowSize={2.6} keyLight={[3, 6.5, 4.5]}>
-      <Workshop turn={-0.5} color="#3a4659" />
-      <LabFloor />
-      <Dust count={70} spread={[7, 4, 4]} />
-      <Turntable model={model} turn={turn} />
+    <Stage {...props} clear ownReady camera={{ position: [0, 3, 6], fov: FOV }} shadowSize={2.4} keyLight={[3, 6.5, 4]} light={{ place: 1.5, key: 2.2, rim: 0.5 }}>
+      <Turntable file={file} turn={turn} onBroken={onBroken} />
     </Stage>
   )
 }

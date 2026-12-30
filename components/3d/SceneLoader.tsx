@@ -16,7 +16,7 @@ export type SceneProps = {
   onLost: () => void
 }
 
-class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+export class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
@@ -42,6 +42,8 @@ type SceneLoaderProps<P extends object> = {
   stillWhenReduced?: boolean
   /** Keep the still image whatever the visitor's settings. */
   still?: boolean
+  /** Wait until the visitor is close, for a scene with a big file to download. */
+  lazy?: boolean
   /** Names what the scene shows. A new value brings the still image back until that is drawn. */
   view?: string
   className?: string
@@ -55,7 +57,7 @@ type SceneLoaderProps<P extends object> = {
  * Any failure (no WebGL, chunk error) just leaves the still image.
  */
 export function SceneLoader<P extends object>({
-  scene: Scene, sceneProps, posterClass, posterStyle, label, stillWhenReduced = false, still = false, view = "", className = "",
+  scene: Scene, sceneProps, posterClass, posterStyle, label, stillWhenReduced = false, still = false, lazy = false, view = "", className = "",
 }: SceneLoaderProps<P>) {
   const host = useRef<HTMLDivElement>(null)
   const tier = useSceneTier()
@@ -108,7 +110,7 @@ export function SceneLoader<P extends object>({
   }, [])
 
   const able = level < STILLS && (tier === "low" || tier === "high") && !isHopeless(losses) && !failed
-  const wanted = able && settled && shown && (near || (losses === NO_LOSSES && !isFrugal())) && !still && !(stillWhenReduced && reducedMotion)
+  const wanted = able && settled && shown && (near || (!lazy && losses === NO_LOSSES && !isFrugal())) && !still && !(stillWhenReduced && reducedMotion)
   const live = wanted && granted !== null
   useEffect(() => {
     if (!wanted || !host.current) return

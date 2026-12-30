@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useEffect, useState, useSyncExternalStore, type RefObject } from "react"
 import { isModestGpu, isSoftwareGpu } from "@/lib/scene-pacing"
 
 /**
@@ -64,6 +64,20 @@ export function useReducedMotion(): boolean {
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     () => false,
   )
+}
+
+/** Keep story playback separate from the larger area used for preloading scenes. */
+export function useInView(target: RefObject<HTMLElement | null>) {
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    if (!target.current) return
+    const observer = new IntersectionObserver(([entry]) => {
+      setVisible(entry.intersectionRatio >= 0.5)
+    }, { threshold: 0.5 })
+    observer.observe(target.current)
+    return () => observer.disconnect()
+  }, [target])
+  return visible
 }
 
 /** Longest to hold the scenes back for a page whose photos are slow to arrive. */

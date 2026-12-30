@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useEffect, useRef } from "react"
+import { motionStep, step } from "@/lib/scene-pacing"
 import { useHoveredProduct } from "./HoveredProductContext"
 
 type ComponentType = "smd-cap" | "ic-chip" | "mosfet" | "inductor" | "pwm-wave" | "solder-pad"
@@ -265,12 +266,18 @@ export function HardwareAssemblyCanvas({ className = "" }: { className?: string 
     function startLoop() {
       if (animId !== null) return
 
-      function loop() {
+      let previous = performance.now()
+      function loop(now: number) {
         if (!isVisibleRef.current || !ctx) {
           animId = null
           return
         }
 
+        // Existing velocities are per 60 Hz frame. Keep hover response independent of drift.
+        const delta = (now - previous) / 1000
+        previous = now
+        const frames = motionStep(delta) * 60
+        const follow = 1 - Math.pow(0.88, step(delta) * 60)
         ctx.clearRect(0, 0, width, height)
 
         const target = hoveredProductRef.current
@@ -282,7 +289,7 @@ export function HardwareAssemblyCanvas({ className = "" }: { className?: string 
           const tX = target.rect.centerX
           const tY = target.rect.centerY
 
-          blueprintAngle += 0.015
+          blueprintAngle += 0.015 * frames
 
           // Draw geometric PCB blueprint ring directly behind hovered card
           ctx.save()
@@ -321,7 +328,7 @@ export function HardwareAssemblyCanvas({ className = "" }: { className?: string 
             isPulseActive = true
             pulseWaveRadius = 25
           }
-          pulseWaveRadius += 2.2
+          pulseWaveRadius += 2.2 * frames
           if (pulseWaveRadius > ringR * 1.3) {
             pulseWaveRadius = 25
           }
@@ -349,7 +356,7 @@ export function HardwareAssemblyCanvas({ className = "" }: { className?: string 
           for (let i = 0; i < components.length; i++) {
             const c = components[i]
             if (c.isAssembled) {
-              c.orbitAngle += c.orbitSpeed
+              c.orbitAngle += c.orbitSpeed * frames
               c.targetX = tX + Math.cos(c.orbitAngle) * c.orbitRadius
               c.targetY = tY + Math.sin(c.orbitAngle) * c.orbitRadius
             }
@@ -370,9 +377,9 @@ export function HardwareAssemblyCanvas({ className = "" }: { className?: string 
           if (c.isAssembled && c.targetX !== undefined && c.targetY !== undefined) {
             const dx = c.targetX - c.x
             const dy = c.targetY - c.y
-            c.x += dx * 0.12
-            c.y += dy * 0.12
-            c.rotation += 0.03
+            c.x += dx * follow
+            c.y += dy * follow
+            c.rotation += 0.03 * frames
 
             ctx.beginPath()
             ctx.moveTo(c.x, c.y)
@@ -381,9 +388,9 @@ export function HardwareAssemblyCanvas({ className = "" }: { className?: string 
             ctx.lineWidth = 0.8
             ctx.stroke()
           } else {
-            c.x += c.vx
-            c.y += c.vy
-            c.rotation += c.vRot
+            c.x += c.vx * frames
+            c.y += c.vy * frames
+            c.rotation += c.vRot * frames
 
             if (c.x < -30) c.x = width + 30
             if (c.x > width + 30) c.x = -30

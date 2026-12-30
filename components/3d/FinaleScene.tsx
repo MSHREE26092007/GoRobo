@@ -6,7 +6,7 @@ import * as THREE from "three"
 import { armRest, RoboticArm, type ArmControl } from "./RoboticArm"
 import { Dust, GroundShade, LabFloor, Workshop } from "./LabBackdrop"
 import { Fixed, Quadcopter, Rover, type Spot } from "./Machines"
-import { damp, step } from "./Model"
+import { damp, motionStep, step } from "./Model"
 import { pointer, Stage, useStage } from "./Stage"
 import type { SceneProps } from "./SceneLoader"
 
@@ -28,10 +28,10 @@ function Lineup() {
 
   useFrame((_, delta) => {
     const dt = step(delta)
-    age.current += dt
+    age.current += motionStep(delta)
     const t = reducedMotion ? 20 : age.current
     const wake = ease(t / 1.2)
-    // A pick, a lift and a turn every two seconds, the arms half a beat apart.
+    // The two arms pick, lift and turn half a beat apart.
     ;[left, right].forEach((arm, i) => {
       const beat = (t * 0.55 + i * 0.5) % 2
       const over = THREE.MathUtils.smoothstep(beat, 0.25, 0.7) - THREE.MathUtils.smoothstep(beat, 1.25, 1.7)

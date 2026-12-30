@@ -6,7 +6,7 @@ import * as THREE from "three"
 import { armRest, RoboticArm, type ArmControl } from "./RoboticArm"
 import { Dust, GroundShade, LabFloor, Workshop } from "./LabBackdrop"
 import { FloatingComponents, type Floater } from "./FloatingComponents"
-import { damp, step } from "./Model"
+import { damp, motionStep, step } from "./Model"
 import { pointer, Stage, useStage } from "./Stage"
 import type { SceneProps } from "./SceneLoader"
 
@@ -87,7 +87,7 @@ function Rig() {
 
   useFrame((_, delta) => {
     const dt = step(delta)
-    age.current += dt
+    age.current += motionStep(delta)
     const t = age.current
     const s = spin.current
     if (!s.dragging) {
@@ -97,13 +97,22 @@ function Rig() {
     }
 
     // The gripper tours its stops and leans a little toward the pointer.
-    const i = Math.floor(t / DWELL)
-    const v = VISITS[i % VISITS.length]
+    const visit = t / DWELL
+    const i = Math.floor(visit)
+    const from = VISITS[i % VISITS.length]
+    const to = VISITS[(i + 1) % VISITS.length]
+    // Ease through the whole reach, then let the gripper settle at the stop.
+    const u = THREE.MathUtils.smoothstep(visit - i, 0.1, 0.85)
+    const { lerp } = THREE.MathUtils
     const c = control.current
-    c.target = [v.at[0] - pointer.x * 0.16, v.at[1] + pointer.y * 0.22, v.at[2] + pointer.x * 0.22]
-    c.pitch = damp(c.pitch, v.pitch, 5, dt)
-    c.roll = damp(c.roll, v.roll, 5, dt)
-    c.grip = damp(c.grip, v.grip, 8, dt)
+    c.target = [
+      lerp(from.at[0], to.at[0], u) - pointer.x * 0.16,
+      lerp(from.at[1], to.at[1], u) + pointer.y * 0.22,
+      lerp(from.at[2], to.at[2], u) + pointer.x * 0.22,
+    ]
+    c.pitch = lerp(from.pitch, to.pitch, u)
+    c.roll = lerp(from.roll, to.roll, u)
+    c.grip = lerp(from.grip, to.grip, THREE.MathUtils.smoothstep(visit - i, 0.6, 0.95))
 
     if (world.current) world.current.rotation.y = damp(world.current.rotation.y, s.value + pointer.x * 0.1, 5, dt)
 

@@ -2,12 +2,12 @@
 
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { useMemo, useRef, useState, type CSSProperties } from "react"
 import { ArrowRight, Pause, Play } from "lucide-react"
 import { useCatalog } from "@/components/catalog-context"
 import { MISSIONS, posterUrl, resolveZoneCategory } from "@/lib/homepage-experience"
 import { SceneLoader } from "./SceneLoader"
-import { useReducedMotion } from "./scene-tier"
+import { useInView, useReducedMotion } from "./scene-tier"
 import { scrollToId } from "./scroll-to"
 import styles from "./experience.module.css"
 
@@ -18,18 +18,12 @@ export function Missions() {
   const { items, setActiveCategory, setSearchQuery } = useCatalog()
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(true)
-  const [visible, setVisible] = useState(false)
   const section = useRef<HTMLElement>(null)
+  const visible = useInView(section)
   const reduced = useReducedMotion()
   const mission = MISSIONS[index]
   const sceneProps = useMemo(() => ({ mission: mission.id }), [mission.id])
   const found = useMemo(() => resolveZoneCategory(items, mission), [items, mission])
-
-  useEffect(() => {
-    const seen = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.1 })
-    seen.observe(section.current!)
-    return () => seen.disconnect()
-  }, [])
 
   const pick = (i: number) => {
     setIndex(i)

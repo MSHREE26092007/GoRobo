@@ -126,7 +126,9 @@ export const HardwareMotionComposition: React.FC<HardwareMotionCompositionProps>
   // Smooth loop progress [0, 1]
   const cycle = frame / durationInFrames
   const pulse = Math.sin(cycle * Math.PI * 2)
-  const sweepProgress = (frame % 120) / 120
+  const sweepProgress = (cycle * 2) % 1
+  // Preserve the original 240-frame choreography at any loop duration.
+  const motionFrame = cycle * 240
 
   // Card / Stage entrance spring
   const enter = spring({
@@ -153,7 +155,7 @@ export const HardwareMotionComposition: React.FC<HardwareMotionCompositionProps>
     const pts: string[] = []
     for (let i = 0; i <= 36; i++) {
       const x = i * 10
-      const phase = frame * 0.14 + i * 0.45
+      const phase = motionFrame * 0.14 + i * 0.45
       const y =
         34 +
         Math.sin(phase) * 14 +
@@ -163,12 +165,12 @@ export const HardwareMotionComposition: React.FC<HardwareMotionCompositionProps>
       pts.push(`${i === 0 ? "M" : "L"} ${x} ${y.toFixed(1)}`)
     }
     return pts.join(" ")
-  }, [frame, scene])
+  }, [motionFrame, scene])
 
   const imageScale =
     scene === "product"
-      ? interpolate(frame, [0, 120, 240], [0.96, 1.05, 0.96])
-      : interpolate(frame, [0, 240], [1.0, 1.08])
+      ? interpolate(cycle, [0, 0.5, 1], [0.96, 1.05, 0.96])
+      : interpolate(cycle, [0, 1], [1.0, 1.08])
 
   const imageTranslateY = pulse * 6
 
@@ -280,7 +282,7 @@ export const HardwareMotionComposition: React.FC<HardwareMotionCompositionProps>
               height: 390,
               borderRadius: 999,
               border: `1px dashed ${accent}55`,
-              transform: `rotate(${frame * 0.7}deg)`,
+              transform: `rotate(${motionFrame * 0.7}deg)`,
               pointerEvents: "none",
             }}
           />
@@ -291,7 +293,7 @@ export const HardwareMotionComposition: React.FC<HardwareMotionCompositionProps>
               height: 280,
               borderRadius: 999,
               border: `1px solid ${accent}33`,
-              transform: `rotate(${-frame * 1.1}deg)`,
+              transform: `rotate(${-motionFrame * 1.1}deg)`,
               pointerEvents: "none",
             }}
           />
@@ -302,7 +304,7 @@ export const HardwareMotionComposition: React.FC<HardwareMotionCompositionProps>
               style={{
                 position: "absolute",
                 inset: 0,
-                background: `conic-gradient(from ${(frame * 6) % 360}deg at 50% 50%, rgba(168,85,247,0.28) 0deg, transparent 58deg, transparent 360deg)`,
+                background: `conic-gradient(from ${(motionFrame * 6) % 360}deg at 50% 50%, rgba(168,85,247,0.28) 0deg, transparent 58deg, transparent 360deg)`,
                 pointerEvents: "none",
                 zIndex: 2,
               }}
@@ -314,7 +316,7 @@ export const HardwareMotionComposition: React.FC<HardwareMotionCompositionProps>
               style={{
                 position: "absolute",
                 inset: 0,
-                background: `conic-gradient(from ${(160 + Math.sin(frame * 0.08) * 45)}deg at 50% 62%, rgba(16,185,129,0.26) 0deg, transparent 40deg, transparent 360deg)`,
+                background: `conic-gradient(from ${(160 + Math.sin(motionFrame * 0.08) * 45)}deg at 50% 62%, rgba(16,185,129,0.26) 0deg, transparent 40deg, transparent 360deg)`,
                 pointerEvents: "none",
                 zIndex: 2,
               }}
@@ -357,7 +359,7 @@ export const HardwareMotionComposition: React.FC<HardwareMotionCompositionProps>
                 { name: "LAYER 02 · Heavy Copper High-Current Bus", color: "#f59e0b" },
                 { name: "LAYER 01 · ESD Guarded FR4 PCB Substrate", color: "#10b981" },
               ].map((layer, idx) => {
-                const layerShift = Math.sin(frame * 0.06 + idx) * 6
+                const layerShift = Math.sin(motionFrame * 0.06 + idx) * 6
                 return (
                   <div
                     key={layer.name}
@@ -461,7 +463,7 @@ export const HardwareMotionComposition: React.FC<HardwareMotionCompositionProps>
           >
             {metrics.map((m, idx) => {
               const cardSpring = spring({
-                frame: Math.max(0, frame - idx * 7),
+                frame: Math.max(0, frame - idx * 10),
                 fps,
                 config: { damping: 15, stiffness: 130 },
               })

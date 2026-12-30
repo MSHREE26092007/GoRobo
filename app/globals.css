@@ -433,15 +433,6 @@ aside[data-state="collapsed"] .gorobo-sidebar-scroll::-webkit-scrollbar {
 }
 
 /* ── Advanced Cyber Motion & Glowing Animations ── */
-@keyframes circuitFlow {
-  0% {
-    stroke-dashoffset: 40;
-  }
-  100% {
-    stroke-dashoffset: 0;
-  }
-}
-
 @keyframes floatGentle {
   0%, 100% {
     transform: translateY(0px) rotate(0deg);
@@ -460,11 +451,6 @@ aside[data-state="collapsed"] .gorobo-sidebar-scroll::-webkit-scrollbar {
     transform: scale(1.06);
     opacity: 0.25;
   }
-}
-
-.animate-circuit-flow {
-  stroke-dasharray: 6 6;
-  animation: circuitFlow 1.2s linear infinite;
 }
 
 .animate-float-gentle {
@@ -503,20 +489,6 @@ aside[data-state="collapsed"] .gorobo-sidebar-scroll::-webkit-scrollbar {
   }
   66% {
     transform: translate(-25px, 20px) scale(0.94);
-  }
-}
-
-@keyframes astraLaserSweep {
-  0% {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(100%);
-    opacity: 0;
   }
 }
 
@@ -559,10 +531,6 @@ aside[data-state="collapsed"] .gorobo-sidebar-scroll::-webkit-scrollbar {
   animation: astraOrbFloat 18s ease-in-out infinite reverse;
 }
 
-.animate-laser-sweep {
-  animation: astraLaserSweep 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
 
 @keyframes astraVerticalScan {
   0% {
@@ -601,4 +569,15 @@ aside[data-state="collapsed"] .gorobo-sidebar-scroll::-webkit-scrollbar {
   .gorobo-store [aria-disabled="true"] {
     cursor: not-allowed;
   }
+}
+
+/* Mobile shortcuts replace the overlapping desktop launchers. */
+@media (width < 48rem), (hover: none) and (pointer: coarse) {
+  .gorobo-store .store-desktop-shortcut { display: none; }
+}
+
+/* The library sidebar defaults to z-50. Keep left-docked shortcuts reachable
+   above navigation, while dialogs can still cover the shortcuts. */
+@media (width >= 48rem) {
+  .gorobo-store > aside[data-state] { z-index: 39; }
 }

@@ -19,9 +19,12 @@ export type ShowcaseItem = {
   tab: string
   title: string
   summary: string
-  model: ModelId
-  /** Exact catalogue names, best match first. */
+  /** Exact catalogue names, best match first. The photo and the 3D model are of the first one. */
   names: string[]
+  /** That product's photo in the catalogue. Small copies are in public/images/showcase. */
+  photo: string
+  /** Name its real 3D model must have in public/models/products. See docs/product-models.md. */
+  modelFile: string
   /** Fallback when none of the exact names are listed any more. */
   pattern: RegExp
   /** Search used when the catalogue has no matching product at all. */
@@ -30,38 +33,45 @@ export type ShowcaseItem = {
 
 export const SHOWCASE: ShowcaseItem[] = [
   {
-    id: "esp32", tab: "ESP32", title: "ESP32 development boards", model: "esp32",
+    id: "esp32", tab: "ESP32", title: "ESP32 development boards",
     summary: "Wi-Fi and Bluetooth on one board. The usual starting point for connected robots, loggers and home automation.",
+    photo: "/images/products/esp32-wroom-devikit-v1-30-pins.png", modelFile: "esp32-devkit-v1-30pin.glb",
     names: ["ESP32 WROOM DEVIKIT V1 30 Pins", "ESP32 WROOM Nodemcu 38 Pin"], pattern: /esp32.*(wroom|dev)/i, search: "ESP32 development board",
   },
   {
-    id: "arduino", tab: "Arduino", title: "Arduino boards", model: "arduino-uno",
+    id: "arduino", tab: "Arduino", title: "Arduino boards",
     summary: "The classic learning and prototyping board, with a huge library of shields, sketches and examples behind it.",
+    photo: "/images/products/arduino-uno-r3-atmega328p-compaitable-dip-version.png", modelFile: "arduino-uno-r3-dip.glb",
     names: ["Arduino Uno R3 ATmega328p Compaitable DIP Version", "Arduino Uno SMD R3 Compaitable"], pattern: /arduino uno(?!.*(cable|combo|shield))/i, search: "Arduino Uno",
   },
   {
-    id: "dc-motor", tab: "DC motors", title: "DC geared motors", model: "gear-motor",
+    id: "dc-motor", tab: "DC motors", title: "DC geared motors",
     summary: "Compact motors with a metal gearbox that trades speed for pulling power. Made for small wheels and mechanisms.",
+    photo: "/images/products/n20-gear-motor-300rpm.png", modelFile: "n20-gear-motor-300rpm.glb",
     names: ["N20 Gear Motor 300RPM"], pattern: /(n20|dc).*gear.*motor|gear(ed)? motor/i, search: "gear motor",
   },
   {
-    id: "servo", tab: "Servos", title: "Servo motors", model: "servo",
+    id: "servo", tab: "Servos", title: "Servo motors",
     summary: "Moves to an angle and holds it. The joint behind robot arms, steering, grippers and pan heads.",
+    photo: "/images/products/towerpro-mg995-metal-gear-servo-motor-180-degree-rotation.png", modelFile: "mg995-servo.glb",
     names: ["TowerPro MG995 Metal Gear Servo Motor 180 Degree Rotation"], pattern: /mg99\d|servo motor/i, search: "servo motor",
   },
   {
-    id: "sensor", tab: "Sensors", title: "Sensors", model: "ultrasonic",
+    id: "sensor", tab: "Sensors", title: "Sensors",
     summary: "Measures distance with sound, so a robot can see a wall before it reaches it.",
+    photo: "/images/products/hc-sr04-ultrasonic-sensor-for-arduino-raspberry-pi.png", modelFile: "hc-sr04.glb",
     names: ["HC-SR04 Ultrasonic sensor for Arduino/Raspberry Pi"], pattern: /hc-?sr04/i, search: "ultrasonic distance sensor",
   },
   {
-    id: "drone", tab: "Drone parts", title: "Drone components", model: "bldc",
+    id: "drone", tab: "Drone parts", title: "Drone components",
     summary: "Brushless motors, speed controllers, frames and flight controllers for building your own multirotor.",
+    photo: "/images/products/920kv-2212-bldc-motor.png", modelFile: "bldc-2212-920kv.glb",
     names: ["920KV 2212 BLDC Motor", "1000KV BLDC Brushless Motor High Torque Motor for Drones & RC Projects"], pattern: /bldc|brushless motor/i, search: "drone brushless motor",
   },
   {
-    id: "kit", tab: "Robot kits", title: "Robotics kits", model: "rover",
+    id: "kit", tab: "Robot kits", title: "Robotics kits",
     summary: "A chassis, wheels and motors ready for your own controller and sensors. Build it, then teach it to drive.",
+    photo: "/images/products/4wd-robot-chassis-kit-for-arduino-raspberry-pi-smart-rover.png", modelFile: "4wd-chassis-kit.glb",
     names: ["4WD Robot Chassis Kit for Arduino & Raspberry Pi Smart Rover", "2WD Robot Chassis Kit for Arduino & Raspberry Pi Smart Car"], pattern: /robot (chassis|car).*kit|\dwd/i, search: "robot chassis kit",
   },
 ]
@@ -76,6 +86,26 @@ export function resolveShowcaseProduct(items: Product[], entry: ShowcaseItem): P
     if (hit) return hit
   }
   return items.find((p) => entry.pattern.test(p.name)) ?? null
+}
+
+/** Model files that were in public/models/products when the site was built. See next.config.mjs. */
+const MODEL_FILES = (process.env.PRODUCT_MODELS ?? "").split(",").filter(Boolean)
+
+const isPictured = (product: Product, entry: ShowcaseItem) => normalise(product.name) === normalise(entry.names[0])
+
+/** The real 3D model to show, or null to show the photo: none was added, or it is of another product. */
+export function showcaseModel(product: Product | null, entry: ShowcaseItem, files: string[] = MODEL_FILES): string | null {
+  return product && isPictured(product, entry) && files.includes(entry.modelFile) ? `/models/products/${entry.modelFile}` : null
+}
+
+export type Photo = { large: string; thumb: string }
+
+/** Photos of a product, best first. The next one stands in when one will not load. */
+export function showcasePhotos(product: Product | null, entry: ShowcaseItem): Photo[] {
+  const copy = { large: `/images/showcase/${entry.id}.webp`, thumb: `/images/showcase/${entry.id}-thumb.webp` }
+  const image = product?.image
+  const own = image && image !== entry.photo ? [{ large: image, thumb: image }] : []
+  return !product || isPictured(product, entry) ? [...own, copy] : own
 }
 
 export type LabZone = {

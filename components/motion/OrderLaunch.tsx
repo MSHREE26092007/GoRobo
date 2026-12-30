@@ -10,7 +10,6 @@ const PICTURES = ["/moments/box-lid.webp", "/moments/box-front.webp", "/moments/
 const FRAMES = 12
 /** Where each part falls into the box, in percent of the scene. */
 const SLOTS = ["26%", "52%", "38%"]
-const TUNE_AT = 2.55
 
 /** Fetches the scene (150 KB) while the customer reads the order recap. */
 export const preloadOrderLaunch = () => PICTURES.forEach((src) => { new Image().src = src })
@@ -57,7 +56,7 @@ export function OrderLaunch({ orderId, parts, onDone }: { orderId: string; parts
         { transform: `translateY(-240%) rotate(${tilt * 1.7}deg)`, opacity: 1, offset: 0.25 },
         { transform: `translateY(0%) rotate(${tilt}deg)`, opacity: 1, offset: 0.92 },
         { transform: `translateY(28%) rotate(${tilt}deg)`, opacity: 0 }, // inside, or it shows through the seam
-      ], lands - 0.25, lands, "cubic-bezier(0.5, 0, 0.9, 0.6)")
+      ], lands - LAUNCH.dropTime, lands, "cubic-bezier(0.5, 0, 0.9, 0.6)")
       run(find("box"), [{ transform: "none" }, { transform: "translateY(1.6%) scaleY(0.985)" }, { transform: "none" }], lands, lands + 0.12, "ease-out", { composite: "add", fill: "none" })
     })
     const show = (frame: number) => ({ transform: `translateX(${(-100 / FRAMES) * frame}%)` })
@@ -89,7 +88,7 @@ export function OrderLaunch({ orderId, parts, onDone }: { orderId: string; parts
       finished = true
       done.current()
     }
-    const tuneTimer = setTimeout(tune, TUNE_AT * 1000)
+    const tuneTimer = setTimeout(tune, LAUNCH.tune * 1000)
     const endTimer = setTimeout(finish, end * 1000)
     const skip = () => {
       stopMachines()

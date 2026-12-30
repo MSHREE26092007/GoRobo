@@ -1,5 +1,6 @@
 "use client";
 
+import { motionStep } from "@/lib/scene-pacing";
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
@@ -137,7 +138,8 @@ export function BuzzRadarHero() {
     let sweepAngle = 0;
     let isIntersecting = true;
 
-    const render = () => {
+    let previous = performance.now();
+    const render = (now: number) => {
       if (!isIntersecting) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const centerX = canvas.width / 2;
@@ -162,7 +164,8 @@ export function BuzzRadarHero() {
       ctx.stroke();
 
       // Draw Rotating Sweep Beam
-      sweepAngle += 0.03;
+      sweepAngle += 1.8 * motionStep((now - previous) / 1000);
+      previous = now;
       const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, maxRadius);
       gradient.addColorStop(0, "rgba(16, 185, 129, 0.35)");
       gradient.addColorStop(1, "rgba(16, 185, 129, 0)");

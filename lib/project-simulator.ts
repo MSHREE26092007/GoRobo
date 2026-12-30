@@ -1,3 +1,4 @@
+import { BOARDS, boardOf, pinNames, PROGRAM_WIRES, type Board, type Wire } from "@/lib/board-pins"
 import { products as localProducts, type Product } from "@/lib/products"
 
 export type SlotRole =
@@ -47,7 +48,8 @@ export interface SimulatorPartSlot {
   defaultQty: number
   matchTerms: string[]
   preferredCategories?: string[]
-  pinHint: string
+  /** Advice for this part. Its pins come from the pin list, see pinLabel, so do not write them here. */
+  pinHint?: string
 }
 
 export interface SimulatorProjectPreset {
@@ -72,6 +74,7 @@ export interface ResolvedBuildComponent {
   product: Product
   qty: number
   spec: ComponentElectricalSpec
+  /** Advice that goes with the part, without its pins. */
   pinHint: string
 }
 
@@ -116,6 +119,8 @@ export interface PinConnection {
   bus: "POWER" | "GND" | "PWM" | "I2C" | "SPI" | "GPIO" | "UART" | "ANALOG"
   voltage: string
   note: string
+  /** How many wires run between the two ends. The texts above can't be counted: "4 PWM pins", "OUT+ / OUT-". */
+  wireCount: number
 }
 
 export interface SimulationEnvironment {
@@ -360,6 +365,12 @@ export function classifyControllerIdentity(product: Product): ControllerBoardKin
   return null
 }
 
+/** The voltage a converter's name says it gives out. Undefined for one that is set by hand. */
+function fixedOutputV(product: Product): number | undefined {
+  const volts = [...normalizeCatalogText(product.name).matchAll(/(\d+(?:\.\d+)?) ?v\b/g)]
+  return volts.length > 0 ? Number(volts[volts.length - 1][1]) : undefined
+}
+
 /**
  * Classifies any Go RoBo catalog product with electrical, mechanical, and pin-bus specs.
  */
@@ -516,6 +527,22 @@ export function inferComponentSpec(product: Product, roleHint?: SlotRole): Compo
       isPowerSource: true,
     }
   }
+  // Before the supplies: the shop files converters under "Power Supply & Converters".
+  // A converter with another fixed output, such as 12 V, is a supply like any other and must not feed a 5 V pin.
+  const isBuck = s.includes("buck") || s.includes("lm2596") || s.includes("mini360") || s.includes("mini560") || s.includes("xl4015") || s.includes("7805")
+  if (isBuck && [undefined, 5].includes(fixedOutputV(product))) {
+    return {
+      voltageLabel: "Step-Down ➔ 5V / 3.3V (3A)",
+      voltageMinV: 5,
+      voltageMaxV: 35,
+      idleCurrentMa: 8,
+      peakCurrentMa: 25,
+      weightGrams: 12,
+      interfaces: ["IN+/IN-", "Regulated OUT+/OUT-"],
+      summary: "High-efficiency buck regulator protecting 5V logic from 7.4V–24V packs",
+      isVoltageRegulator: true,
+    }
+  }
   if (s.includes("adaptor") || s.includes("adapter") || s.includes("powerbank") || s.includes("power supply")) {
     const is12v = s.includes("12v")
     return {
@@ -532,19 +559,6 @@ export function inferComponentSpec(product: Product, roleHint?: SlotRole): Compo
       isPowerSource: true,
     }
   }
-  if (s.includes("buck") || s.includes("lm2596") || s.includes("mini360") || s.includes("mini560") || s.includes("xl4015") || s.includes("7805")) {
-    return {
-      voltageLabel: "Step-Down ➔ 5V / 3.3V (3A)",
-      voltageMinV: 5,
-      voltageMaxV: 35,
-      idleCurrentMa: 8,
-      peakCurrentMa: 25,
-      weightGrams: 12,
-      interfaces: ["IN+/IN-", "Regulated OUT+/OUT-"],
-      summary: "High-efficiency buck regulator protecting 5V logic from 7.4V–24V packs",
-      isVoltageRegulator: true,
-    }
-  }
   if (s.includes("boost") || s.includes("mt3608") || s.includes("xl6009") || s.includes("tp4056") || s.includes("bms")) {
     return {
       voltageLabel: s.includes("tp4056") ? "5V USB-C ➔ 4.2V Charge" : "Step-Up / BMS",
@@ -555,7 +569,6 @@ export function inferComponentSpec(product: Product, roleHint?: SlotRole): Compo
       weightGrams: 10,
       interfaces: ["B+/B-", "OUT+/OUT-"],
       summary: "Lithium charging, protection, or DC voltage boost module",
-      isVoltageRegulator: s.includes("boost"),
     }
   }
 
@@ -810,7 +823,6 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["HC-SR04 Ultrasonic sensor", "VL53L0X Time-of-Flight"],
         preferredCategories: ["Sensors & Modules"],
-        pinHint: "TRIG -> Pin D9 · ECHO -> Pin D10",
       },
       {
         slotId: "rover-turret",
@@ -819,7 +831,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["TowerPro SG90 180 Servo Motor"],
         preferredCategories: ["Motors & Actuators"],
-        pinHint: "PWM -> Pin D6 (sweeps ultrasonic left/right)",
+        pinHint: "Sweeps the ultrasonic sensor left and right",
       },
       {
         slotId: "rover-driver",
@@ -829,7 +841,6 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["L298N Dual H-Bridge Motor Driver Module", "L293D Motor Driver"],
         preferredCategories: ["Motor Driver & Shield"],
-        pinHint: "IN1..IN4 -> D2..D5 · ENA/ENB -> D3/D11 PWM",
       },
       {
         slotId: "rover-motors",
@@ -901,7 +912,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["GPS NEO 6M with Patch Antenna", "gps pixhawk"],
         preferredCategories: ["Sensors & Modules", "Quadcopter & Drones"],
-        pinHint: "UART TX/RX -> FC GPS Port for position hold",
+        pinHint: "GPS port of the flight controller, for position hold",
       },
       {
         slotId: "drone-esc",
@@ -911,7 +922,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 4,
         matchTerms: ["30A Simonk ESC Brushless Motor Speed Controller"],
         preferredCategories: ["Quadcopter & Drones"],
-        pinHint: "Signal leads to FC M1–M4; 3-phase wires to BLDCs",
+        pinHint: "3-phase wires to BLDCs",
       },
       {
         slotId: "drone-motors",
@@ -983,7 +994,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["ESP32 WROOM DEVIKIT V1 30 Pins", "NodeMCU ESP8266"],
         preferredCategories: ["ESP Boards & Shields"],
-        pinHint: "ADC GPIO34 (Soil) · GPIO4 (DHT11) · GPIO26 (Relay)",
+        pinHint: "Reads the soil & climate sensors and switches the pump relay",
       },
       {
         slotId: "garden-soil",
@@ -993,7 +1004,6 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["capacitive soil moisture V2.0", "Soil Moisture Sensor Module"],
         preferredCategories: ["Sensors & Modules"],
-        pinHint: "AOUT -> ESP32 GPIO34 (Analog)",
       },
       {
         slotId: "garden-temp",
@@ -1002,7 +1012,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["DHT11 Temperature and Humidity Sensor", "DHT 22 Temperature"],
         preferredCategories: ["Sensors & Modules"],
-        pinHint: "DATA -> GPIO4 with 10k pull-up",
+        pinHint: "10k pull-up resistor on DATA",
       },
       {
         slotId: "garden-relay",
@@ -1012,7 +1022,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["1 Channel 5V Relay Module"],
         preferredCategories: ["Relays"],
-        pinHint: "IN -> GPIO26 · COM/NO switches pump 5V rail",
+        pinHint: "COM/NO switches pump 5V rail",
       },
       {
         slotId: "garden-pump",
@@ -1031,7 +1041,6 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["0.96 Inch OLED Display Module"],
         preferredCategories: ["Display Board & LED"],
-        pinHint: "SDA -> GPIO21 · SCL -> GPIO22",
       },
       {
         slotId: "garden-power",
@@ -1085,7 +1094,6 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["HC-SR04 Ultrasonic sensor"],
         preferredCategories: ["Sensors & Modules"],
-        pinHint: "TRIG -> Pin D10 · ECHO -> Pin D11",
       },
       {
         slotId: "radar-servo",
@@ -1095,7 +1103,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["TowerPro SG90 180 Servo Motor"],
         preferredCategories: ["Motors & Actuators"],
-        pinHint: "Signal -> Pin D12 (PWM sweeps 15°–165°)",
+        pinHint: "Sweeps 15°–165°",
       },
       {
         slotId: "radar-lcd",
@@ -1104,7 +1112,6 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["LCD 16x2 with I2C Soldered Display", "0.96 Inch OLED Display Module"],
         preferredCategories: ["Display Board & LED"],
-        pinHint: "SDA -> A4 · SCL -> A5",
       },
       {
         slotId: "radar-buzzer",
@@ -1113,7 +1120,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["Buzzer Small - 5V Piezo Beeper"],
         preferredCategories: ["Sensors & Modules"],
-        pinHint: "+ -> Pin D8 (pulses when target < 30cm)",
+        pinHint: "Sounds when target < 30cm",
       },
       {
         slotId: "radar-power",
@@ -1167,7 +1174,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["RC522 RFID Module for Arduino"],
         preferredCategories: ["Sensors & Modules"],
-        pinHint: "3.3V ONLY! SDA->D10, SCK->D13, MOSI->D11, MISO->D12",
+        pinHint: "3.3V ONLY!",
       },
       {
         slotId: "lock-cards",
@@ -1186,7 +1193,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["1 Channel 5V Relay Module"],
         preferredCategories: ["Relays"],
-        pinHint: "IN -> D4 · Isolates 12V inductive solenoid coil",
+        pinHint: "Isolates 12V inductive solenoid coil",
       },
       {
         slotId: "lock-solenoid",
@@ -1205,7 +1212,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["Buzzer Small - 5V Piezo Beeper"],
         preferredCategories: ["Sensors & Modules"],
-        pinHint: "Pin D6 chime on grant / double-beep on deny",
+        pinHint: "Short beep on grant, long beep on deny",
       },
       {
         slotId: "lock-buck",
@@ -1215,7 +1222,7 @@ export const SIMULATOR_PRESETS: SimulatorProjectPreset[] = [
         defaultQty: 1,
         matchTerms: ["LM2596 Buck Converter Module"],
         preferredCategories: ["Power Supply & Converters"],
-        pinHint: "Steps 12V supply cleanly down to 5V logic rail",
+        pinHint: "Steps 12V down to 5V. Check its output before you connect the controller",
       },
       {
         slotId: "lock-psu",
@@ -1290,7 +1297,7 @@ export function buildProjectFromPreset(
       product,
       qty: slot.defaultQty,
       spec: inferComponentSpec(product, slot.role),
-      pinHint: slot.pinHint,
+      pinHint: slot.pinHint ?? "",
     })
   })
   return result
@@ -1629,6 +1636,13 @@ export function analyzeProjectBuild(
     })
   }
 
+  for (const { penalty: cost, ...issue } of pinIssues(simMode, components)) {
+    // A door lock without its converter has been told so already.
+    if (issue.id === "converter-needed" && diagnostics.some((d) => d.id === "step-down-needed")) continue
+    penalty += cost
+    diagnostics.push(issue)
+  }
+
   if (diagnostics.length === 0 && components.length > 0) {
     diagnostics.push({
       id: "all-clear",
@@ -1656,58 +1670,179 @@ export function analyzeProjectBuild(
   }
 }
 
-function getBoardPinConfig(isEsp32: boolean) {
-  return isEsp32
-    ? {
-        hcsr04Trig: "GPIO 5",
-        hcsr04Echo: "GPIO 18",
-        hcsr04TrigNum: 5,
-        hcsr04EchoNum: 18,
-        i2cSda: "GPIO 21",
-        i2cScl: "GPIO 22",
-        spiPins: "VSPI (5,18,19,23)",
-        spiSsNum: 5,
-        spiRstNum: 22,
-        soilPinLabel: "GPIO 34 (ADC1)",
-        soilPinCode: "34",
-        dhtPinLabel: "GPIO 4",
-        dhtPinNum: 4,
-        mqPinLabel: "GPIO 35 (ADC)",
-        l298PinsLabel: "GPIO 12,14,27,26 + PWM (13/25)",
-        l298Code: { ena: 13, in1: 12, in2: 14, enb: 25, in3: 27, in4: 26 },
-        relayPinLabel: "GPIO 26",
-        relayPinNum: 26,
-        servoPinLabel: "GPIO 19 (PWM)",
-        servoPinNum: 19,
-        buzzerPinLabel: "GPIO 15",
-        buzzerPinNum: 15,
-        dronePins: [13, 12, 14, 27] as const,
-      }
-    : {
-        hcsr04Trig: "D9",
-        hcsr04Echo: "D10",
-        hcsr04TrigNum: 9,
-        hcsr04EchoNum: 10,
-        i2cSda: "A4 (SDA)",
-        i2cScl: "A5 (SCL)",
-        spiPins: "D10, D13, D11, D12",
-        spiSsNum: 10,
-        spiRstNum: 9,
-        soilPinLabel: "A0",
-        soilPinCode: "A0",
-        dhtPinLabel: "D4",
-        dhtPinNum: 4,
-        mqPinLabel: "A1",
-        l298PinsLabel: "D2,D4,D5,D7 + D3/D11 PWM",
-        l298Code: { ena: 3, in1: 2, in2: 4, enb: 11, in3: 5, in4: 7 },
-        relayPinLabel: "D7",
-        relayPinNum: 7,
-        servoPinLabel: "D6 (PWM)",
-        servoPinNum: 6,
-        buzzerPinLabel: "D8",
-        buzzerPinNum: 8,
-        dronePins: [3, 5, 6, 9] as const,
-      }
+/** RFID cards and tags carry the reader's name, but have no wires. */
+const isKeyCard = (name: string) => /\b(cards?|tags?|fobs?)\b/.test(name) && !/\b(module|reader)\b/.test(name)
+
+const plainName = (product: Product) => product.name.replace(/&#215;|&times;/gi, "×").replace(/&#8243;|&Prime;/gi, '"').replace(/&amp;/gi, "&")
+const shortName = (c: ResolvedBuildComponent) => plainName(c.product).split(" ").slice(0, 3).join(" ")
+
+/** The board of a kit. A kit without a controller is shown for an Arduino Uno. */
+function boardIn(components: readonly ResolvedBuildComponent[]): Board {
+  const mcu = components.find((c) => c.role === "brain")
+  return mcu ? boardOf(mcu.product.name, classifyControllerIdentity(mcu.product)) : boardOf("Arduino Uno", "arduino")
+}
+
+type Hookup = Omit<PinConnection, "fromModule" | "fromPin" | "wireCount"> & {
+  wires: readonly Wire[]
+  /** What the controller must offer, for a board whose pins we do not know. */
+  needs: string
+}
+
+/** How a part is wired to a controller. Undefined for a part that is not. */
+function hookupOf(c: ResolvedBuildComponent, simMode: SimulationMode, is3v3: boolean): Hookup | undefined {
+  if (c.role === "brain" || c.role === "power" || c.role === "chassis" || c.role === "wiring") return undefined
+  const n = normalizeCatalogText(c.product.name)
+
+  if (n.includes("ultrasonic") || n.includes("hc-sr04")) {
+    return {
+      wires: ["trig", "echo"],
+      needs: "2 digital pins",
+      toModule: "HC-SR04 Ultrasonic",
+      toPin: "TRIG / ECHO",
+      bus: "GPIO",
+      voltage: is3v3 ? "5V VCC (1k/2k divider on ECHO)" : "5V TTL",
+      note: "Triggers 10µs pulse and measures echo travel duration",
+    }
+  }
+  if (n.includes("vl53") || n.includes("oled") || n.includes("lcd") || n.includes("mpu") || n.includes("bme280")) {
+    return {
+      wires: ["sda", "scl"],
+      needs: "SDA / SCL pins",
+      toModule: shortName(c),
+      toPin: "SDA / SCL",
+      bus: "I2C",
+      voltage: "3.3V / 5V",
+      note: "Shared 2-wire I2C bus (unique device addresses)",
+    }
+  }
+  if ((n.includes("rfid") || n.includes("rc522")) && !isKeyCard(n)) {
+    return {
+      wires: ["ss", "sck", "mosi", "miso", "rst"],
+      needs: "SPI pins + 2 digital pins",
+      toModule: "RC522 RFID Reader",
+      toPin: "SDA, SCK, MOSI, MISO, RST",
+      bus: "SPI",
+      voltage: "3.3V STRICT",
+      note: "Connect RC522 VCC ONLY to 3.3V pin (never 5V)",
+    }
+  }
+  if (n.includes("soil")) {
+    return {
+      wires: ["soil"],
+      needs: "1 analog pin",
+      toModule: "Soil Moisture Sensor",
+      toPin: "AOUT",
+      bus: "ANALOG",
+      voltage: "3.3V–5V",
+      note: "Continuous volumetric soil moisture analog sampling",
+    }
+  }
+  if (n.includes("dht")) {
+    return {
+      wires: ["dht"],
+      needs: "1 digital pin",
+      toModule: shortName(c),
+      toPin: "DATA",
+      bus: "GPIO",
+      voltage: "3.3V–5V",
+      note: "Single-wire digital temperature & humidity bus",
+    }
+  }
+  if (n.includes("mq")) {
+    return {
+      wires: ["gas"],
+      needs: "1 analog pin",
+      toModule: shortName(c),
+      toPin: "AOUT",
+      bus: "ANALOG",
+      voltage: "5V Heater + ADC",
+      note: "Measures smoke / LPG gas PPM concentration",
+    }
+  }
+  if (n.includes("l298n") || n.includes("l293d") || n.includes("tb6612")) {
+    return {
+      wires: ["in1", "in2", "in3", "in4", "ena", "enb"],
+      needs: "4 digital pins + 2 PWM pins",
+      toModule: shortName(c),
+      toPin: "IN1–IN4, ENA, ENB",
+      bus: "PWM",
+      voltage: "5V Logic · Motor V+",
+      note: "Directional H-bridge control & PWM speed modulation",
+    }
+  }
+  if (n.includes("relay")) {
+    return {
+      wires: ["relay"],
+      needs: "1 digital pin",
+      toModule: shortName(c),
+      toPin: "IN Signal",
+      bus: "GPIO",
+      voltage: "5V",
+      note: "Switches Pump / Solenoid / Fan via COM & NO contacts",
+    }
+  }
+  if (n.includes("servo") || n.includes("esc")) {
+    const isDrone = simMode === "drone"
+    return {
+      wires: isDrone ? ["m1", "m2", "m3", "m4"] : ["servo"],
+      needs: isDrone ? "4 PWM pins" : "1 PWM pin",
+      toModule: shortName(c),
+      toPin: "PWM Signal Wire",
+      bus: "PWM",
+      voltage: "50Hz–400Hz PWM",
+      note: isDrone ? "Throttle control bus to brushless ESCs" : "Angular position control (0°–180°)",
+    }
+  }
+  if (n.includes("buzzer")) {
+    return {
+      wires: ["buzzer"],
+      needs: "1 digital pin",
+      toModule: "Piezo Buzzer",
+      toPin: "+ Signal",
+      bus: "GPIO",
+      voltage: "3.3V–5V",
+      note: "Audible tone / alert trigger",
+    }
+  }
+  if (n.includes("gps")) {
+    return {
+      wires: [],
+      needs: "UART RX / TX",
+      toModule: "GPS NEO-6M",
+      toPin: "TX / RX",
+      bus: "UART",
+      voltage: "3.3V–5V",
+      note: "9600–38400 baud NMEA / UBX satellite coordinates",
+    }
+  }
+  return undefined
+}
+
+const NO_FREE_PIN = "No free pin"
+
+/** The controller's end of a part's wires. */
+function controllerEnd(board: Board, { wires, needs, bus }: Hookup): string {
+  if (board.kind === "computer") return "via an Arduino or ESP32"
+  if (wires.length === 0) return needs
+  if (board.kind === "known") return pinNames(board, wires, wires.length === 2 ? " / " : ", ") ?? NO_FREE_PIN
+  if (board.kind === "flight") return wires.includes("m1") ? "M1 / M2 / M3 / M4" : bus === "I2C" ? "I2C port" : "See its manual"
+  return needs
+}
+
+const hasL298n = (components: readonly ResolvedBuildComponent[]) => components.some((c) => normalizeCatalogText(c.product.name).includes("l298n"))
+const CONVERTER_FIRST = "Converter first"
+
+/** Where the supply goes on the controller. `driverGives5V`: the kit has an L298N, which has a 5 V output. */
+function supplyEnd(board: Board, supplyV: number | undefined, driverGives5V: boolean): Pick<PinConnection, "toPin" | "note"> {
+  if (board.kind === "flight") return { toPin: "Power port", note: "Through a power module. Never connect the battery straight to the board" }
+  if (board.kind === "computer") return { toPin: "Its own power input", note: "Use the power supply that the maker names" }
+  const volts = supplyV ?? 0
+  if (volts >= 4.5 && volts <= 5.5) return { toPin: `${board.kind === "known" ? board.power5v : "5V"} / GND`, note: "Primary power distribution rail" }
+  if (board.kind === "known" && board.vin && volts >= 7 && volts <= 12) return { toPin: "VIN / GND", note: "Primary power distribution rail" }
+  return {
+    toPin: CONVERTER_FIRST,
+    note: `${board.kind === "known" ? "This board takes" : "Most boards take"} 5V. Use a converter${driverGives5V ? ", or the 5V output of the L298N" : ""}`,
+  }
 }
 
 export function generatePinoutConnections(
@@ -1715,168 +1850,162 @@ export function generatePinoutConnections(
   components: ResolvedBuildComponent[]
 ): PinConnection[] {
   const mcu = components.find((c) => c.role === "brain")
-  const mcuName = mcu ? mcu.product.name.split(" ").slice(0, 3).join(" ") : "Microcontroller"
-  const mcuNorm = normalizeCatalogText(mcu?.product.name || "")
-  const isEsp32 = mcuNorm.includes("esp32") || mcuNorm.includes("esp8266") || mcuNorm.includes("nodemcu")
-  const pins = getBoardPinConfig(isEsp32)
-
+  const mcuName = mcu ? shortName(mcu) : "Microcontroller"
+  const board = boardIn(components)
   const rows: PinConnection[] = []
 
-  const powerSrc = components.find((c) => c.spec.isPowerSource)
-  const buck = components.find((c) => c.spec.isVoltageRegulator)
-  if (powerSrc) {
-    const pName = powerSrc.product.name.split(" ").slice(0, 3).join(" ")
-    if (buck) {
-      rows.push({
-        fromModule: pName,
-        fromPin: "+V / GND",
-        toModule: buck.product.name.split(" ").slice(0, 3).join(" "),
-        toPin: "IN+ / IN-",
-        bus: "POWER",
-        voltage: powerSrc.spec.voltageLabel,
-        note: "Steps battery/adapter pack down safely to 5V regulated logic rail",
-      })
-      rows.push({
-        fromModule: "LM2596 Regulator",
-        fromPin: "OUT+ (5V)",
-        toModule: mcuName,
-        toPin: isEsp32 ? "VIN (5V) / GND" : "5V / GND",
-        bus: "POWER",
-        voltage: "5.0V",
-        note: "Clean regulated power rail shared with sensors",
-      })
-    } else {
-      rows.push({
-        fromModule: pName,
-        fromPin: "VCC / GND",
-        toModule: mcuName,
-        toPin: "VIN / GND",
-        bus: "POWER",
-        voltage: powerSrc.spec.voltageLabel,
-        note: "Primary power distribution rail",
-      })
-    }
+  const powerSrc = components.find((c) => c.role !== "brain" && c.spec.isPowerSource)
+  const buck = components.find((c) => c.role !== "brain" && c.spec.isVoltageRegulator)
+  if (powerSrc && buck) {
+    rows.push({
+      fromModule: shortName(powerSrc),
+      fromPin: "+V / GND",
+      toModule: shortName(buck),
+      toPin: "IN+ / IN-",
+      bus: "POWER",
+      voltage: powerSrc.spec.voltageLabel,
+      note: "Steps battery/adapter pack down safely to 5V regulated logic rail",
+      wireCount: 2,
+    })
+  }
+  if (buck) {
+    const end = supplyEnd(board, 5, false)
+    rows.push({
+      fromModule: shortName(buck),
+      fromPin: "OUT+ / OUT-",
+      toModule: mcuName,
+      toPin: end.toPin,
+      bus: "POWER",
+      voltage: "5.0V",
+      note:
+        board.kind === "flight" || board.kind === "computer"
+          ? end.note
+          : fixedOutputV(buck.product)
+            ? "Clean regulated power rail shared with sensors"
+            : "If the output is adjustable, set it to 5V before you connect the controller",
+      wireCount: 2,
+    })
+  } else if (powerSrc) {
+    rows.push({
+      fromModule: shortName(powerSrc),
+      fromPin: "VCC / GND",
+      toModule: mcuName,
+      bus: "POWER",
+      voltage: powerSrc.spec.voltageLabel,
+      wireCount: 2,
+      ...supplyEnd(board, powerSrc.spec.nominalVoltageV, hasL298n(components)),
+    })
   }
 
   for (const c of components) {
-    if (c.role === "brain" || c.role === "power" || c.role === "chassis" || c.role === "wiring") continue
-    const n = normalizeCatalogText(c.product.name)
-    const shortName = c.product.name.split(" ").slice(0, 3).join(" ")
-
-    if (n.includes("ultrasonic") || n.includes("hc-sr04")) {
-      rows.push({
-        fromModule: mcuName,
-        fromPin: `${pins.hcsr04Trig} / ${pins.hcsr04Echo}`,
-        toModule: "HC-SR04 Ultrasonic",
-        toPin: "TRIG / ECHO",
-        bus: "GPIO",
-        voltage: isEsp32 ? "5V VCC (1k/2k divider on ECHO)" : "5V TTL",
-        note: "Triggers 10µs pulse and measures echo travel duration",
-      })
-    } else if (n.includes("vl53") || n.includes("oled") || n.includes("lcd") || n.includes("mpu") || n.includes("bme280")) {
-      rows.push({
-        fromModule: mcuName,
-        fromPin: `${pins.i2cSda} / ${pins.i2cScl}`,
-        toModule: shortName,
-        toPin: "SDA / SCL",
-        bus: "I2C",
-        voltage: "3.3V / 5V",
-        note: "Shared 2-wire I2C bus (unique device addresses)",
-      })
-    } else if (n.includes("rfid") || n.includes("rc522")) {
-      rows.push({
-        fromModule: mcuName,
-        fromPin: pins.spiPins,
-        toModule: "RC522 RFID Reader",
-        toPin: "SDA, SCK, MOSI, MISO",
-        bus: "SPI",
-        voltage: "3.3V STRICT",
-        note: "Connect RC522 VCC ONLY to 3.3V pin (never 5V)",
-      })
-    } else if (n.includes("soil")) {
-      rows.push({
-        fromModule: mcuName,
-        fromPin: pins.soilPinLabel,
-        toModule: "Soil Moisture Sensor",
-        toPin: "AOUT",
-        bus: "ANALOG",
-        voltage: "3.3V–5V",
-        note: "Continuous volumetric soil moisture analog sampling",
-      })
-    } else if (n.includes("dht")) {
-      rows.push({
-        fromModule: mcuName,
-        fromPin: pins.dhtPinLabel,
-        toModule: shortName,
-        toPin: "DATA",
-        bus: "GPIO",
-        voltage: "3.3V–5V",
-        note: "Single-wire digital temperature & humidity bus",
-      })
-    } else if (n.includes("mq")) {
-      rows.push({
-        fromModule: mcuName,
-        fromPin: pins.mqPinLabel,
-        toModule: shortName,
-        toPin: "AOUT",
-        bus: "ANALOG",
-        voltage: "5V Heater + ADC",
-        note: "Measures smoke / LPG gas PPM concentration",
-      })
-    } else if (n.includes("l298n") || n.includes("l293d") || n.includes("tb6612")) {
-      rows.push({
-        fromModule: mcuName,
-        fromPin: pins.l298PinsLabel,
-        toModule: shortName,
-        toPin: "IN1–IN4, ENA, ENB",
-        bus: "PWM",
-        voltage: "5V Logic · Motor V+",
-        note: "Directional H-bridge control & PWM speed modulation",
-      })
-    } else if (n.includes("relay")) {
-      rows.push({
-        fromModule: mcuName,
-        fromPin: pins.relayPinLabel,
-        toModule: shortName,
-        toPin: "IN Signal",
-        bus: "GPIO",
-        voltage: "5V",
-        note: "Switches Pump / Solenoid / Fan via COM & NO contacts",
-      })
-    } else if (n.includes("servo") || n.includes("esc")) {
-      rows.push({
-        fromModule: mcuName,
-        fromPin: simMode === "drone" ? "M1 / M2 / M3 / M4" : pins.servoPinLabel,
-        toModule: shortName,
-        toPin: "PWM Signal Wire",
-        bus: "PWM",
-        voltage: "50Hz–400Hz PWM",
-        note: simMode === "drone" ? "Throttle control bus to brushless ESCs" : "Angular position control (0°–180°)",
-      })
-    } else if (n.includes("buzzer")) {
-      rows.push({
-        fromModule: mcuName,
-        fromPin: pins.buzzerPinLabel,
-        toModule: "Piezo Buzzer",
-        toPin: "+ Signal",
-        bus: "GPIO",
-        voltage: "3.3V–5V",
-        note: "Audible tone / alert trigger",
-      })
-    } else if (n.includes("gps")) {
-      rows.push({
-        fromModule: mcuName,
-        fromPin: "UART RX / TX",
-        toModule: "GPS NEO-6M",
-        toPin: "TX / RX",
-        bus: "UART",
-        voltage: "3.3V–5V",
-        note: "9600–38400 baud NMEA / UBX satellite coordinates",
-      })
-    }
+    const hookup = hookupOf(c, simMode, mcu?.spec.logicLevelV === 3.3)
+    if (!hookup) continue
+    const { toModule, toPin, bus, voltage } = hookup
+    const ownBus = bus === "I2C" && board.kind === "known" && board.ownBus
+    const note = ownBus ? `Start the bus with Wire.begin(${board.pins.sda}, ${board.pins.scl})` : hookup.note
+    rows.push({ fromModule: mcuName, fromPin: controllerEnd(board, hookup), toModule, toPin, bus, voltage, note, wireCount: hookup.wires.length || 2 }) // A GPS has no wire in the table: TX and RX.
   }
 
   return rows
+}
+
+/** Why this kit's program can't run on its controller. Undefined when it can. */
+function noProgramReason(board: Board, simMode: SimulationMode): string | undefined {
+  if (board.kind === "computer") return "is a small computer. It runs Linux and can't run an Arduino sketch."
+  if (board.kind === "flight" && simMode !== "drone") return "is a flight controller. It runs its own firmware and can't run this sketch."
+  if (board.kind === "known" && PROGRAM_WIRES[simMode]?.some((w) => !board.pins[w])) return "has too few free pins for this kit."
+  return undefined
+}
+
+/** What is wrong between the controller and the parts of a kit. */
+function pinIssues(simMode: SimulationMode, components: readonly ResolvedBuildComponent[]): (DiagnosticIssue & { penalty: number })[] {
+  const mcu = components.find((c) => c.role === "brain")
+  if (!mcu) return []
+  const board = boardIn(components)
+  const reason = noProgramReason(board, simMode)
+  const warn = (id: string, penalty: number, title: string, detail: string) => ({ id, severity: "warning" as const, title, detail, penalty })
+  const swap = 'Use "Swap Part" on the controller to choose an ESP32 DevKit or an Arduino Uno.'
+
+  if (board.kind === "computer" || (board.kind === "flight" && reason)) {
+    return [warn("no-sketch-board", 15, "This Controller Can't Run the Arduino Program", `${shortName(mcu)} ${reason} Let an Arduino or ESP32 read the sensors and drive the motors. ${swap}`)]
+  }
+  const issues: (DiagnosticIssue & { penalty: number })[] = []
+  const supply = components.find((c) => c.role !== "brain" && c.spec.isPowerSource)
+  if (generatePinoutConnections(simMode, [...components]).some((r) => r.toPin === CONVERTER_FIRST) && !hasL298n(components) && (supply?.spec.nominalVoltageV ?? 0) > 5.5) {
+    issues.push({
+      ...warn("converter-needed", 12, "This Controller Needs a 5V Converter", `${shortName(supply!)} gives more than the 5V that the controller takes. Put a step-down converter between them.`),
+      fixAction: {
+        label: "+ Add LM2596 Buck Converter",
+        targetRole: "power",
+        roleLabel: "Step-Down Regulator",
+        matchTerms: ["LM2596 Buck Converter Module"],
+        preferredCategories: ["Power Supply & Converters"],
+        defaultQty: 1,
+        pinHint: "Steps the supply down to 5V. Check its output before you connect the controller",
+      },
+    })
+  }
+  const hookups = components.flatMap((c) => {
+    const hookup = hookupOf(c, simMode, false)
+    return hookup && hookup.wires.length > 0 ? [{ part: c, hookup }] : []
+  })
+  if (board.kind === "unknown" && hookups.length > 0) {
+    issues.push(warn("unknown-pins", 5, "No Pin Numbers for This Controller", "The pinout table says which kind of pin each wire needs. Look up the numbers in the maker's pin drawing."))
+  }
+  if (board.kind !== "known") return issues
+
+  if (reason || hookups.some(({ hookup }) => hookup.wires.some((w) => !board.pins[w]))) {
+    issues.push(warn("too-few-pins", 20, "Too Few Free Pins on This Controller", `${shortName(mcu)} can't connect every part of this kit. ${swap}`))
+  }
+  const users = new Map<string, { part: ResolvedBuildComponent; bus: PinConnection["bus"] }[]>()
+  for (const { part, hookup } of hookups) {
+    for (const pin of new Set(hookup.wires.map((w) => board.pins[w]))) {
+      if (pin) users.set(pin, [...(users.get(pin) ?? []), { part, bus: hookup.bus }])
+    }
+  }
+  const shared = [...users].filter(([, by]) => by.length > 1 && by.some((u) => u.bus !== "I2C"))
+  if (shared.length > 0) {
+    const [[, by]] = shared
+    const pins = shared.map(([pin]) => (/^\d/.test(pin) ? board.prefix + pin : pin)).join(", ")
+    issues.push(warn("shared-pins", 10, "Two Parts Want the Same Pin", `${pins}: ${by.map((u) => shortName(u.part)).join(" and ")}. Move one to a free pin, on the board and in the program.`))
+  }
+  return issues
+}
+
+/** The pin list's row for one part. Undefined for a part with no wire to the controller. */
+export function pinRow(
+  brain: ResolvedBuildComponent,
+  part: ResolvedBuildComponent,
+  simMode: SimulationMode
+): PinConnection | undefined {
+  return generatePinoutConnections(simMode, [brain, part])[0]
+}
+
+/** What the parts list says about a part: its pins as in the pin list for the kit's controller, then the advice. */
+export function pinLabel(
+  part: ResolvedBuildComponent,
+  kit: readonly ResolvedBuildComponent[],
+  simMode: SimulationMode
+): string {
+  const brain = kit.find((c) => c.role === "brain")
+  const row = brain && part.role !== "power" ? pinRow(brain, part, simMode) : undefined
+  return [row && `${row.toPin} -> ${row.fromPin}`, part.pinHint].filter(Boolean).join(" · ") || ROLE_META[part.role].defaultPinHint
+}
+
+/** Puts another product in a part's place. The advice stays only if the new one is of the same kind: wrong advice is worse than none. */
+export function swapPart(part: ResolvedBuildComponent, product: Product, simMode: SimulationMode): ResolvedBuildComponent {
+  const next = { ...part, product, spec: inferComponentSpec(product, part.role) }
+  const kind = (c: ResolvedBuildComponent) =>
+    c.role === "brain"
+      ? String(c.spec.isMcuOrFc)
+      : [generatePinoutConnections(simMode, [c])[0]?.toPin, c.spec.voltageLabel, ...c.spec.interfaces].join("|")
+  return kind(part) === kind(next) ? next : { ...next, pinHint: "" }
+}
+
+/** The advice for a part of a saved build. Older ones hold labels with pins typed in, some of them wrong. */
+export function savedPinNote(slotId: string, saved: string): string {
+  const slot = SIMULATOR_PRESETS.flatMap((p) => p.slots).find((s) => s.slotId === slotId)
+  return saved && slot ? (slot.pinHint ?? "") : saved
 }
 
 export function generateArduinoFirmware(
@@ -1885,25 +2014,43 @@ export function generateArduinoFirmware(
   components: ResolvedBuildComponent[]
 ): string {
   const mcu = components.find((c) => c.role === "brain")
-  const mcuName = mcu ? mcu.product.name : "Arduino / ESP32 Board"
-  const mcuNorm = normalizeCatalogText(mcu?.product.name || "")
-  const isEsp32 = mcuNorm.includes("esp32") || mcuNorm.includes("esp8266") || mcuNorm.includes("nodemcu")
-  const pins = getBoardPinConfig(isEsp32)
+  const mcuName = mcu ? plainName(mcu.product) : "Arduino Uno"
+  const board = boardIn(components)
+  const reason = noProgramReason(board, simMode)
+  if (reason) {
+    return `// Go RoBo Simulator
+// Project: ${title}
+// ${mcuName} ${reason}
+// Use an Arduino Uno or an ESP32 DevKit for the sensors and motors.
+// Swap the controller for one of those to see its pins and its program.`
+  }
+
+  // A flight controller keeps its firmware, so its motors are tested from an Arduino Uno.
+  const target = board.kind === "known" ? board : board.kind === "flight" ? BOARDS.uno : undefined
+  const pin = (wire: Wire) => target?.pins[wire] ?? "YOUR_PIN"
+  const isEsp32 = target ? target.prefix === "GPIO " : !!mcu && !!classifyControllerIdentity(mcu.product)?.startsWith("esp32")
   const servoInclude = isEsp32 ? "#include <ESP32Servo.h>" : "#include <Servo.h>"
-  const partsComment = components.map((c) => `// - ${c.product.name} (x${c.qty})`).join("\n")
+  const partsComment = [
+    ...(board.kind === "flight" ? ["// Runs on a separate Arduino Uno, to test the motors on the bench. The flight controller keeps its own firmware."] : []),
+    ...(target
+      ? [`// Board in the Arduino IDE: ${target.ide}`]
+      : ["// We have no pin numbers for this board. Replace each YOUR_PIN with a free pin from the maker's pin drawing."]),
+    ...(target?.note ? [`// ${target.note}`] : []),
+    ...components.map((c) => `// - ${plainName(c.product)} (x${c.qty})`),
+  ].join("\n")
 
   if (simMode === "rover") {
     return `// Go RoBo Simulator — Auto-Generated Starter Sketch
 // Project: ${title}
-// Target MCU: ${mcuName} (Pins match Pinout Wiring Table)
+// Target MCU: ${mcuName}${target ? " (Pins match Pinout Wiring Table)" : ""}
 ${partsComment}
 
 ${servoInclude}
 
-const int TRIG_PIN = ${pins.hcsr04TrigNum};
-const int ECHO_PIN = ${pins.hcsr04EchoNum};
-const int ENA = ${pins.l298Code.ena}, IN1 = ${pins.l298Code.in1}, IN2 = ${pins.l298Code.in2};
-const int ENB = ${pins.l298Code.enb}, IN3 = ${pins.l298Code.in3}, IN4 = ${pins.l298Code.in4};
+const int TRIG_PIN = ${pin("trig")};
+const int ECHO_PIN = ${pin("echo")};
+const int ENA = ${pin("ena")}, IN1 = ${pin("in1")}, IN2 = ${pin("in2")};
+const int ENB = ${pin("enb")}, IN3 = ${pin("in3")}, IN4 = ${pin("in4")};
 Servo scannerServo;
 
 void setup() {
@@ -1912,7 +2059,7 @@ void setup() {
   pinMode(ECHO_PIN, INPUT);
   pinMode(ENA, OUTPUT); pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
   pinMode(ENB, OUTPUT); pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
-  scannerServo.attach(${pins.servoPinNum});
+  scannerServo.attach(${pin("servo")});
   scannerServo.write(90);
 }
 
@@ -1959,10 +2106,10 @@ int baseThrottleUs = 1150; // Range: 1000us (idle) .. 2000us (full)
 
 void setup() {
   Serial.begin(115200);
-  m1FrontRight.attach(${pins.dronePins[0]}, 1000, 2000);
-  m2RearLeft.attach(${pins.dronePins[1]}, 1000, 2000);
-  m3FrontLeft.attach(${pins.dronePins[2]}, 1000, 2000);
-  m4RearRight.attach(${pins.dronePins[3]}, 1000, 2000);
+  m1FrontRight.attach(${pin("m1")}, 1000, 2000);
+  m2RearLeft.attach(${pin("m2")}, 1000, 2000);
+  m3FrontLeft.attach(${pin("m3")}, 1000, 2000);
+  m4RearRight.attach(${pin("m4")}, 1000, 2000);
   delay(2000); // Arm ESCs safely (props removed on bench!)
 }
 
@@ -1980,17 +2127,17 @@ void loop() {
 
   if (simMode === "garden") {
     const maxAdc = isEsp32 ? 4095 : 1023
-    const wetAdc = isEsp32 ? 1200 : 350
+    const wetAdc = isEsp32 ? 1200 : mcu?.spec.logicLevelV === 3.3 ? 300 : 350
     return `// Go RoBo Simulator — IoT Smart Irrigation Controller
 // Project: ${title}
-// Target MCU: ${mcuName} (Pins match Pinout Wiring Table)
+// Target MCU: ${mcuName}${target ? " (Pins match Pinout Wiring Table)" : ""}
 ${partsComment}
 
 #include <DHT.h>
-const int SOIL_PIN = ${pins.soilPinCode};     // Analog moisture sensor
-const int RELAY_PIN = ${pins.relayPinNum};    // Opto-isolated pump relay
+const int SOIL_PIN = ${pin("soil")};     // Analog moisture sensor
+const int RELAY_PIN = ${pin("relay")};    // Opto-isolated pump relay
 const int DRY_THRESHOLD = 35;
-DHT dht(${pins.dhtPinNum}, DHT11);
+DHT dht(${pin("dht")}, DHT11);
 
 void setup() {
   Serial.begin(115200);
@@ -2017,11 +2164,11 @@ void loop() {
   if (simMode === "radar") {
     return `// Go RoBo Simulator — 180° Sweeping Sonar Radar Sketch
 // Project: ${title}
-// Target MCU: ${mcuName} (Pins match Pinout Wiring Table)
+// Target MCU: ${mcuName}${target ? " (Pins match Pinout Wiring Table)" : ""}
 ${partsComment}
 
 ${servoInclude}
-const int TRIG_PIN = ${pins.hcsr04TrigNum}, ECHO_PIN = ${pins.hcsr04EchoNum}, BUZZER_PIN = ${pins.buzzerPinNum};
+const int TRIG_PIN = ${pin("trig")}, ECHO_PIN = ${pin("echo")}, BUZZER_PIN = ${pin("buzzer")};
 Servo radarServo;
 
 int measureCm() {
@@ -2035,7 +2182,7 @@ void setup() {
   Serial.begin(115200);
   pinMode(TRIG_PIN, OUTPUT); pinMode(ECHO_PIN, INPUT);
   pinMode(BUZZER_PIN, OUTPUT);
-  radarServo.attach(${pins.servoPinNum});
+  radarServo.attach(${pin("servo")});
 }
 
 void loop() {
@@ -2052,18 +2199,18 @@ void loop() {
   if (simMode === "lock") {
     return `// Go RoBo Simulator — RFID Solenoid Door Access Sketch
 // Project: ${title}
-// Target MCU: ${mcuName} (Pins match Pinout Wiring Table)
+// Target MCU: ${mcuName}${target ? " (Pins match Pinout Wiring Table)" : ""}
 ${partsComment}
 
 #include <SPI.h>
 #include <MFRC522.h>
-const int SS_PIN = ${pins.spiSsNum}, RST_PIN = ${pins.spiRstNum}, RELAY_PIN = ${pins.relayPinNum}, BUZZER_PIN = ${pins.buzzerPinNum};
+const int SS_PIN = ${pin("ss")}, RST_PIN = ${pin("rst")}, RELAY_PIN = ${pin("relay")}, BUZZER_PIN = ${pin("buzzer")};
 MFRC522 rfid(SS_PIN, RST_PIN);
 String AUTHORIZED_UID = "A4 7E 21 C9";
 
 void setup() {
   Serial.begin(115200);
-  SPI.begin();
+  ${isEsp32 && target ? `SPI.begin(${pin("sck")}, ${pin("miso")}, ${pin("mosi")}, ${pin("ss")}); // SCK, MISO, MOSI, SS` : "SPI.begin();"}
   rfid.PCD_Init();
   pinMode(RELAY_PIN, OUTPUT); pinMode(BUZZER_PIN, OUTPUT);
   digitalWrite(RELAY_PIN, LOW); // Locked by default
@@ -2095,7 +2242,7 @@ void loop() {
 // Target MCU: ${mcuName}
 ${partsComment}
 
-const int STATUS_LED = 2;
+const int STATUS_LED = ${target?.led ?? "YOUR_PIN"};
 
 void setup() {
   Serial.begin(115200);

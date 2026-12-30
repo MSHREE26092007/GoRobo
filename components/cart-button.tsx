@@ -6,6 +6,8 @@ import { ArrowRight, ShoppingCart } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Button } from "@amazecontinuityprojects/amazeui"
 import { useCart } from "@/components/cart-context"
+import { DesktopShortcut } from "./desktop-shortcut"
+import { CartPointer } from "./cart-pointer"
 import { useFlyToCart } from "@/components/motion/FlyToCartContext"
 import { formatINR } from "@/lib/products"
 
@@ -122,75 +124,77 @@ export function FloatingCartButton() {
   }, [registerCartButton])
 
   return (
-    <div className="fixed bottom-20 right-20 md:bottom-5 md:right-[240px] z-40">
-      <AnimatePresence>
-        {cartRippleKey > 0 && (
-          <motion.span
-            key={cartRippleKey}
-            initial={{ scale: 1, opacity: 0.9 }}
-            animate={{ scale: 2.1, opacity: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.58, ease: "easeOut" }}
-            className="pointer-events-none absolute inset-0 rounded-full border-2 border-primary bg-primary/20 shadow-[0_0_24px_var(--theme-accent,rgba(16,185,129,0.5))]"
-            aria-hidden="true"
-          />
-        )}
-      </AnimatePresence>
-
-      <motion.button
-        ref={btnRef}
-        id="floating-cart-button"
-        data-floating-cart="true"
-        type="button"
-        onClick={() => router.push("/cart")}
-        aria-label={count > 0 ? `View Cart, ${count} items` : "View Cart"}
-        title="View Cart"
-        layout
-        animate={
-          isCartBouncing
-            ? {
-                scale: [1, 1.18, 0.92, 1.06, 1],
-                rotate: [0, -4, 4, -2, 0],
-              }
-            : { scale: 1, rotate: 0 }
-        }
-        transition={{ duration: 0.45, ease: "easeInOut" }}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        className={`relative flex h-12 items-center justify-center rounded-full shadow-2xl backdrop-blur-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-          count > 0
-            ? "gap-2.5 bg-emerald-600 px-4 text-white border-2 border-emerald-400/50 shadow-emerald-500/30 hover:bg-emerald-500"
-            : "w-12 bg-card border-2 border-primary/40 text-foreground hover:bg-secondary"
-        }`}
-      >
-        <div className="relative flex items-center justify-center">
-          <ShoppingCart className="size-5 shrink-0" aria-hidden="true" />
-          {count > 0 && (
-            <span className="ml-1.5 inline-flex h-5 min-w-5 overflow-hidden items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-black leading-none text-emerald-700 shadow-xs">
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.span
-                  key={count}
-                  initial={{ y: -10, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  exit={{ y: 10, opacity: 0 }}
-                  transition={{ type: "spring", stiffness: 360, damping: 20 }}
-                  className="inline-block"
-                >
-                  {count > 99 ? "99+" : count}
-                </motion.span>
-              </AnimatePresence>
-            </span>
+    <>
+      <CartPointer />
+      <DesktopShortcut name="cart">
+        <AnimatePresence>
+          {cartRippleKey > 0 && (
+            <motion.span
+              key={cartRippleKey}
+              initial={{ scale: 1, opacity: 0.9 }}
+              animate={{ scale: 2.1, opacity: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.58, ease: "easeOut" }}
+              className="pointer-events-none absolute inset-0 rounded-full border-2 border-primary bg-primary/20 shadow-[0_0_24px_var(--theme-accent,rgba(16,185,129,0.5))]"
+              aria-hidden="true"
+            />
           )}
-        </div>
+        </AnimatePresence>
 
-        {count > 0 && (
-          <div className="hidden sm:flex items-center gap-1.5 text-xs font-bold leading-none whitespace-nowrap">
-            <span className="font-mono">{formatINR(total)}</span>
-            <span className="opacity-80">&middot; View Cart</span>
-            <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+        <motion.button
+          ref={btnRef}
+          id="floating-cart-button"
+          data-floating-cart="true"
+          type="button"
+          onClick={() => router.push("/cart")}
+          aria-label={count > 0 ? `View Cart, ${count} items` : "View Cart"}
+          title="View cart · Drag to move or dock at an edge · Home to reset"
+          animate={
+            isCartBouncing
+              ? {
+                  scale: [1, 1.18, 0.92, 1.06, 1],
+                  rotate: [0, -4, 4, -2, 0],
+                }
+              : { scale: 1, rotate: 0 }
+          }
+          transition={{ duration: 0.45, ease: "easeInOut" }}
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          className={`relative flex h-12 items-center justify-center rounded-full shadow-2xl backdrop-blur-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            count > 0
+              ? "gap-2.5 bg-emerald-600 px-4 text-white border-2 border-emerald-400/50 shadow-emerald-500/30 hover:bg-emerald-500"
+              : "w-12 bg-card border-2 border-primary/40 text-foreground hover:bg-secondary"
+          }`}
+        >
+          <div className="relative flex items-center justify-center">
+            <ShoppingCart className="size-5 shrink-0" aria-hidden="true" />
+            {count > 0 && (
+              <span data-cart-count="" className="ml-1.5 inline-flex h-5 min-w-5 overflow-hidden items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-black leading-none text-emerald-700 shadow-xs">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={count}
+                    initial={{ y: -10, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: 10, opacity: 0 }}
+                    transition={{ type: "spring", stiffness: 360, damping: 20 }}
+                    className="inline-block"
+                  >
+                    {count > 99 ? "99+" : count}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+            )}
           </div>
-        )}
-      </motion.button>
-    </div>
+
+          {count > 0 && (
+            <div data-shortcut-label="" className="hidden sm:flex items-center gap-1.5 text-xs font-bold leading-none whitespace-nowrap">
+              <span className="font-mono">{formatINR(total)}</span>
+              <span className="opacity-80">&middot; View Cart</span>
+              <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+            </div>
+          )}
+        </motion.button>
+      </DesktopShortcut>
+    </>
   )
 }
