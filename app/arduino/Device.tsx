@@ -47,6 +47,8 @@ export default function Device({
   const chosen = useRef<SerialPort | null>(null)
   const current = useRef<{ port: SerialPort; reader: ReadableStreamDefaultReader<Uint8Array> } | null>(null)
   const watching = useRef<Promise<void>>(Promise.resolve())
+  const sent = useRef<Promise<void>>(Promise.resolve())
+  const uploading = useRef(false)
   const alive = useRef(false)
   const active = state !== "idle"
   const blocked = busy || active || !available
@@ -156,7 +158,15 @@ export default function Device({
     })
 
   async function upload() {
-    if (busy || !available || !ready || (active && state !== "monitor")) return
+    if (uploading.current || busy || !available || !ready || (active && state !== "monitor")) return
+    uploading.current = true
+    try {
+      await uploadOnce()
+    } finally {
+      uploading.current = false
+    }
+  }
+  async function uploadOnce() {
     box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })
     const reopen = state === "monitor"
     if (reopen) {
@@ -212,14 +222,18 @@ export default function Device({
           reader.releaseLock()
         }
       } finally {
+        // The port only closes after a message that is still being sent.
+        await sent.current
         await port.close().catch(() => {})
       }
     }).then(() => {})
     return watching.current
   }
-  async function send() {
+  function send() {
     const stream = current.current?.port.writable
-    if (!stream || sending) return
+    if (stream && !sending) sent.current = write(stream)
+  }
+  async function write(stream: WritableStream<Uint8Array>) {
     setSending(true)
     try {
       const writer = stream.getWriter()
@@ -305,7 +319,7 @@ export default function Device({
         className="mt-3 flex flex-wrap gap-2"
         onSubmit={(e) => {
           e.preventDefault()
-          void send()
+          send()
         }}
       >
         <input

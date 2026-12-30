@@ -8,7 +8,7 @@ import { espSegments } from "./flash"
 import { download } from "./download"
 import Coach from "./Coach"
 import { diagnostics, hint } from "./diagnostics"
-import { LIBRARIES, prepareSketch, serialSpeed } from "./sketch"
+import { includesLibrary, LIBRARIES, prepareSketch, serialSpeed } from "./sketch"
 
 const UnoDebugger = lazy(() => import("./UnoDebugger"))
 
@@ -437,7 +437,7 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
               disabled={busy || locked}
               onChange={(e) => {
                 const line = e.target.value
-                if (line && !code.includes(line)) edit(line + "\n" + code)
+                if (line && !includesLibrary(code, line)) edit(line + "\n" + code)
               }}
             >
               <option value="" disabled>
@@ -487,7 +487,7 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
             </button>
             <button
               className="rounded-lg bg-emerald-300 px-5 py-2 font-bold text-slate-950 hover:bg-emerald-200 disabled:opacity-50"
-              disabled={busy || !code.trim() || (esp && !token && !bin)}
+              disabled={busy || !((esp && bin) || (code.trim() && (!esp || token)))}
               onClick={() => device.current?.upload()}
             >
               Upload

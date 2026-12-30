@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { boardOf } from "@/app/arduino/boards"
 import { flashUno, identify } from "@/app/arduino/flash"
-import { prepareSketch, serialSpeed } from "@/app/arduino/sketch"
+import { includesLibrary, prepareSketch, serialSpeed } from "@/app/arduino/sketch"
 
 const load = async (file: string) => readFileSync(`public/arduino-lib/${file}`, "utf8")
 const lines = (text: string) => text.split("\n")
@@ -21,6 +21,7 @@ describe("a sketch that works in the desktop app", () => {
     ["it is only named in a comment", "void setup() {} // calls later()\nvoid loop() {}\nvoid later() {}"],
     ["it is a template", "void setup() { biggest(1, 2); }\nvoid loop() {}\ntemplate <typename T>\nT biggest(T a, T b) { return a > b ? a : b; }"],
     ["it belongs to a class", "struct Led { void on(); };\nLed led;\nvoid setup() { led.on(); }\nvoid loop() {}\nvoid Led::on() {}"],
+    ["it is already declared, after its own type", "void setup() {}\nstruct Item { int value; };\nvoid handle(Item item);\nvoid loop() { handle(Item{}); }\nvoid handle(Item item) {}"],
     ["it looks like one inside loop()", "void setup() {}\nvoid loop() { if (digitalRead(2)) { delay(1); } else if (digitalRead(3)) { delay(2); } }"],
   ])("is left as it is when %s", async (_, code) => {
     expect(await prepareSketch(code, load)).toBe(code)
@@ -34,18 +35,43 @@ describe("a sketch that works in the desktop app", () => {
     expect(out).toContain('#line 2 "Sketch.ino"\nvoid setup() {}')
   })
 
-  it("does not load a library that is commented out", async () => {
-    const code = "// #include <Stepper.h>\nvoid setup() {}\nvoid loop() {}"
+  it.each(["// #include <Stepper.h>", "/*\n#include <Stepper.h>\n*/", 'const char page[] = R"(\n#include <Stepper.h>\n)";'])("does not load a library from %j", async (line) => {
+    const code = `${line}\nvoid setup() {}\nvoid loop() {}`
     expect(await prepareSketch(code, load)).toBe(code)
+    expect(includesLibrary(code, "#include <Stepper.h>")).toBe(false)
+  })
+
+  it("may include the same library twice", async () => {
+    const out = await prepareSketch('#include <Stepper.h>\n#include "Stepper.h"\nvoid setup() {}\nvoid loop() {}', load)
+    expect(out).not.toMatch(/#include [<"]Stepper/)
+    expect(out.split('#line 1 "Stepper.h"')).toHaveLength(2)
+    expect(out).toContain('#line 2 "Sketch.ino"\n\nvoid setup() {}')
+  })
+
+  it("knows which libraries are included already", () => {
+    expect(includesLibrary("#include <Stepper.h>\nvoid setup() {}", "#include <Stepper.h>")).toBe(true)
+    expect(includesLibrary('  # include "Stepper.h" // motor', "#include <Stepper.h>")).toBe(true)
+  })
+
+  it("keeps a long text with code in it as it is", async () => {
+    const page = 'const char page[] = R"x(\nvoid dummy() {}\n" // )x";\n'
+    const out = await prepareSketch(page + "void setup() { later(); }\nvoid loop() {}\nvoid later() {}", load)
+    expect(out.startsWith(page)).toBe(true)
+    expect(out).toContain("void later();")
   })
 
   it("may use the extra Nano pins A6 and A7", async () => {
     expect(await prepareSketch("void setup() { analogRead(A7); }\nvoid loop() {}", load)).toContain("A6 = 20, A7 = 21")
+    const own = "static const unsigned char A6 = 20, A7 = 21;\nvoid setup() { analogRead(A7); }\nvoid loop() {}"
+    expect(await prepareSketch(own, load)).toBe(own)
+    expect(await prepareSketch("const int A6 = 20;\nvoid setup() { analogRead(A7); }", load)).toContain("uint8_t A7 = 21;")
   })
 
   it("tells the Serial Monitor its speed", () => {
     expect(serialSpeed("void setup() { Serial.begin(115200); }")).toBe(115200)
+    expect(serialSpeed("void setup() { Serial.begin(9600UL, SERIAL_8N1); }")).toBe(9600)
     expect(serialSpeed("void setup() { Serial.begin(speed); }")).toBeNull()
+    expect(serialSpeed("void setup() { Serial.begin(115200 / 12); }")).toBeNull()
   })
 })
 

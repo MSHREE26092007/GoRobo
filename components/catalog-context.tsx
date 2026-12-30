@@ -105,6 +105,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     setSearchQuery(query.trim())
     setActiveCategory(null)
     setMobileMenuOpen(false)
+    setListRequest(null)
     setSearchRequest(++searchSequence.current)
   }, [])
 
@@ -112,6 +113,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     setSearchQuery("")
     setActiveCategory(category)
     setMobileMenuOpen(false)
+    setSearchRequest(null)
     setListRequest(++searchSequence.current)
   }, [])
 

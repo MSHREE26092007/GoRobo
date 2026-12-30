@@ -11,11 +11,22 @@ export const LIBRARIES = {
   "SoftwareSerial": "#include <SoftwareSerial.h>", "EEPROM": "#include <EEPROM.h>", "Stepper": "#include <Stepper.h>", "DHT sensor": "#include <DHT.h>",
 }
 
+const blank = (text: string) => text.replace(/[^\n]/g, " ")
+/** Comments, long texts R"( )", and short texts. */
+const TEXTS = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|\b(?:u8|[uUL])?R"([^()\\\s]{0,16})\([\s\S]*?\)\1"|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g
+
+/** The places where the sketch includes a library, not those in a comment or a text. */
+function includesOf(code: string, name: string) {
+  const live = code.replace(TEXTS, (text) => (/^["']/.test(text) ? text : blank(text)))
+  return [...live.matchAll(new RegExp(`^[ \\t]*#[ \\t]*include[ \\t]*[<"]${name}\\.h[>"][^\\n]*$`, "gm"))]
+}
+/** Whether the sketch has this line of LIBRARIES already. */
+export const includesLibrary = (code: string, line: string) => includesOf(code, line.match(/<(\w+)/)![1]).length > 0
+
 /** The sketch with comments, texts, # lines and everything inside { } blanked out, at the same length. */
 function outline(code: string) {
-  const blank = (text: string) => text.replace(/[^\n]/g, " ")
   const plain = code
-    .replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, blank)
+    .replace(TEXTS, blank)
     .replace(/^[ \t]*#(?:[^\n]*\\\n)*[^\n]*/gm, blank)
   let depth = 0
   const top = plain.replace(/[^\n]/g, (c) => {
@@ -37,6 +48,7 @@ function addPrototypes(code: string) {
     const before = top.slice(0, match.index).trimEnd()
     if (before.endsWith(">") || /\b(?:struct|class|enum|union|namespace|template|else|return)\b/.test(type)) continue
     if (first < 0) first = match.index + whole.search(/\S/)
+    if (new RegExp(`(?:^|[;}\\n])[ \\t]*(?:[A-Za-z_]\\w*[\\s*&]+)+${name}\\s*\\([^(){};]*\\)\\s*;`).test(top)) continue
     if (!inputs.includes("=") && new RegExp(`\\b${name}\\s*\\(`).test(plain.slice(0, match.index))) missing.push(`${type.trim()} ${name}(${inputs.trim()});`.replace(/\s+/g, " "))
   }
   if (!missing.length) return code
@@ -49,20 +61,23 @@ export async function prepareSketch(code: string, load: (file: string) => Promis
   const { plain } = outline(code)
   let out = addPrototypes(code)
   for (const [name, files] of Object.entries(EXTRA)) {
-    const include = new RegExp(`^[ \\t]*#[ \\t]*include[ \\t]*[<"]${name}\\.h[>"][^\\n]*$`, "m")
-    const at = code.match(include)
+    const [at] = includesOf(code, name)
     if (!at) continue
     const own = new RegExp(`^[ \\t]*#[ \\t]*include[ \\t]*[<"]${name}\\.h[>"][^\\n]*$`, "gm")
     const texts = await Promise.all(files.map(async (file) => `#line 1 "${file}"\n${(await load(file)).replace(/\r/g, "").replace(own, "")}`))
     const next = code.slice(0, at.index).split("\n").length + 1
-    out = out.replace(include, () => `${texts.join("\n")}\n#line ${next} "Sketch.ino"`)
+    // From the last to the first: the library goes in once, and a repeated line becomes an empty one.
+    for (const [i, found] of [...includesOf(out, name).entries()].reverse())
+      out = out.slice(0, found.index) + (i ? "" : `${texts.join("\n")}\n#line ${next} "Sketch.ino"`) + out.slice(found.index + found[0].length)
   }
   // The Nano has two more analog pins than the Uno. The rest of the two boards is the same.
-  return /\bA[67]\b/.test(plain) ? `static const uint8_t A6 = 20, A7 = 21;\n#line 1 "Sketch.ino"\n${out}` : out
+  const pins = ["A6", "A7"].filter((pin) => !new RegExp(`\\b${pin}\\s*=(?!=)`).test(plain))
+  if (!pins.some((pin) => new RegExp(`\\b${pin}\\b`).test(plain))) return out
+  return `static const uint8_t ${pins.map((pin) => `${pin} = ${pin === "A6" ? 20 : 21}`).join(", ")};\n#line 1 "Sketch.ino"\n${out}`
 }
 
-/** The speed in Serial.begin(), for the Serial Monitor. */
+/** The speed in Serial.begin(), for the Serial Monitor, if it is a plain number. */
 export function serialSpeed(code: string): number | null {
-  const found = outline(code).plain.match(/\bSerial\s*\.\s*begin\s*\(\s*(\d+)/)
+  const found = outline(code).plain.match(/\bSerial\s*\.\s*begin\s*\(\s*(\d+)[uUlL]*\s*[,)]/)
   return found ? Number(found[1]) : null
 }
