@@ -238,7 +238,7 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
               </AnimatePresence>
 
               {/* Inspection prompt badge */}
-              <div className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-1.5 rounded-full bg-background/85 px-2.5 py-1 text-[11px] font-mono text-muted-foreground shadow-sm backdrop-blur-sm">
+              <div className={`pointer-events-none absolute bottom-2 ${isDrawing(product.image) ? "right-2" : "left-2"} flex items-center gap-1.5 rounded-full bg-background/85 px-2.5 py-1 text-[11px] font-mono text-muted-foreground shadow-sm backdrop-blur-sm`}>
                 {!isDrawing(product.image) && <ZoomIn className="size-3 text-emerald-500" />}
                 <span>{isDrawing(product.image) ? "Drawing, not a photo" : "Move over the photo to zoom"}</span>
               </div>
