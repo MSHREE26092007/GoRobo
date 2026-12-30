@@ -477,20 +477,22 @@ function Studio({ esp, onBoard }: { esp: boolean; onBoard: (esp: boolean) => voi
           >
             Debugger
           </button>
-          <button
-            className="rounded-lg border border-emerald-300 px-5 py-2 font-bold text-emerald-200 hover:bg-emerald-300/15 disabled:opacity-50 sm:ml-auto"
-            disabled={(locked && !busy) || (!busy && (!code.trim() || (esp && !token)))}
-            onClick={() => (busy ? finish("Build cancelled") : compile())}
-          >
-            {busy ? "Cancel" : "Compile"}
-          </button>
-          <button
-            className="rounded-lg bg-emerald-300 px-5 py-2 font-bold text-slate-950 hover:bg-emerald-200 disabled:opacity-50"
-            disabled={busy || !code.trim() || (esp && !token && !bin)}
-            onClick={() => device.current?.upload()}
-          >
-            Upload
-          </button>
+          <div className="flex gap-2 sm:ml-auto">
+            <button
+              className="rounded-lg border border-emerald-300 px-5 py-2 font-bold text-emerald-200 hover:bg-emerald-300/15 disabled:opacity-50"
+              disabled={(locked && !busy) || (!busy && (!code.trim() || (esp && !token)))}
+              onClick={() => (busy ? finish("Build cancelled") : compile())}
+            >
+              {busy ? "Cancel" : "Compile"}
+            </button>
+            <button
+              className="rounded-lg bg-emerald-300 px-5 py-2 font-bold text-slate-950 hover:bg-emerald-200 disabled:opacity-50"
+              disabled={busy || !code.trim() || (esp && !token && !bin)}
+              onClick={() => device.current?.upload()}
+            >
+              Upload
+            </button>
+          </div>
         </div>
         {backup && backup.after === code && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-3 py-2 text-sm">
