@@ -15,7 +15,7 @@ Take the photo yourself, or get written permission for it. Then on the staff scr
 
 1. Search for the part by name, and press its picture or **Edit**.
 2. Press **Add photo** and take or choose a photo.
-3. Look at it, then press **Save photo**. Customers see it within about a minute.
+3. Look at it, then press **Save photo**. Customers see it within about a minute. **Save all**, at the bottom of the window, saves a chosen photo too, together with the price and stock.
 
 **Remove photo** deletes the photo and puts back the picture the part had before.
 

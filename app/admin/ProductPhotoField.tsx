@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react"
 import { Camera, Check, RefreshCw, Trash2 } from "lucide-react"
 import { isDrawing, isUploaded, ownPicture } from "@/lib/product-picture"
 import { shrinkPhoto } from "@/lib/shrink-photo"
@@ -11,9 +11,15 @@ const button = "inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3
 const plain = `${button} border-white/15 text-slate-200 hover:bg-white/10`
 const main = `${button} border-cyan-500 bg-cyan-500 text-black hover:bg-cyan-400`
 
-/** Adds, replaces or removes the photo of one part. It saves by itself, not with the price. */
-export function ProductPhotoField({ part, onChange }: { part: Part; onChange: (image: string) => void }) {
+export type PhotoFieldHandle = {
+  /** Saves a photo that is chosen but not saved yet. False if it could not be saved: the field then says why. */
+  saveChosen: () => Promise<boolean>
+}
+
+/** Adds, replaces or removes the photo of one part. The window's own save button must call `saveChosen` first, or a chosen photo is lost. */
+export function ProductPhotoField({ part, onChange, ref }: { part: Part; onChange: (image: string) => void; ref?: Ref<PhotoFieldHandle> }) {
   const input = useRef<HTMLInputElement>(null)
+  const box = useRef<HTMLDivElement>(null)
   const status = useId()
   const [chosen, setChosen] = useState<{ photo: Blob; preview: string } | null>(null)
   const [busy, setBusy] = useState<"open" | "save" | "remove" | null>(null)
@@ -27,8 +33,10 @@ export function ProductPhotoField({ part, onChange }: { part: Part; onChange: (i
     setMessage(null)
     try {
       await work()
+      return true
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "Something went wrong. Try again.", bad: true })
+      return false
     } finally {
       setBusy(null)
     }
@@ -47,17 +55,26 @@ export function ProductPhotoField({ part, onChange }: { part: Part; onChange: (i
     const photo = await shrinkPhoto(file)
     setChosen({ photo, preview: URL.createObjectURL(photo) })
   })
-  const save = () => chosen && run("save", async () => {
+  const save = async () => !chosen || run("save", async () => {
     await change("POST", chosen.photo)
     setMessage({ text: "Photo saved. Customers see it within about a minute." })
   })
+  useImperativeHandle(ref, () => ({
+    saveChosen: async () => {
+      if (busy) setMessage({ text: "The photo is not ready yet. Wait a moment, then save again.", bad: true })
+      else if (await save()) return true
+      // On a phone the save button is a scroll away from this message.
+      box.current?.scrollIntoView({ block: "center" })
+      return false
+    },
+  }))
   const remove = () => run("remove", async () => {
     await change("DELETE")
     setMessage({ text: "Photo removed. The earlier picture is back." })
   })
 
   return (
-    <div role="group" aria-label="Photo" aria-describedby={status} className="rounded-xl border border-white/10 bg-white/5 p-3">
+    <div ref={box} role="group" aria-label="Photo" aria-describedby={status} className="rounded-xl border border-white/10 bg-white/5 p-3">
       <div className="flex items-start gap-3">
         <div className="size-28 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/40">
           {/* eslint-disable-next-line @next/next/no-img-element */}
