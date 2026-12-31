@@ -59,6 +59,7 @@ import {
 } from "@/lib/contact"
 
 import { motion, AnimatePresence } from "framer-motion"
+import { featuredOrder } from "@/lib/featured-order"
 import { PcbBackground } from "@/components/motion/PcbBackground"
 import { SlotCounter } from "@/components/motion/SlotCounter"
 import { MagneticButton } from "@/components/motion/MagneticButton"
@@ -99,7 +100,7 @@ function sortProductList(list: Product[], sort: SortKey): Product[] {
     case "name-asc":
       return [...list].sort((a, b) => a.name.localeCompare(b.name))
     default:
-      return list
+      return featuredOrder(list)
   }
 }
 
