@@ -1,12 +1,12 @@
 {
- "ranAt": "2026-12-31T04:33:50.130Z",
+ "ranAt": "2026-12-31T06:15:12.024Z",
  "shop": "https://go-robo.vercel.app",
  "products": {
   "total": 6643,
   "withOwnPhoto": 314,
   "withoutOwnPhoto": 6329,
-  "gotFreePhoto": 264,
-  "stillWithoutPhoto": 6065
+  "gotFreePhoto": 399,
+  "stillWithoutPhoto": 5930
  },
  "bySource": {
   "Zephyr Project": {
@@ -14,32 +14,52 @@
    "products": 123
   },
   "Espressif documentation": {
-   "photos": 7,
-   "products": 8
+   "photos": 9,
+   "products": 10
   },
   "Wikimedia Commons": {
    "photos": 36,
    "products": 133
+  },
+  "Adafruit Industries": {
+   "photos": 31,
+   "products": 33
+  },
+  "Hiwonder": {
+   "photos": 6,
+   "products": 9
+  },
+  "PX4 documentation": {
+   "photos": 6,
+   "products": 6
+  },
+  "RAKwireless": {
+   "photos": 1,
+   "products": 1
+  },
+  "Sipeed": {
+   "photos": 19,
+   "products": 20
+  },
+  "SparkFun Electronics": {
+   "photos": 1,
+   "products": 1
+  },
+  "Waveshare": {
+   "photos": 41,
+   "products": 51
+  },
+  "WeAct Studio": {
+   "photos": 7,
+   "products": 10
+  },
+  "LILYGO": {
+   "photos": 2,
+   "products": 2
   }
  },
  "notUsed": "Photos in other shops and on data sheet sites (robu.in, components101.com, robocraze.com, mouser.in, digikey.in) belong to those sites, and there is no permission to copy them.",
  "failed": [
-  {
-   "key": "adafruit-esp32-c6-feather",
-   "source": "zephyr",
-   "reason": "only a small photo: 400 x 186",
-   "products": [
-    "Adafruit ESP32-C6 Feather - STEMMA QT Adafruit ESP32-C6 Feather - STEMMA QT "
-   ]
-  },
-  {
-   "key": "adafruit-qt-py-esp32-s3",
-   "source": "zephyr",
-   "reason": "only a small photo: 451 x 401",
-   "products": [
-    "Adafruit QT Py S3 with 2MB PSRAM WiFi Dev Board with STEMMA QT"
-   ]
-  },
   {
    "key": "m5stack-core2",
    "source": "zephyr",
@@ -155,38 +175,6 @@
    ]
   },
   {
-   "key": "weact-bluepill-plus-ch32v203",
-   "source": "zephyr",
-   "reason": "has labels or advertising text on it",
-   "products": [
-    "WeAct Studio CH32V203C8T6 RISC-V Low Power Core Demo Board"
-   ]
-  },
-  {
-   "key": "weact-ministm32h743-core-board",
-   "source": "zephyr",
-   "reason": "only a small photo: 384 x 384",
-   "products": [
-    "WeAct Studio STM32H743VIT6-LCD Demo Motherboard"
-   ]
-  },
-  {
-   "key": "weact-ministm32h750-core-board",
-   "source": "zephyr",
-   "reason": "only a small photo: 384 x 384",
-   "products": [
-    "WeAct Studio STM32H750VBT6-LCD Demo Board, Core Development Board"
-   ]
-  },
-  {
-   "key": "sipeed-m0sense",
-   "source": "zephyr",
-   "reason": "has labels or advertising text on it",
-   "products": [
-    "Sipeed M0Sense AIOT development board"
-   ]
-  },
-  {
    "key": "ai-thinker-aipi-eyes-s2",
    "source": "zephyr",
    "reason": "only a small photo: 326 x 321",
@@ -208,14 +196,6 @@
    "reason": "only a small photo: 400 x 273",
    "products": [
     "(Discontinued) Espressif ESP32-S2-DevKitM-1-N4R2 Development board"
-   ]
-  },
-  {
-   "key": "esp32-ethernet-kit",
-   "source": "zephyr",
-   "reason": "only a small photo: 400 x 335",
-   "products": [
-    "Espressif ESP32-Ethernet-Kit-VE Development Board"
    ]
   },
   {
@@ -1232,6 +1212,470 @@
   {
    "key": "stm32f411e-discovery",
    "recipe": "2 | zephyr | ccd07d00e190 | boards/st/stm32f411e_disco/doc/img/stm32f411e_disco.jpg | 0,0,0.66,1"
+  },
+  {
+   "key": "waveshare-esp32-c5-zero",
+   "recipe": "2 | waveshareteam/ESP32-C5-Zero | 0dc2567a8774 | assets/produce-01.webp"
+  },
+  {
+   "key": "waveshare-esp32-c6-lcd-085",
+   "recipe": "2 | waveshareteam/ESP32-C6-LCD-0.85 | b73e56299858 | assets/ESP32-C6-LCD-0.85-EN-1.webp"
+  },
+  {
+   "key": "waveshare-esp32-c6-amoled-216",
+   "recipe": "2 | waveshareteam/ESP32-C6-Touch-AMOLED-2.16 | 955fffd9c1c3 | docs/images/ESP32-C6-Touch-AMOLED-2.16.jpg"
+  },
+  {
+   "key": "waveshare-esp32-p4-lcd-35",
+   "recipe": "2 | waveshareteam/ESP32-P4-WIFI6-Touch-LCD-3.5 | bbc6e5c2c21a | docs/images/esp32-p4-wifi6-touch-lcd-3.5.jpg"
+  },
+  {
+   "key": "waveshare-esp32-p4-lcd-43",
+   "recipe": "2 | waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4.3 | da28106077ef | docs/images/esp32-p4-wifi6-touch-lcd-4.3.jpg"
+  },
+  {
+   "key": "waveshare-esp32-p4-lcd-5",
+   "recipe": "2 | waveshareteam/ESP32-P4-WIFI6-Touch-LCD-5 | 3c7ec3151348 | docs/images/ESP32-P4-WIFI6-Touch-LCD-5.jpg"
+  },
+  {
+   "key": "waveshare-esp32-s3-audio",
+   "recipe": "2 | waveshareteam/ESP32-S3-AUDIO-Board | c9307caaa05b | docs/images/esp32-s3-audio-board.jpg"
+  },
+  {
+   "key": "waveshare-esp32-s3-dualeye",
+   "recipe": "2 | waveshareteam/ESP32-S3-DualEye-LCD-1.28 | 881551bb09f4 | docs/images/esp32-s3-dualeye-touch-lcd-1.28.jpg"
+  },
+  {
+   "key": "waveshare-esp32-s3-lcd-085",
+   "recipe": "2 | waveshareteam/ESP32-S3-LCD-0.85 | 6fc190a0d5e8 | assets/ESP32-S3-LCD-0.85-1.webp"
+  },
+  {
+   "key": "waveshare-esp32-s3-lcd-147",
+   "recipe": "2 | waveshareteam/ESP32-S3-LCD-1.47 | 219b25cf59f7 | docs/images/esp32-s3-lcd-1.47.jpg"
+  },
+  {
+   "key": "waveshare-esp32-s3-lcd-147b",
+   "recipe": "2 | waveshareteam/ESP32-S3-LCD-1.47B | 61051c7abe6c | docs/images/esp32-s3-lcd-1.47b.jpg | 0.03,0.16,0.97,0.85"
+  },
+  {
+   "key": "waveshare-esp32-s3-lcd-316",
+   "recipe": "2 | waveshareteam/ESP32-S3-LCD-3.16 | 0297c4283cf0 | docs/images/esp32-s3-lcd-3.16.jpg"
+  },
+  {
+   "key": "waveshare-esp32-s3-lr1121",
+   "recipe": "2 | waveshareteam/ESP32-S3-LR1121-XF | 1a3b6989b65a | assets/Product-1.webp"
+  },
+  {
+   "key": "waveshare-esp32-s3-pico",
+   "recipe": "2 | waveshareteam/ESP32-S3-Pico | f0d0562a53e2 | assets/Product-1.webp"
+  },
+  {
+   "key": "waveshare-esp32-s3-rgb-matrix",
+   "recipe": "2 | waveshareteam/ESP32-S3-RGB-Matrix | 6e92fbe4f982 | assets/Product-1.webp"
+  },
+  {
+   "key": "waveshare-esp32-s3-amoled-143",
+   "recipe": "2 | waveshareteam/ESP32-S3-Touch-AMOLED-1.43 | 39154b69667a | docs/images/esp32-s3-touch-amoled-1.43.jpg"
+  },
+  {
+   "key": "waveshare-esp32-s3-amoled-175",
+   "recipe": "2 | waveshareteam/ESP32-S3-Touch-AMOLED-1.75 | 119f7c890785 | docs/images/esp32-s3-touch-amoled-1.75.jpg"
+  },
+  {
+   "key": "waveshare-esp32-s3-amoled-216",
+   "recipe": "2 | waveshareteam/ESP32-S3-Touch-AMOLED-2.16 | 73a358142681 | docs/images/esp32-s3-touch-amoled-2.16.jpg"
+  },
+  {
+   "key": "waveshare-esp32-s3-lcd-154",
+   "recipe": "2 | waveshareteam/ESP32-S3-Touch-LCD-1.54 | cf676aa6351b | assets/ESP32-S3-Touch-LCD-1.54-1.webp"
+  },
+  {
+   "key": "waveshare-esp32-s3-lcd-169",
+   "recipe": "2 | waveshareteam/ESP32-S3-Touch-LCD-1.69 | 871646b3b88f | docs/images/esp32-s3-touch-lcd-1.69.jpg"
+  },
+  {
+   "key": "waveshare-esp32-s3-lcd-35",
+   "recipe": "2 | waveshareteam/ESP32-S3-Touch-LCD-3.5 | c7dc9f7877ae | docs/images/esp32-s3-touch-lcd-3.5-c-1.jpg"
+  },
+  {
+   "key": "waveshare-esp32-s3-lcd-35b",
+   "recipe": "2 | waveshareteam/ESP32-S3-Touch-LCD-3.5B | 3698bcafe6f6 | docs/images/ESP32-S3-Touch-LCD-3.5B-family.jpg | 0.04,0.25,0.47,0.75"
+  },
+  {
+   "key": "waveshare-esp32-s3-lcd-43",
+   "recipe": "2 | waveshareteam/ESP32-S3-Touch-LCD-4.3 | a15f116bd50d | assets/Product-1.webp"
+  },
+  {
+   "key": "waveshare-esp32-s3-lcd-43b",
+   "recipe": "2 | waveshareteam/ESP32-S3-Touch-LCD-4.3B | 9e1e8e301af4 | assets/Product-1.webp"
+  },
+  {
+   "key": "waveshare-esp32-s3-86box",
+   "recipe": "2 | waveshareteam/ESP32-S3-Touch-LCD-4B | b065788346cb | docs/images/esp32-s3-touch-lcd-4b.jpg"
+  },
+  {
+   "key": "waveshare-esp32-s3-lcd-5",
+   "recipe": "2 | waveshareteam/ESP32-S3-Touch-LCD-5 | 77252e5ebd2f | assets/Product-1.webp"
+  },
+  {
+   "key": "waveshare-esp32-s3-lcd-7",
+   "recipe": "2 | waveshareteam/ESP32-S3-Touch-LCD-7 | 067da21f8a7f | assets/Product-1.webp"
+  },
+  {
+   "key": "waveshare-esp32-s3-lcd-7b",
+   "recipe": "2 | waveshareteam/ESP32-S3-Touch-LCD-7B | 1317c3ccedd3 | assets/Product-1.webp"
+  },
+  {
+   "key": "waveshare-esp32-s3-epaper-154g",
+   "recipe": "2 | waveshareteam/ESP32-S3-ePaper-1.54G | a92097f20364 | assets/ESP32-S3-ePaper-1.54G-1.jpg"
+  },
+  {
+   "key": "waveshare-environment-6in1",
+   "recipe": "2 | waveshareteam/Environment-X6-Sensor | d36b005e5df0 | assets/Product-1.webp"
+  },
+  {
+   "key": "waveshare-rp2350-amoled-143",
+   "recipe": "2 | waveshareteam/RP2350-Touch-AMOLED-1.43 | e495519e1e8b | docs/images/RP2350-Touch-AMOLED-1.43.jpg"
+  },
+  {
+   "key": "waveshare-rp2350-amoled-164",
+   "recipe": "2 | waveshareteam/RP2350-Touch-AMOLED-1.64 | 14faf664d7ac | docs/images/RP2350-Touch-AMOLED-1.64.jpg"
+  },
+  {
+   "key": "waveshare-rp2350-amoled-175",
+   "recipe": "2 | waveshareteam/RP2350-Touch-AMOLED-1.75 | 87e0c5019dab | assets/Product-1.webp"
+  },
+  {
+   "key": "waveshare-rp2350-amoled-18",
+   "recipe": "2 | waveshareteam/RP2350-Touch-AMOLED-1.8 | 0e90ffa26023 | docs/images/RP2350-Touch-AMOLED-1.8.jpg"
+  },
+  {
+   "key": "waveshare-rp2350-lcd-28c",
+   "recipe": "2 | waveshareteam/RP2350-Touch-LCD-2.8C | 8ddda1991d08 | assets/Product-1.webp"
+  },
+  {
+   "key": "waveshare-rp2350-lcd-35",
+   "recipe": "2 | waveshareteam/RP2350-Touch-LCD-3.5 | c82c14715b03 | assets/Product-1.webp"
+  },
+  {
+   "key": "waveshare-rp2350-usb-c",
+   "recipe": "2 | waveshareteam/RP2350-USB-C | 774cbb1e8ecc | assets/Product-1.webp"
+  },
+  {
+   "key": "waveshare-rp2350-zero-cm",
+   "recipe": "2 | waveshareteam/RP2350-Zero-CM | fd66fd7e9106 | assets/Product-1.webp"
+  },
+  {
+   "key": "waveshare-core2021",
+   "recipe": "2 | waveshareteam/core2021-xf | 92dc63be8c69 | assets/Product-1.webp"
+  },
+  {
+   "key": "waveshare-esp32-p4-core",
+   "recipe": "2 | waveshareteam/ESP32-P4-Platform | 6e2dc55584d7 | docs/images/esp32-p4-core-dev-kit.jpg"
+  },
+  {
+   "key": "waveshare-esp32-p4-pico",
+   "recipe": "2 | waveshareteam/ESP32-P4-Platform | 6e2dc55584d7 | docs/images/esp32-p4-pico.jpg"
+  },
+  {
+   "key": "adafruit-qtpy-ch32v203",
+   "recipe": "2 | adafruit/Adafruit-QT-Py-CH32V203-PCB | c5c1580d9823 | assets/5996.jpg"
+  },
+  {
+   "key": "adafruit-feather-m0-adalogger",
+   "recipe": "2 | adafruit/Adafruit-Feather-M0-Adalogger-PCB | 0147a7204c11 | assets/image.jpg"
+  },
+  {
+   "key": "adafruit-feather-m0-bluefruit",
+   "recipe": "2 | adafruit/Adafruit-Feather-M0-Bluefruit-LE-PCB | b2e0b3f29305 | assets/image.jpg"
+  },
+  {
+   "key": "adafruit-feather-m0-express",
+   "recipe": "2 | adafruit/Adafruit-Feather-M0-Express-PCB | 5017ef418853 | assets/3403.jpg"
+  },
+  {
+   "key": "adafruit-feather-328p",
+   "recipe": "2 | adafruit/Adafruit-Feather-328P-PCB | 62859c243921 | assets/image.jpg"
+  },
+  {
+   "key": "adafruit-eyelights-driver",
+   "recipe": "2 | adafruit/Adafruit-EyeLights-LED-Glasses-and-Driver-PCB | 413ce0dd8db9 | assets/5217.jpg"
+  },
+  {
+   "key": "adafruit-ens161",
+   "recipe": "2 | adafruit/Adafruit-ENS161-MOX-Gas-Sensor-PCB | e86ce34b208d | assets/6431.jpg"
+  },
+  {
+   "key": "adafruit-sgp41",
+   "recipe": "2 | adafruit/Adafruit-SGP41-Gas-Sensor-Breakout-PCB | 9c8e8c6d195e | assets/6455.jpg"
+  },
+  {
+   "key": "adafruit-sgp30",
+   "recipe": "2 | adafruit/Adafruit-SGP30-PCB | 7050ebded47a | assets/3709_STEMMA.jpg"
+  },
+  {
+   "key": "adafruit-fona-808",
+   "recipe": "2 | adafruit/Adafruit-FONA-808-Breakout-PCB | da32ad54c389 | assets/image.jpg"
+  },
+  {
+   "key": "adafruit-feather-huzzah",
+   "recipe": "2 | adafruit/Adafruit-Feather-ESP8266-HUZZAH-PCB | 957300988eee | assets/2821.jpg"
+  },
+  {
+   "key": "adafruit-feather-esp32-c6",
+   "recipe": "2 | adafruit/Adafruit-ESP32-C6-Feather-PCB | 7376e394a3a8 | assets/5933.jpg"
+  },
+  {
+   "key": "adafruit-grove-featherwing",
+   "recipe": "2 | adafruit/Adafruit-Grove-and-Stemma-QT-FeatherWing-PCB | 2815cb84b56f | assets/5862.jpg"
+  },
+  {
+   "key": "adafruit-huzzah32",
+   "recipe": "2 | adafruit/Adafruit-HUZZAH32-ESP32-Feather-PCB | e23514c6f9e1 | assets/image.jpg"
+  },
+  {
+   "key": "adafruit-itsybitsy-esp32",
+   "recipe": "2 | adafruit/Adafruit-ItsyBitsy-ESP32-PCB | 552bf9132488 | assets/5889.jpg"
+  },
+  {
+   "key": "adafruit-metro-328",
+   "recipe": "2 | adafruit/Adafruit-METRO-328-PCB | 1d635d70533c | assets/image.jpg"
+  },
+  {
+   "key": "adafruit-neokey-trinkey",
+   "recipe": "2 | adafruit/Adafruit-NeoKey-Trinkey-PCB | c6a77bea3980 | assets/5020.jpg"
+  },
+  {
+   "key": "adafruit-pro-trinket-5v",
+   "recipe": "2 | adafruit/Adafruit-Pro-Trinket-PCBs | 8b181a70f0e2 | assets/2000.jpg"
+  },
+  {
+   "key": "adafruit-qtpy-esp32-s3",
+   "recipe": "2 | adafruit/Adafruit-QT-Py-ESP32-S3-PCB | 333b35f9c773 | assets/5426.jpg"
+  },
+  {
+   "key": "adafruit-rotary-trinkey",
+   "recipe": "2 | adafruit/Adafruit-Rotary-Trinkey-PCB | b93b2aeaabbf | assets/4964.jpg"
+  },
+  {
+   "key": "adafruit-qtpy-esp32-s2",
+   "recipe": "2 | adafruit/Adafruit-QT-Py-ESP32-S2-PCB | 7df4eac2c0b9 | assets/5325.jpg"
+  },
+  {
+   "key": "adafruit-ir-receiver",
+   "recipe": "2 | adafruit/Adafruit-Infrared-IR-Remote-Receiver-PCB | ead85073a5f1 | assets/5939.jpg"
+  },
+  {
+   "key": "adafruit-hdc3021",
+   "recipe": "2 | adafruit/Adafruit-HDC3021-Precision-Temperature-Humidity-Sensor-PCB | c19db414e4e8 | assets/5989.jpg"
+  },
+  {
+   "key": "adafruit-mlx90632",
+   "recipe": "2 | adafruit/Adafruit-MLX90632-FIR-Remote-Thermal-Temperature-Sensor-PCB | 928c72870468 | assets/6403.jpg"
+  },
+  {
+   "key": "adafruit-ms8607",
+   "recipe": "2 | adafruit/Adafruit-MS8607-PCB | 56dfd5af979f | assets/board.png"
+  },
+  {
+   "key": "adafruit-shtc3",
+   "recipe": "2 | adafruit/Adafruit-SHTC3-PCB | 762d5a5d96ba | assets/4636.jpg"
+  },
+  {
+   "key": "adafruit-sht41-trinkey",
+   "recipe": "2 | adafruit/Adafruit-SHT4x-Trinkey-PCB | 56dc3b26c14a | assets/5912.jpg"
+  },
+  {
+   "key": "adafruit-sht45-trinkey",
+   "recipe": "2 | adafruit/Adafruit-SHT4x-Trinkey-PCB | 56dc3b26c14a | assets/5896.jpg"
+  },
+  {
+   "key": "adafruit-tmp235",
+   "recipe": "2 | adafruit/Adafruit-TMP235-PCB | 05afa047f232 | assets/4686.jpg"
+  },
+  {
+   "key": "adafruit-sht45",
+   "recipe": "2 | adafruit/Adafruit-SHT40-PCB | 40fe2b3aca1a | assets/5665.jpg"
+  },
+  {
+   "key": "adafruit-sht41",
+   "recipe": "2 | adafruit/Adafruit-SHT40-PCB | 40fe2b3aca1a | assets/5776.jpg"
+  },
+  {
+   "key": "rak11300",
+   "recipe": "2 | RAKWireless/RAK11300-AT-Command-Firmware | 9c48409a4362 | assets/RAK11310.png"
+  },
+  {
+   "key": "sparkfun-neo-f10n",
+   "recipe": "2 | sparkfun/SparkFun_u-blox_NEO-F10N | 398e16d70996 | docs/assets/img/GPS-24114-GNSS_L1_L5_Breakout_NEO-F10N_Bottom.jpg"
+  },
+  {
+   "key": "weact-blackpill-at32",
+   "recipe": "2 | WeActStudio/WeActStudio.BlackPill | 9d0b48559bd0 | Images/1.png | 0.365,0.2,0.985,0.82"
+  },
+  {
+   "key": "weact-ch582f",
+   "recipe": "2 | WeActStudio/WeActStudio.WCH-BLE-Core | ec2b04f0b479 | Images/1.png | 0.39,0.2,0.965,0.82"
+  },
+  {
+   "key": "weact-ch592f",
+   "recipe": "2 | WeActStudio/WeActStudio.WCH-BLE-Core | ec2b04f0b479 | Images/2.png | 0.39,0.2,0.965,0.82"
+  },
+  {
+   "key": "weact-ch584f",
+   "recipe": "2 | WeActStudio/WeActStudio.WCH-BLE-Core | ec2b04f0b479 | Images/3.png | 0.39,0.15,0.965,0.85"
+  },
+  {
+   "key": "weact-bluepill-plus",
+   "recipe": "2 | WeActStudio/WeActStudio.BluePill-Plus-GD32 | a653ff3dea66 | Images/BluePillPlus.jpg | 0,0.22,1,0.95"
+  },
+  {
+   "key": "weact-bluepill-plus-ch32",
+   "recipe": "2 | WeActStudio/WeActStudio.BluePill-Plus-CH32 | 0e4cadd52224 | Images/BluePillPlus.jpg | 0,0.22,1,0.95"
+  },
+  {
+   "key": "weact-ministm32h7",
+   "recipe": "2 | WeActStudio/WeActStudio.MiniSTM32H7B0 | 853339cb0eff | Images/STM32H7xx_1.jpg | 0,0.2,1,1"
+  },
+  {
+   "key": "cuav-neo-3-pro",
+   "recipe": "2 | PX4/PX4-Autopilot | 76481e5c6219 | docs/assets/hardware/gps/cuav_gps_neo3/neo_3pro.jpg"
+  },
+  {
+   "key": "holybro-m9n",
+   "recipe": "2 | PX4/PX4-Autopilot | 76481e5c6219 | docs/assets/hardware/gps/holybro_m9n_gps.jpg"
+  },
+  {
+   "key": "holybro-f9p-base",
+   "recipe": "2 | PX4/PX4-Autopilot | 76481e5c6219 | docs/assets/hardware/gps/rtk_holybro_h-rtk-f9p_all_label.jpg | 0.6,0.1,1,0.88"
+  },
+  {
+   "key": "cuav-p8-radio",
+   "recipe": "2 | PX4/PX4-Autopilot | 76481e5c6219 | docs/assets/hardware/telemetry/cuav_p8_hero.png | 0.1,0.12,1,1"
+  },
+  {
+   "key": "holybro-microhard-p900",
+   "recipe": "2 | PX4/PX4-Autopilot | 76481e5c6219 | docs/assets/hardware/telemetry/holybro_microhard.jpg"
+  },
+  {
+   "key": "holybro-pmw3901",
+   "recipe": "2 | PX4/PX4-Autopilot | 76481e5c6219 | docs/assets/hardware/sensors/pmw3901/holybro-pmw3901-1.jpg"
+  },
+  {
+   "key": "hiwonder-mentorpi-a1",
+   "recipe": "2 | Hiwonder/MentorPi-ROS | ce87d3664997 | sources/images/1.png | 0.12,0.03,0.95,0.95"
+  },
+  {
+   "key": "hiwonder-turbopi",
+   "recipe": "2 | Hiwonder/TurboPi | 88ee2a5b683d | sources/images/image.png"
+  },
+  {
+   "key": "hiwonder-jetarm",
+   "recipe": "2 | Hiwonder/JetArm-ROS | b1c5dc5211a5 | sources/jetarm 1.png | 0,0.02,0.74,1"
+  },
+  {
+   "key": "hiwonder-jetauto",
+   "recipe": "2 | Hiwonder/JetAuto | 89781d1b775d | source/01.png | 0.18,0.1,0.88,0.95"
+  },
+  {
+   "key": "hiwonder-puppypi",
+   "recipe": "2 | Hiwonder/PuppyPi-ROS | 3938220efa06 | sources/images/image.webp"
+  },
+  {
+   "key": "hiwonder-ainex",
+   "recipe": "2 | Hiwonder/ainex | 3a5149ac39bc | sources/ainex 3.png | 0.55,0.05,0.88,1"
+  },
+  {
+   "key": "lilygo-t-dongle-s2",
+   "recipe": "2 | Xinyuan-LilyGO/T-Dongle-ESP32S2 | 86471ffc844b | image/T-Dongle.jpg | 0.545,0.12,0.775,0.86"
+  },
+  {
+   "key": "lilygo-t-touch-bar",
+   "recipe": "2 | Xinyuan-LilyGO/T-Touch_Bar | 85c418abc474 | image/T-TouchBar_EN-1.jpg | 0.08,0.275,0.93,0.41"
+  },
+  {
+   "key": "sipeed-lichee-nano",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/lichee/assets/Nano/Nano_3.jpg"
+  },
+  {
+   "key": "sipeed-lichee-zero",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/lichee/assets/Zero/Zero_5.jpg"
+  },
+  {
+   "key": "sipeed-lichee-rv-dock",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/lichee/assets/RV/RV-Dock.jpg"
+  },
+  {
+   "key": "sipeed-rv-d1",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/lichee/assets/RV/D1-4.png"
+  },
+  {
+   "key": "sipeed-m1-dock",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/maix/assets/dk_board/maix_dock/Dan_Dock.png"
+  },
+  {
+   "key": "sipeed-maix-ii-dock",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/maixII/M2/asserts/m2dock.jpg"
+  },
+  {
+   "key": "sipeed-m4c-hat",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/maixIV/assets/m4chat/DSC07556.JPG"
+  },
+  {
+   "key": "sipeed-m1n",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/maix/assets/m1n/M1n.png"
+  },
+  {
+   "key": "sipeed-m0sense",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/maixzero/sense/assets/start/m0sense_start.jpg | 0,0.05,0.64,1"
+  },
+  {
+   "key": "sipeed-tang-nano-1k",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/assets/Tang/Nano-1K/nano-1k.png"
+  },
+  {
+   "key": "sipeed-tang-nano-9k",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/tang/Tang-Nano-9K/nano_9k/blink.webp | 0,0.05,1,0.95"
+  },
+  {
+   "key": "sipeed-tang-nano-20k",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/tang/tang-nano-20k/assets/nano_20k/tang_nano_20k_3920_top.png"
+  },
+  {
+   "key": "sipeed-tang-primer-20k",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/tang/tang-primer-20k/assets/primer_20k.png"
+  },
+  {
+   "key": "sipeed-tang-primer-25k",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/tang/tang-primer-25k/assets/25k_45.jpg"
+  },
+  {
+   "key": "sipeed-tang-primer-25k-dock",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/tang/tang-primer-25k/assets/25k_dock_45.jpg"
+  },
+  {
+   "key": "sipeed-tang-mega-138k",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/tang/tang-mega-138k/assets/mega_138k_top.jpg"
+  },
+  {
+   "key": "sipeed-tang-mega-60k",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/tang/tang-mega-60k/assets/mega_60k_top.png"
+  },
+  {
+   "key": "sipeed-tang-pmod-kit",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/tang/tang-PMOD/assets/PMOD-all.jpg"
+  },
+  {
+   "key": "espressif-esp32-s3-box-3b",
+   "recipe": "2 | espressif/esp-box | aae1b7a6d193 | docs/_static/_get_started_static/ESP32_S3_BOX_3B_KitFigure.png"
+  },
+  {
+   "key": "espressif-esp32-ethernet-kit",
+   "recipe": "2 | esp-dev-kits | aaa12ed05912 | docs/_static/esp32-ethernet-kit/esp32-ethernet-kit-v1.2.jpg | 0.03,0.075,1,0.92"
+  },
+  {
+   "key": "sipeed-lichee-pi-4a",
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/lichee/th1520/lpi4a/assets/unbox/package_v1board.jpg | 0.08,0.04,0.95,0.94"
   }
  ],
  "needOwnPhoto": {
@@ -1552,7 +1996,6 @@
    "GRB-0345 QAWRUMS WI500 Wideband AE Sensor, >65dB, 500kHz, Built-In Preamplifier (28V), SMA"
   ],
   "Advance Development Boards": [
-   "GRB-0347 Adafruit QT Py CH32V203 Dev Board with STEMMA QT",
    "GRB-0348 Altera MAX II EPM240 CPLD Development Board",
    "GRB-0349 Argon Industria PCIe M.2 Single NVMe Board for Argon Industria Base Case and HMI",
    "GRB-0350 Argon ONE V5 Quad M.2 NVME Expansion Board Only Gen 2.0",
@@ -1624,10 +2067,7 @@
    "GRB-0423 SeeedStudio Linkit Smart 7688 Development Board",
    "GRB-0424 SIFLI SF32LB525 LVGL Low Power Bluetooth Multimedia Development Board",
    "GRB-0425 SIFLI TECHNOLOGIES 1.85\" AMOLED Full Laminated Touch QSPI Development Board",
-   "GRB-0426 Sipeed Lichee Nano Linux Development Board 16M Flash Version",
    "GRB-0427 Sipeed LonganPi LPi3H Quanzhi H618 development board 4K TV box WIFI6",
-   "GRB-0428 Sipeed M1 dock suit ( M1 dock + 2.4 inch LCD + OV2640 ) K210 Dev. Board for Edge Computing",
-   "GRB-0429 Sipeed Maix M4C-Hat Development Board",
    "GRB-0430 Sipeed MaixCAM Development Board NPU RISCV AI Visual Audio Serial Port WIFI6",
    "GRB-0431 Sipeed Tang Primer 25K Accessory Module, with PMOD Camera",
    "GRB-0432 SparkFun DEV-15423 Qwiic Micro - SAMD21 Development Board",
@@ -1703,9 +2143,6 @@
    "GRB-0522 BLE Nano Integrated CC2540, Bluetooth Module with, Soldering"
   ],
   "ARM Microcontroller Boards": [
-   "GRB-0524 Adafruit Feather M0 Adalogger",
-   "GRB-0525 Adafruit Feather M0 Bluefruit LE",
-   "GRB-0526 Adafruit Feather M0 Express - Designed for CircuitPython -ATSAMD21 Cortex-M0",
    "GRB-0528 AVNET Development Kit, 96Boards Click Mezzanine Starter Kit, LS Mezzanine Board, 3 x Click Boards",
    "GRB-0529 AVNET RZBoard V2L Development Board Vision AI Edge SBC with Cortex-A55 + DRP-AI",
    "GRB-0530 AZ3166 WiFi IOT Developer Kit",
@@ -1821,9 +2258,6 @@
    "GRB-0673 THEJAS32 SoC Based Microprocessor",
    "GRB-0674 Waveshare 33301 RP2350 1.85inch 360×360, 65K Color Round LCD Development Board Standard Version",
    "GRB-0676 Waveshare ESP32-S3 4.3B 800×480 5-point Touch LCD Development Board Type B with plastic case",
-   "GRB-0677 Waveshare ESP32-S3 4.3B 800×480 5-point Touch LCD Development Board Type B without Case",
-   "GRB-0678 Waveshare ESP32-S3 4.3inch Capacitive Touch Display Development Board, 800×480, 5-point Touch, 32-bit LX7 Dual-core Processor",
-   "GRB-0679 Waveshare ESP32-S3 7inch Capacitive Touch Display Development Board, ESP32 With Display, 800×480, 5-point Touch, 32-bit LX7 Dual-core Processor, Supports WiFi  Bluetooth",
    "GRB-0680 Waveshare Metal case for VisionFive2 Board, With Cooling Fan, Mini-Computer Case (Board Not Included)",
    "GRB-0681 Waveshare RP2350-Matrix Microcontroller Development Board with Onboard 6-Axis Sensor And 8 × 8 RGB LED Matrix",
    "GRB-0682 Waveshare XNUCLEO-F103RB, Improved STM32 NUCLEO Board",
@@ -1838,7 +2272,6 @@
    "GRB-0689 MH-M38 Wireless Bluetooth Audio Receiver Module with Cable"
   ],
   "AVR Microcontroller Board": [
-   "GRB-0690 Adafruit Feather 328P ATmega328P 3.3V 8MHz Arduino Compatible Development Board with LiPo Battery Charging",
    "GRB-0691 Arduino Bootloader Offline Boot Burner AVR MEGA Boot Offline Downloader Model: H2560",
    "GRB-0692 Arduino Bootloader Offline Boot Burner AVR MEGA Boot Offline Downloader Model: Hnano",
    "GRB-0693 Arduino Bootloader Offline Boot Burner AVR MEGA Boot Offline Downloader Model: HUNO",
@@ -2006,7 +2439,6 @@
   ],
   "Bluetooth and NRF Modules": [
    "GRB-0843 2.4GHz NRF24L01+PA+LNA SMA Wireless Transceiver Antenna",
-   "GRB-0844 Adafruit LED Glasses Driver - nRF52840 Sensor Board",
    "GRB-0845 Ai Thinker TB-03F Bluetooth module",
    "GRB-0846 Ai-Thinker PB-03 BLE 5.2 Module",
    "GRB-0847 AirTag Pet Tracker for iOS/macOS White Electroplated (with CR2032 Battery）",
@@ -2491,7 +2923,6 @@
    "GRB-1344 CRIUS MultiWii C I2C-GPS NAV Navigation Board",
    "GRB-1345 Crystal Ball GPS V1",
    "GRB-1346 CUAV C-RTK 2 HP GNSS Heading Module",
-   "GRB-1347 CUAV NEO 3 Pro GPS Module | GNSS U-BLOX M9N CAN BUS",
    "GRB-1348 CUAV NEO 4 NANO MINI GNSS MODULE U-BLOX M10 GPS for Drone",
    "GRB-1349 DFRobot USB GPS Receiver with 2m Extension Cable (Compatible with Raspberry Pi/ LattePanda/ Jetson Nano)",
    "GRB-1350 DJI Naza GPS module",
@@ -2532,7 +2963,6 @@
    "GRB-1385 Holybro High Precision RTK GNSS Antennas (CSX627A -4 Bands)",
    "GRB-1386 Holybro M10 GPS for Pix 32",
    "GRB-1387 Holybro M10 GPS Standard GPS (GHR 1.25mm 10pin)",
-   "GRB-1388 Holybro M9N GPS with Standard Connector",
    "GRB-1389 Holybro Micro M10 GPS With Case",
    "GRB-1390 Holybro Micro M9N GPS With Case",
    "GRB-1391 Jiyi CAN HUB-12 (Tracking Device)",
@@ -2578,7 +3008,6 @@
    "GRB-1431 SparkFun GPS-16329 GPS Dead Reckoning Breakout - NEO-M8U, IMU+GPS Sensor Fusion (Qwiic)",
    "GRB-1432 SparkFun GPS-16481 GPS-RTK Breakout - ZED-F9P, SMA Antenna (Qwiic)",
    "GRB-1433 SparkFun GPS-17285 GPS Breakout - NEO-M9N, SMA Antenna (Qwiic)",
-   "GRB-1434 SparkFun GPS-24114 GNSS Dual-Band L1/L5 Breakout - NEO-F10N, SMA Antenna",
    "GRB-1435 SparkFun GPS-26620 GNSS RTK Breakout - Quad-Band LG290P (Qwiic)",
    "GRB-1436 SparkFun GPS-28137 GNSS Flex pHAT for Raspberry Pi",
    "GRB-1437 SparkPNT GPS-28139 GNSS Flex Module - LG290P, Quad-Band RTK",
@@ -2755,7 +3184,6 @@
    "GRB-1598 EDU:BIT Training & Project Kit for micro:bit",
    "GRB-1599 Elegoo Smart Robot Car Kit V 3.0. Intelligent and Educational Kit for Kids",
    "GRB-1600 Hiwonder MentorPi M1 Ackerman Mecanum Monocular Camera Version/ Without Raspberry Pi 5'",
-   "GRB-1601 Hiwonder TurboPi Raspberry Pi 5 Omnidirectional Mecanum Wheels Robot Car Kit with Camera, Open Source, Python for Beginners, Without Raspberry Pi5 8GB",
    "GRB-1602 Human Body Sensing IR Pyroelectric Infrared Sensor Anti-theft Alarm Electronic KIT",
    "GRB-1603 Intelligent Turtle Car Learning Suite Chassis",
    "GRB-1604 M5STACK BALA2 ESP32 Self-balancing Robot Kit",
@@ -2929,7 +3357,6 @@
    "GRB-1790 Espressif ESP32-C5-MINI-1-N4 Module",
    "GRB-1791 Espressif ESP32-C5-WROOM-1U-N8R8 Module",
    "GRB-1796 Espressif ESP32-DevKitC-32UE Development board",
-   "GRB-1798 Espressif ESP32-Ethernet-Kit-VE Development Board",
    "GRB-1800 Espressif ESP32-LyraT-Mini V1.2 Development board",
    "GRB-1803 Espressif ESP32-S3-DevKitC-1U-N8R8 Development Board",
    "GRB-1804 Espressif ESP32-S3-Korvo-2 Development board",
@@ -2940,13 +3367,9 @@
    "GRB-1815 Espressif ESP8684-MINI-1-H2X Module",
    "GRB-1816 NodeMCU ESP-32S ESP-32E WiFi Development Board Serial WiFi Bluetooth Module",
    "GRB-1817 Waveshare ESP32-C5 Dual-Band Wi-Fi 6 Development Board based on ESP32-C5-WROOM-1-N16R8 Series Module without header",
-   "GRB-1818 Waveshare ESP32-C6 0.85 inch LCD Display Development Board, RISC-V Single-core Processor, 128 × 128 Resolution, Supports AI Speech Interaction, Online LLM Platforms, Dual Microphones, Wi-Fi 6, And Blu",
    "GRB-1819 Waveshare ESP32-C6 1.54inch e-Paper AIoT Development Board, 200 × 200 Resolution, Supports Wi-Fi, BLE 5, And Online LLM Platforms without 3.7V MX1.25 Lithium battery",
-   "GRB-1820 Waveshare ESP32-C6 2.16inch AMOLED Display Touch Screen Development Board, 480 × 480 Resolution, 16.7M Color, Supports Dual Microphones, Wi-Fi 6 And BLE 5 without 3.7V Lithium Battery",
    "GRB-1821 Waveshare ESP32-S3 1.54 inch e-Paper AIoT Development Board, 200 × 200, Black / White, Supports Wi-Fi and BLE Dual-mode Communication with Touch Control & without 3.7V MX1.25 Lithium battery",
-   "GRB-1822 Waveshare ESP32-S3 1.54inch e-Paper (G) AIoT Development Board, 200 × 200 Resolution, without 3.7V MX1.25 Lithium battery",
    "GRB-1823 Waveshare ESP32-S3 Mini Development Board based on ESP32-S3-PICO-1-N8R8 8MB Flash & 8MB PS RAM with pre-soldered header",
-   "GRB-1824 Waveshare ESP32-S3 RGB Matrix Driver Board, Onboard Dual Microphones Array, Supports 2.4 GHz Wi-Fi And Bluetooth 5 (BLE), Supports AI Voice Interaction",
    "GRB-1825 Waveshare ESP32-S3-ETH-CAM-KIT ESP32 Ethernet Development Board with OV5640 Camera"
   ],
   "Fiber Optic Sensor": [
@@ -3217,14 +3640,6 @@
    "GRB-2093 Redpitaya STEMlab 125-14 Edu Pack",
    "GRB-2094 RedPitaya STEMlab 125-14 PRO Gen 2 Starter Kit",
    "GRB-2095 RedPitaya STEMlab 125-14 Starter Kit",
-   "GRB-2096 Sipeed Tang FPGA PMOD Basic Kit Module",
-   "GRB-2097 Sipeed Tang Mega 138K Dock GOWIN GW5AST RISCV FPGA Development Board",
-   "GRB-2099 Sipeed Tang Mega 60K Dock GOWIN GW5AST RISCV FPGA Development Board",
-   "GRB-2100 Sipeed Tang Nano 20K FPGA devlopment board",
-   "GRB-2101 Sipeed TANG PriMER 20K FPGA Dev. Board",
-   "GRB-2102 Sipeed Tang Primer 25K Core Board GOWIN GW5A RISCV FPGA Development Board PMOD SDRAM",
-   "GRB-2103 Sipeed Tang Primer 25K Dock GOWIN GW5A RISCV FPGA Development Board PMOD SDRAM",
-   "GRB-2104 Sipeed Tang Primer 25K GOWIN GW5A RISCV FPGA Development Board PMOD SDRAM",
    "GRB-2105 TERASIC TECHNOLOGIES P0082 Development Kit, Altera Cyclone IV FPGA , DE0-Nano, 2x GPIO Headers, 32MB SDRAM, Accelerometer",
    "GRB-2106 TUL Corporation 1M1-M000127DVB PYNQ-Z2 FPGA Development Board Basic Kit",
    "GRB-2107 TUL PYNQ-Z2 FPGA Board with Xilinx Zynq XC7Z020 - 512MB DDR3, Dual-Core ARM Cortex-A9, HDMI I/O | Python-Based FPGA Development Platform",
@@ -3266,7 +3681,6 @@
    "GRB-2143 Axisflying SMURFS VTX 5.8G 1.6W Analog image transmission",
    "GRB-2144 CUAV P8 Radio Base unit",
    "GRB-2145 CUAV P8 Radio Sky unit",
-   "GRB-2146 CUAV P8 Radio Telemetry (Sky and Base unit)",
    "GRB-2147 CUAV P9 Radio Base unit",
    "GRB-2148 CUAV P9 Radio Sky unit",
    "GRB-2149 CUAV P9 Radio Telemetry (Sky and Base unit)",
@@ -3298,11 +3712,9 @@
    "GRB-2175 HGLRC Zeus VTX PRO 1.6W",
    "GRB-2176 Holybro 433MHz Antenna",
    "GRB-2177 Holybro Atlatl HV micro (VTX & OSD)",
-   "GRB-2178 Holybro H-RTK F9P Base station",
    "GRB-2179 Holybro High Precision RTK GNSS Antennas (CH3602A - 3 Bands)",
    "GRB-2180 Holybro Microhard Telemetry Radio P840 (Only One Radio)",
    "GRB-2181 Holybro Microhard Telemetry Radio P840 (Two Radio)",
-   "GRB-2182 Holybro Microhard Telemetry Radio P900 (Only One Radio)",
    "GRB-2183 Holybro Microhard Telemetry Radio P900 (Two Radio)",
    "GRB-2184 Holybro Remote ID With Case",
    "GRB-2185 Holybro Remote ID Without Case",
@@ -3531,9 +3943,6 @@
    "GRB-2400 6 Pin Universal Sensor Socket (MG811 MQ-2 MQ-3 MQ-4 MQ-5 MQ-6 MQ-9)",
    "GRB-2401 7 Pin Universal Sensor Socket for:MQ-2/MQ-3/MQ-4/MQ-5/MQ-9/135",
    "GRB-2402 ACEBOTT MQ-4 Gas Sensor/Natural Gas & Methane Sensor Easy-Plug Compatible with ESP32/Arduino",
-   "GRB-2403 Adafruit ENS161 MOX Gas Sensor - STEMMA QT / Qwiic",
-   "GRB-2404 Adafruit SGP30 Air Quality Sensor Module VOC/eCO2",
-   "GRB-2405 Adafruit SGP41 Multi-Pixel Gas Sensor Breakout - VOC & NOx - STEMMA QT / Qwiic",
    "GRB-2406 Amphenol Advanced NDIR CO2 Gas Detection Sensor 2000ppm",
    "GRB-2407 Amphenol SGX Multi-Gas Detection Sensor NH3, CO, CH3OH, H2, CH4 10-1000ppm",
    "GRB-2408 Amphenol SGX Multi-Gas Sensor NH3, CO, Ethanol, H2, CH4, NO2",
@@ -3668,7 +4077,6 @@
    "GRB-2537 SN-3002-LBREC-N01, Portable Oil Fume Recorder (RS485)",
    "GRB-2538 SN-LB-N01-FL,Oil Fume Transmitter (RS485)",
    "GRB-2539 TE CONNECTIVITY Thermopile Sensor, Infrared, TO-18, CO2 Gas Detection",
-   "GRB-2540 Waveshare Environment 6-in-1 Gas Sensor Module, Integrates Detection Of HCHO, TVOC, CO, IAQ, Temperature, And Humidity, Supports UART Control Interface",
    "GRB-2541 Waveshare MQ-135 Air Quality Gas Sensor Module",
    "GRB-2542 Waveshare MQ-2 Combustible Gas Sensor Module",
    "GRB-2543 Waveshare MQ-3 Alcohol Gas Sensor Module",
@@ -3876,7 +4284,6 @@
    "GRB-2739 7Semi EC200U, LTE 4G Cat-1 GNSS Mini Industrial Modem USB-C",
    "GRB-2740 7Semi L89HA, Breakout Multi-GNSS engines for GPS, IRNSS, GLONASS, BeiDou, Galileo and QZSS",
    "GRB-2741 A9G Core Board Module GPRS+GSM Development Board",
-   "GRB-2742 Adafruit FONA 808 - Mini Cellular GSM + GPS Breakout",
    "GRB-2743 Ai-Thinker EC-01G NB-IOT Module",
    "GRB-2744 DIY GSM/GPRS M590E Module Kit",
    "GRB-2745 GA6-B Mini GPRS/GSM Module SMS/Voice Development Board Wireless Data Super SIM800L",
@@ -3985,15 +4392,10 @@
    "GRB-2842 AlphaBot (for Europe), Raspberry Pi robot building kit (no Pi)",
    "GRB-2843 FlexiGrip 5DOF Bionic Robotic Hand(Unassembled )",
    "GRB-2844 Full Set of 17 DOF Robot with 17pcs Digital Servo ( Unassembled )",
-   "GRB-2845 Hiwonder AiNex Standard Kit / With Raspberry Pi 4B 4GB",
-   "GRB-2846 Hiwonder JetArm ROS1/ROS2 3D Vision Robot Arm, with Multimodal AI Model (ChatGPT), AI Voice Interaction and Vision Recognition, Tracking & Sorting, starter kit Without Jetson Controller",
-   "GRB-2847 Hiwonder JetAuto Starter Kit/ with Raspberry Pi 5 8GB",
    "GRB-2848 Hiwonder JetHexa Standard Kit (Without Lida/ Microphone)",
    "GRB-2849 Hiwonder MechDog Open-Source AI Robot Dog with AI Vision & Voice Interaction, Programmable with Scratch, Arduino, and Python",
-   "GRB-2850 Hiwonder MentorPi A1 Ackerman Monocular Depth Camera Version/ Without Raspberry Pi 5",
    "GRB-2851 Hiwonder miniAuto AI Vision Robot Base on Arduino UNO R3 Controller with 360° Omnidirectional Mecanum Wheels, Supports Arduino Programming, Standard Kit",
    "GRB-2852 Hiwonder PuppyPi Pro Ultimate Kit/  With Raspberry Pi 4B 4GB",
-   "GRB-2853 Hiwonder PuppyPi Standard Kit/ With Raspberry Pi 4B 4GB",
    "GRB-2854 Hiwonder ROSPug Quadruped Bionic Robot Dog Powered by Jetson Nano ROS Open Source Python Programming",
    "GRB-2855 Hiwonder Spiderbot Hexapod Programming Robot for Arduino Standard Version, Standard Kit",
    "GRB-2856 Hiwonder SpiderPi Kit Standard Kit/ With Raspberry Pi 4B 4GB",
@@ -4221,8 +4623,7 @@
    "GRB-3072 Unitree Robotic Arm Z1 Pro 3kg paylod"
   ],
   "IoT and Wireless Modules": [
-   "GRB-3073 SparkFun WRL-11812 Spark-Fun XBee Explorer USB",
-   "GRB-3074 WeAct Studio Learning Board Demo Board Ardiuno AT32F403ACGU7 BlackPill Core"
+   "GRB-3073 SparkFun WRL-11812 Spark-Fun XBee Explorer USB"
   ],
   "IoT Development Boards": [
    "GRB-3076 38Pin CP2102 ESP-32 Wifi+Bluetooth Development Board with Type-C USB Interface",
@@ -4237,18 +4638,7 @@
    "GRB-3085 ACEBOTT ESP8266 Development Board",
    "GRB-3086 ACEBOTT Leonardo R3 Development Board with 1M Type-C Cable (with Color Retail Box)",
    "GRB-3087 ACEBOTT UNO R3 Compatible with Arduino Development Board ATmega328P ATMEGA16U2 with 1M USB Cable(with Color Retail Box)",
-   "GRB-3088 Adafruit Assembled Adafruit Feather HUZZAH with ESP8266 With Headers",
-   "GRB-3089 Adafruit ESP32-C6 Feather - STEMMA QT Adafruit ESP32-C6 Feather - STEMMA QT ",
    "GRB-3090 Adafruit ESP32-S3 Feather 8MB with w.FL Antenna",
-   "GRB-3093 Adafruit Grove and Stemma QT FeatherWing for all Feathers",
-   "GRB-3094 Adafruit HUZZAH32 – ESP32 Feather Board",
-   "GRB-3095 Adafruit HUZZAH32 – ESP32 Feather Board (Pre-Soldered)",
-   "GRB-3096 Adafruit ItsyBitsy ESP32 - PCB Antenna - 8 MB Flash / 2 MB PSRAM",
-   "GRB-3097 Adafruit METRO 328 Fully Assembled - Arduino IDE compatible - ATmega328",
-   "GRB-3098 Adafruit NeoKey Trinkey - USB NeoPixel Mechanical Key Switch",
-   "GRB-3099 Adafruit Pro Trinket - 5V 16 MHz",
-   "GRB-3100 Adafruit QT Py S3 with 2MB PSRAM WiFi Dev Board with STEMMA QT",
-   "GRB-3101 Adafruit Rotary Trinkey - USB NeoPixel Rotary Encoder",
    "GRB-3102 Adalogger FeatherWing - RTC + SD Add-on For All Feather Boards",
    "GRB-3103 AI-01 Intelligent Voice Development Board",
    "GRB-3104 Ai-Thinker ESP8266 Cloud Feature Beta Black Board T5",
@@ -4350,7 +4740,6 @@
    "GRB-3204 Espressif ESP32-DevKitC-VE Development Board",
    "GRB-3205 Espressif ESP32-DevKitM-1U Development Board",
    "GRB-3207 Espressif ESP32-S2-DevKitC-1U-N8R2 Development Board",
-   "GRB-3209 Espressif ESP32-S3-BOX-3B Open-Source AIoT Evaluation Kit",
    "GRB-3211 Espressif ESP32-S3-WROOM-1U-N8R8 Modules",
    "GRB-3212 Green ESP32 Breakout Board for 30PIN ESP32 Development Board",
    "GRB-3213 Heltec Automation ESP32-S3 Wi-Fi Development Board with HaLow Camera HT-HC01, long transmission range, up to over 1~2km,  low power consumption",
@@ -4367,7 +4756,6 @@
    "GRB-3224 Lilygo T-Display S3 Long",
    "GRB-3225 LILYGO T-Display-S3 AMOLED Not solder version",
    "GRB-3226 LILYGO T-Display-S3 ESP32 1.9 inch Touch not solder version",
-   "GRB-3227 LILYGO T-Dongle ESP32-S2 Development Board Wireless WIFI Module",
    "GRB-3228 LILYGO T-Embed black with black shell IoT embedded panel for programmable development",
    "GRB-3229 LILYGO T-Encoder Female Pin ESP32 Wireless RGB LED Ring Encoder Programming Development Board",
    "GRB-3230 LILYGO T-Halow V1.0 859- 894MHz 875M Saw",
@@ -4387,7 +4775,6 @@
    "GRB-3244 LILYGO® T-POE Pro ESP32-WROVER-E Wireless Expansion Board With LAN8720 Ethernet, RS85 & POE Function",
    "GRB-3245 LILYGO® T-RSS3 ESP32-S3 Development Board RS232 RS485 5V Module On-Board WS2812 Wi-Fi Bluetooth 5.0 Type C RSM232MT5V RSM485MT5V",
    "GRB-3246 LILYGO® T-SimHat Expansion Board with CAN RS485 1/3-Way Relay DHT11 INA219 8 SeriQMI8658 Compatible with T-SIM7000/A7670/A760es",
-   "GRB-3247 LILYGO® T-Touch Bar ESP32-S3 Touch Display Bar Development Board ESP32-S3R8 WiFi Bluetooth Module Magnetic Round USB Connector",
    "GRB-3248 LILYGO® T-Vending ESP32-S3 IOT Development Board Integrated WiFi Bluetooth RS485 PCIe Interface Support T-PCIE SIM Modules Serie",
    "GRB-3249 LILYGO® T4-S3 ESP32-S3 2.41-inch AMOLED Touch Display Development Board RGB Screen Dual-Core LX7 Microprocessor WIFI Bluetooth",
    "GRB-3250 LILYGO® T7 S3 ESP32-S3 Development Board WIFI Bluetooth 5.0 32-bit LX7 Dual-core ESP32-S3-WROOM-1 Module 8MB PSRAM 16MB Flash",
@@ -4470,7 +4857,6 @@
    "GRB-3335 RAKwireless WisBlock GNSS Location Module RAK12500",
    "GRB-3336 RAKwireless WisBlock Kit 2 LoRa-based GPS Tracker with Solar Panel /Unify Enclosure with Solar-Built in Antenna plate/IN865",
    "GRB-3337 RAKwireless WisBlock Kit 4 Air quality Monitor /IN865",
-   "GRB-3338 RAKwireless WisBlock LoRa Module RAK11300 /800 MHz for EU868/RU864/IN865",
    "GRB-3339 RAKwireless WisBlock LoRa Module RAK11310 /IN865",
    "GRB-3340 RAKwireless WisBlock LPWAN Module RAK3372 /RUI3/IN865",
    "GRB-3341 RAKwireless WisBlock LPWAN Module RAK4631 /Ardunio/IN865",
@@ -4506,20 +4892,14 @@
    "GRB-3381 SenseCAP Indicator D1Pro, 4-Inch Touch Screen IoT development platform powered by ESP32S3 & RP2040",
    "GRB-3382 SIM A7670C 4G LTE Development Board with 4G Flex Antenna",
    "GRB-3383 Sipeed BL808 M1s RISC-V Module with WIFI / BT for IoT Smart Home",
-   "GRB-3384 Sipeed Lichee Pi Zero",
    "GRB-3385 Sipeed Lichee RV-Nezha CM Compute Module with 512MB DDR3 RAM",
-   "GRB-3386 Sipeed M0Sense AIOT development board",
    "GRB-3387 Sipeed M0sense with LCD",
    "GRB-3389 Sipeed MAix BiT for RISC-V AI+IoT",
    "GRB-3390 Sipeed Maix I Binocular Camera Module With Dual GC0328 30k Pixels Supports Stereo/Depth/Machine Vision Compatible With Maix AIoT",
-   "GRB-3391 Sipeed Maix II M2 Dock Artificial Intelligence Linux Python AI Vision Devlopment Board",
    "GRB-3392 Sipeed Maix II M2 Dock core board with Bottom Plate (With Antena and horn)",
    "GRB-3393 Sipeed Maix III AXera-Pi Artificial Intelligence Vision AI ISP Low Light Level Night Vision Love Core Linux Development",
    "GRB-3394 Sipeed MAIX-I module w/o WiFi ( 1st RISC-V 64 AI Module, K210 inside )",
-   "GRB-3396 Sipeed RV D1 1 GB Compute Module (Allwinner D1, USB-C, TF-Card Slot)",
-   "GRB-3397 Sipeed Tang nano 1k Core board based on Gowin",
    "GRB-3398 Sipeed Tang nano 4k Core board based on Gowin",
-   "GRB-3399 Sipeed Tang nano 9K Core board based on Gowin",
    "GRB-3400 SN65HVD230 CAN Board Network Transceiver Evaluation Development Module",
    "GRB-3401 SparkFun DEV-16832 OpenLog Artemis",
    "GRB-3402 SparkFun DEV-19426 Spark-Fun Open-Log Artemis (without IMU)",
@@ -4549,7 +4929,6 @@
    "GRB-3434 Vacus ESP32-DW3210-V2  Long Range Evaluation Module",
    "GRB-3435 VACUS ESP32-LAN8720 PoE-R1 Module",
    "GRB-3436 Vacus ESP32-S3 Development  Module",
-   "GRB-3437 Waveshare  ESP32-C5-Zero Mini Development Board without header",
    "GRB-3438 Waveshare 0.71inch Double Eye Round LCD Display Module, 160×160 Resolution, SPI Interface, 65K Colors",
    "GRB-3439 Waveshare 7inch 720 × 1280 Industrial HMI All-in-one 4K HDMI Output, 10-point Touch Display For Raspberry Pi 4 / 5 with Optical Bonding, Aluminum Alloy Case, Accessories Pack Only and without Power Ad",
    "GRB-3440 Waveshare All-metal Compact UGV Suspension (A), High-strength Spring, 7.5KG Load Capacity, Suitable for DDSM115 Hub Motor",
@@ -4573,24 +4952,10 @@
    "GRB-3459 Waveshare ESP32-C6 Mini Wi-Fi 6 Development Board Type B, 5 ~ 36V Wide Voltage Power Supply, Supports Bluetooth 5, IEEE 802.15.4 (Zigbee 3.0 and Thread) without header",
    "GRB-3461 Waveshare ESP32-H2 Microcontroller, 96MHz Processor, ESP32-H2-MINI-1-N4 Module",
    "GRB-3462 Waveshare ESP32-H2 Mini Development Board with Onboard ESP32-H2FH4S 96MHz Processor and Built-in 4MB Flash",
-   "GRB-3463 Waveshare ESP32-P4 Wi-Fi 6 4.3\" Development Board with Capacitive Touch - 32MB PSRAM/Flash, Dual Microphones, ES8311 Codec, without OV5647 Camera",
-   "GRB-3464 Waveshare ESP32-P4-Core High-performance Development Board Supports USB OTG 2.0 HS without header",
-   "GRB-3468 Waveshare ESP32-P4-Pico High-Performance Development Board with headers",
-   "GRB-3469 Waveshare ESP32-P4-WIFI6 5inch 720 × 1280 Development Board with OV5647 Camera",
-   "GRB-3470 Waveshare ESP32-P4-WIFI6 5inch 720 × 1280 Development Board without OV5647 Camera",
-   "GRB-3472 Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3-C - 4.3\" IPS Touch Display with OV5647 Camera, Wi-Fi 6 & BLE 5, AI Voice Development Board",
-   "GRB-3473 Waveshare ESP32-S3  240x240 262K Color 1.54inch LCD Display Board | Without Touch Control | No Battery",
-   "GRB-3474 Waveshare ESP32-S3 1.28inch Double Eye Round LCD AIoT Development Board with Touch",
-   "GRB-3475 Waveshare ESP32-S3 1.28inch Double Eye Round LCD AIoT Development Board without Touch",
    "GRB-3476 Waveshare ESP32-S3 1.43inch AMOLED Display Development Board, 466×466, QSPI Interface Round Display, Accelerometer And Gyroscope Sensor with CNC Metal case",
-   "GRB-3477 Waveshare ESP32-S3 1.43inch AMOLED Display Development Board, 466×466, QSPI Interface Round Display, Accelerometer And Gyroscope Sensor without case",
    "GRB-3478 Waveshare ESP32-S3 1.46inch Round Display Development Board, 412×412 with widened protective cover glass",
    "GRB-3479 Waveshare ESP32-S3 1.46inch Round Display Development Board, 412×412, Supports WiFi & Bluetooth, Accelerometer And Gyroscope Sensor, Onboard Speaker And Microphone, ESP32 With Display without cover gl",
-   "GRB-3480 Waveshare ESP32-S3 1.47inch Display Development Board, 172×320, 262K Color, Up to 240MHz Frequency, Supports WiFi & Bluetooth, With Colorful RGB LED, ESP32 With Display",
-   "GRB-3481 Waveshare ESP32-S3 1.54inch 240x240 262K Color LCD Display Development Board | With Touch Control | No Battery",
    "GRB-3482 Waveshare ESP32-S3 1.54inch e-Paper AIoT Development Board, Black / White without Touch Control & 3.7V MX1.25 Lithium battery",
-   "GRB-3483 Waveshare ESP32-S3 1.69inch Display Development Board, 240MHz Dual-Core Processor, 240×280 Pixels, Supports WiFi/Bluetooth, Micro LCD Display With ESP32-S3",
-   "GRB-3484 Waveshare ESP32-S3 1.75inch AMOLED Round Touch Display Development Board",
    "GRB-3485 Waveshare ESP32-S3 1.85inch Round Display Development Board, 360×360, 32-bit LX7 Dual-core Processor, Up to 240MHz Frequency, Supports WiFi & Bluetooth, ESP32 With Display, Optional for With Touch Fun",
    "GRB-3486 Waveshare ESP32-S3 1.85inch Round Display Development Board, 360×360, 32-bit LX7 Dual-core Processor, Up to 240MHz Frequency, Supports WiFi & Bluetooth, ESP32 With Display, Optional for without Touch ",
    "GRB-3487 Waveshare ESP32-S3 1.85inch Round LCD Development Board, 360×360, Supports Wi-Fi & Bluetooth BLE 5, AI Speech, Smart Speaker Box, ESP32 With Display",
@@ -4598,38 +4963,24 @@
    "GRB-3489 Waveshare ESP32-S3 1.8inch Knob Display Development Board, Multi-functional Knob Screen, Capacitive Touch, 2.4GHz Wi-Fi / Bluetooth Wireless Connection, with Black CNC Metal Case",
    "GRB-3490 Waveshare ESP32-S3 1.91inch AMOLED Display Development Board, 240×536, 32-bit LX7 Dual-core Processor, Up to 240 MHz Frequency, Accelerometer And Gyroscope Sensor, ESP32 With Display",
    "GRB-3491 Waveshare ESP32-S3 1.9inch Display Development Board",
-   "GRB-3492 Waveshare ESP32-S3 2.16-inch 480 × 480 AMOLED Display Development Board (Battery Not Included)",
    "GRB-3493 Waveshare ESP32-S3 2.1inch Capacitive Touch Round Display Development Board, 480×480, IPS, 32-bit LX7 Dual-core Processor, Supports WiFi & Bluetooth, 262K Color, ESP32 With Display",
    "GRB-3494 Waveshare ESP32-S3 2.8inch Capacitive Touch Display Development Board, 240×320, IPS, 5-point Touch, 32-bit LX7 Dual-core Processor, Supports WiFi & Bluetooth, ESP32 With Display",
    "GRB-3495 Waveshare ESP32-S3 2.8inch Capacitive Touch Round Display Development Board",
-   "GRB-3496 Waveshare ESP32-S3 3.16inch 320×820 Pixels 262K Color Display Development Board",
-   "GRB-3497 Waveshare ESP32-S3 3.5inch 320×480P Capacitive Touch Display Development Board Type B",
-   "GRB-3498 Waveshare ESP32-S3 3.5inch Capacitive Touch Display Development Board, 320×480 Pixels, IPS Panel, 262K Color, Onboard Camera Interface, Supports Wi-Fi and Bluetooth 5 without case",
-   "GRB-3499 Waveshare ESP32-S3 4.3inch Display Development Board, 800×480, Without Touch Function, 32-bit LX7 Dual-core Processor,",
    "GRB-3500 Waveshare ESP32-S3 4inch 480×480 Capacitive Touch Display Development Board with 5-Point Touch",
    "GRB-3501 Waveshare ESP32-S3 4inch Display Development Board, 480×480, 32-Bit LX7 Dual-Core Processor, Up To 240MHz Frequency, Supports WiFi & Bluetooth, With Onboard Antenna, ESP32 With Display",
-   "GRB-3502 Waveshare ESP32-S3 5inch Display Development Board, 32-Bit LX7 Dual-Core Processor, ESP32 With 1024 X 600 Display Without Touch",
-   "GRB-3503 Waveshare ESP32-S3 5inch Display Development Board, 32-Bit LX7 Dual-Core Processor, Up To 240MHz Frequency, With Onboard Antenna, ESP32 With 800x480 Display without touch",
-   "GRB-3504 Waveshare ESP32-S3 7inch 1024×600 Display Development Board Type B With Touch",
-   "GRB-3505 Waveshare ESP32-S3 7inch Display Development Board, ESP32 With Display, 800×480, Without Touch Function, 32-bit LX7 Dual-core Processor, Up to 240MHz Frequency, Supports WiFi & Bluetooth",
    "GRB-3506 Waveshare ESP32-S3 A7670E LTE 4G Development Board",
-   "GRB-3507 Waveshare ESP32-S3 AI Smart Speaker Development Board",
    "GRB-3508 Waveshare ESP32-S3 AIoT Camera Dev Board  Audio I/O Image Capture & Recognition With OV5640 camera",
    "GRB-3509 Waveshare ESP32-S3 Development Board with ESP32-S3-WROOM-1-N16R8 Module without header",
    "GRB-3510 Waveshare ESP32-S3 Development Board with ESP32-S3-WROOM-1-N8R8 Module without header",
    "GRB-3512 Waveshare ESP32-S3 ETH Development Board, ESP32 Ethernet Development Board",
    "GRB-3513 Waveshare ESP32-S3 High-Performance Development Board Case A without Battery",
    "GRB-3514 Waveshare ESP32-S3 High-Performance Development Board Case B without Battery",
-   "GRB-3515 Waveshare ESP32-S3 Microcontroller, 2.4 GHz Wi-Fi Development Board, dual-core processor with frequency up to 240 MHz",
-   "GRB-3516 Waveshare ESP32-S3 Microcontroller, 2.4 GHz Wi-Fi Development Board, dual-core processor with frequency up to 240 MHz with Pin Header",
    "GRB-3517 Waveshare ESP32-S3 Mini Development Board based on ESP32-S3-PICO-1-N8R8 8MB Flash & 8MB PS RAM",
    "GRB-3518 Waveshare ESP32-S3 Mini Development Board based on ESP32-S3FH4R2 4MB Flash & 2MB PS RAM",
    "GRB-3519 Waveshare ESP32-S3 Mini Development Board based on ESP32-S3FH4R2 4MB Flash & 2MB PS RAM with pre-soldered header",
    "GRB-3520 Waveshare ESP32-S3 Mini Development Board, Based on ESP32-S3FH4R2 Dual-Core Processor, 240MHz Running Frequency, 2.4GHz Wi-Fi & Bluetooth 5",
    "GRB-3521 Waveshare ESP32-S3 Mini Development Board, Based on ESP32-S3FH4R2 Dual-Core Processor, 240MHz Running Frequency, USB Port Adapter Board Optional",
    "GRB-3522 Waveshare ESP32-S3 SIM7670G LTE 4G Development Board",
-   "GRB-3523 Waveshare ESP32-S3 Smart 86 Box Development Board",
-   "GRB-3524 Waveshare ESP32-S3-LCD-0.85-EN Development Board - 0.85\" 128×128 IPS LCD, Dual Microphone Array, Surround RGB LEDs for AI Voice & Edge Computing",
    "GRB-3525 Waveshare ESP32-S3-Nano Development Board without headers compatible with Arduino Nano ESP32",
    "GRB-3526 Waveshare ESP32-S3-POE-ETH ESP32 Ethernet Development Board with POE Module",
    "GRB-3527 Waveshare ESP32-S3-POE-ETH-CAM-KIT ESP32 Ethernet Development Board with POE Module and OV5640 Camera",
@@ -4645,19 +4996,13 @@
    "GRB-3537 Waveshare R7FA4 PLUS B Development Board, Compatible with Arduino UNO R4 WiFi",
    "GRB-3538 Waveshare RP2040 Microcontroller Development Board, With 1.69inch Touch LCD, Rounded Corners, Dual-core Arm processor, Accelerometer And Gyroscope Sensor",
    "GRB-3539 Waveshare RP2040-BLE Development Board, Raspberry Pi Microcontroller Development Board, Based On RP2040, Supports Bluetooth 5.1 Dual Mode USB Type-C adapter board + FPC cable Included",
-   "GRB-3540 Waveshare RP2350 1.43inch AMOLED Display Development Board, 466×466, SPI Interface Round Display, Onboard Accelerometer And Gyroscope Sensor, RTC Chip without case",
    "GRB-3541 Waveshare RP2350 1.46inch IPS Capacitive Touch Round Display Development Board",
    "GRB-3542 Waveshare RP2350 1.47inch Display Development Board",
-   "GRB-3543 Waveshare RP2350 1.64inch AMOLED Display Development Board, 280×456, QSPI Interface, Onboard Accelerometer And Gyroscope Sensor",
-   "GRB-3544 Waveshare RP2350 1.75inch 466×466 AMOLED Display Development Board supports 65K Color with Onboard Accelerometer/Gyroscope IMU Sensor",
-   "GRB-3545 Waveshare RP2350 1.8inch 368×448 P AMOLED Touch Display Development Board with Accelerometer And Gyroscope Sensor",
    "GRB-3546 Waveshare RP2350 2.1inch 480×480 IPS  Capacitive Touch Round Display Development Board with 2.5D Curved Touch Panel",
    "GRB-3547 Waveshare RP2350 2.1inch 480×480 IPS  Capacitive Touch Round Display Development Board with Flat Touch Panel",
    "GRB-3548 Waveshare RP2350 2.41inch 450 × 600 Pixels AMOLED Touch Display Development Board without case",
-   "GRB-3549 Waveshare RP2350 2.8inch  480×480 Pixels Round Display Development Board",
    "GRB-3550 Waveshare RP2350 2.8inch Capacitive Touch Display Development Board, 240×320, IPS Panel, 5-point Touch, SPI Interface Display, Accelerometer And Gyroscope Sensor",
    "GRB-3551 Waveshare RP2350 2inch Capacitive Touch Display Development Board, 240×320 Pixels, IPS Panel, 262K Color without OV5640 Camera Module",
-   "GRB-3552 Waveshare RP2350 3.5inch LCD Display Development Board, 320 × 480 Resolution, 65K Color, Dual-core And Dual-architecture Standard Version",
    "GRB-3553 Waveshare RP2350 4inch 480×480 IPS Display Development Board with Touch Function",
    "GRB-3554 Waveshare RP2350 4inch 480×480 IPS Display Development Board without Touch Function",
    "GRB-3555 Waveshare RP2350 7inch 800 × 480 LCD Development Board 65K Color with Touch control",
@@ -4671,20 +5016,14 @@
    "GRB-3563 Waveshare RP2350-Plus Development Board, A Low-cost, High-performance Pico-like MCU Board Based On Raspberry Pi RP2350A Dual-core & Dual-architecture Microcontroller",
    "GRB-3564 Waveshare RP2350-Plus-16MB-M Development Board, A Low-cost, High-performance Pico-like MCU Board Based On Raspberry Pi RP2350A Dual-core & Dual-architecture Microcontroller with pre-soldered header",
    "GRB-3565 Waveshare RP2350-Tiny Development Board,  Based On RP2350A Dual-core & Dual-architecture Microcontroller",
-   "GRB-3566 Waveshare RP2350-USB-C Microcontroller Development Board Based On Raspberry Pi RP2350A",
    "GRB-3567 Waveshare RP2350-USB-C Microcontroller Development Board Based On Raspberry Pi RP2350A, Dual-Core & Dual-Architecture with PIO USB Male Port",
    "GRB-3568 Waveshare RP2350-Zero Mini Development Board, Raspberry Pi Microcontroller Development Board, Based On Raspberry Pi Dual-core & Dual-architecture Microcontroller",
-   "GRB-3569 Waveshare RP2350-Zero-CM Mini Development Board, Dual-core And Dual-architecture, Onboard Type-C Male Port, Castellated Module",
    "GRB-3570 Waveshare RP2350A USB Mini Development Board, Based On Raspberry Pi RP2350A Dual-core & Dual-architecture Microcontroller, 150MHz Operating Frequency",
    "GRB-3571 WaveshareESP32-S3 RGB LCD Driver Board, 32-bit 240MHz LX7 Dual-Core Processor, 8MB PSRAM and Flash, WiFi & Bluetooth Support, Optional for RGB Touch Display Module",
    "GRB-3572 WeAct Studio BlackPill STM32F411CEU6 F411 25M HSE Core Learning Board Micropython Development",
-   "GRB-3574 WeAct Studio BlueBill Plus Learning Board GD32F103CBT6 Instead of STM32F103C8T6",
    "GRB-3575 WeAct Studio center board GD32F303CCT6",
-   "GRB-3577 WeAct Studio CH32V203C8T6 RISC-V Low Power Core Demo Board",
    "GRB-3578 WeAct Studio CH32X035F8U6 CH32X035F8 CH32X035 CH32 USB PD Core Board Demo Board QingKe RISC-V Core Board",
    "GRB-3579 WeAct Studio CH552T Mini Core Board Learning Development WCH MCS51 DIP20 TSSOP20",
-   "GRB-3580 WeAct Studio CH582F motherboard WCH BLE 4.2 5.0 RISC-V",
-   "GRB-3581 WeAct Studio CH592F RISC-V Core BLE5.4 Wireless MCU WCH Demo Board",
    "GRB-3583 WeAct Studio ESP32 Development Board TYPE-C CH340K WiFi+Bluetooth Dual Core ESP32-DOWD-V3",
    "GRB-3584 WeAct Studio ESP32-C6-A-N4 Development Board ESP32C6 Minimum System Board ESP32 Core RISC-V Espressif IoT WiFi6 Bluetooth Zigbee",
    "GRB-3586 WeAct Studio ESP32-S3-DevKitC-1 ESP32-S3 WiFi Bluetooth-compatible BLE 5.0 Mesh Development Board ESP32 Wireless Module Micropython",
@@ -4696,15 +5035,11 @@
    "GRB-3594 WeAct Studio RP2350A_V20 Completely replace the original PICO2 Raspberry Pi RP2350 RISC-V Hazard3 520KByte SRAM 16MByte QSPI Flash",
    "GRB-3595 WeAct Studio RP2350A_V20 Completely replace the original PICO2 Raspberry Pi RP2350 RISC-V Hazard3 520KByte SRAM 4MByte QSPI Flash",
    "GRB-3598 WeAct Studio STM32C011F6P6 Core Demo Board",
-   "GRB-3599 WeAct Studio STM32F103C8T6 Bluepill Plus ARM STM32 Minimum System Development Board Module",
-   "GRB-3600 WeAct Studio STM32F103CBT6 Bluepill Plus ARM STM32 Minimum System Development Board Module",
    "GRB-3601 WeAct Studio STM32F412RET6 Micropython Demo Board",
    "GRB-3603 WeAct Studio STM32G031F6P6  Core Demo Board",
    "GRB-3605 WeAct Studio STM32G431-Long Core Demo Board",
    "GRB-3607 WeAct Studio STM32H562RGT6 STM32H562RG STM32H562 STM32H5 STM32 Core Board Demo Board",
    "GRB-3608 WeAct Studio STM32H723VGT6-H723VG LCD Core Demo Board",
-   "GRB-3609 WeAct Studio STM32H743VIT6-LCD Demo Motherboard",
-   "GRB-3610 WeAct Studio STM32H750VBT6-LCD Demo Board, Core Development Board",
    "GRB-3611 WeAct Studio STM32H7R3Z8J6 480MHz Cortex M7 Development Board High Performance STM32",
    "GRB-3613 Wemos Wi-Fi and Bluetooth Battery ESP32 Development Board With 18650 Lithium Battery Shield",
    "GRB-3614 WiFi and Bluetooth Esp32 4MB Flash D1 R32 CH340G Development Board Micro USB",
@@ -5432,10 +5767,6 @@
    "GRB-4335 SX1278 LoRa Module Ra- 02 433MHZ Wireless Spread Spectrum Transmission",
    "GRB-4336 SX1278 Spread Spectrum Power Meter Reading Module 5km Wireless Transceiver Module",
    "GRB-4337 Unsoldered Lora 868MHz Shield for LILYGO T-SIM7000G Module",
-   "GRB-4338 Waveshare Core2021-HF Dual-Band LoRa Module, Based on LR2021 Transceiver Standard Version without header",
-   "GRB-4339 Waveshare Core2021-LF Dual-Band LoRa Module, Based on LR2021 Transceiver without Header",
-   "GRB-4340 Waveshare ESP32-S3 LoRa Development Board Integrates LR1121 Third-generation RF Chip HF Frequency version without USB Type-C adapter board + FFC cable",
-   "GRB-4341 Waveshare ESP32-S3 LoRa Development Board Integrates LR1121 Third-generation RF Chip LF Frequency Version without USB Type-C adapter board + FFC cable",
    "GRB-4342 Waveshare RP2040-LoRa-LF Vesion Development Board, Integrates SX1262 RF Chip with USB Type-C adapter board + FPC cable",
    "GRB-4343 Wireless Transmitter 433Mhz, Lora Shield for Leonardo,, UNO, Mega2560,, Duemilanove, Due",
    "GRB-4344 WM1302 LoRaWAN Gateway Module (SPI) - EU868, based on LoRa Concentrator Semtech SX1302",
@@ -5853,8 +6184,6 @@
   ],
   "Other ESP WIFI Modules": [
    "GRB-4767 30Pin ESP32 Expansion Board with Type-C USB and Micro USB Dual Interface for ESP32 ESP-32 ESP-32S Development Board",
-   "GRB-4768 Adafruit Assembled HUZZAH32 – ESP32 Feather Board with Stacking Headers",
-   "GRB-4769 Adafruit QT Py ESP32-S2 WiFi Dev Board with STEMMA QT",
    "GRB-4770 Adapter Breakout Board for ESP-32f ESP32 ESP-Wroom-32 Wireless Bluetooth Module",
    "GRB-4771 BIGTREETECH BTT ESP-01S WIFI Module ESP8266 for SKR Octopus Control Board",
    "GRB-4772 BIGTREETECH BTT ESP-07S Module for SKR Octopus Control Board",
@@ -6094,7 +6423,6 @@
    "GRB-5019 AC 220V PIR Security Motion Sensor Module",
    "GRB-5020 ACEBOTT Infrared Obstacle Avoidance Sensor Easy-Plug Compatible with ESP32/Arduino",
    "GRB-5021 ACEBOTT PIR Motion Sensor Easy-Plug",
-   "GRB-5022 Adafruit Infrared IR Remote Receiver - STEMMA JST PH 2mm",
    "GRB-5023 Adafruit Infrared IR Remote Transceiver - STEMMA JST PH 2mm - 940nm Emitter + 38KHz Receiver",
    "GRB-5024 Amphenol Advanced Sensors Thermopile IR Sensor, -20 To 100Deg C",
    "GRB-5025 Amphenol Advanced Sensors Ztp-135Lthermopile IR Sensor, -20 To 100Deg C",
@@ -6140,7 +6468,6 @@
    "GRB-5065 Hanyoung Nux PB-T10RP PNP Through Beam Photo Sensor",
    "GRB-5068 HC-SR505 Mini PIR Motion Sensor Infrared Detector",
    "GRB-5069 HM 612 Digital 6-Pin PIR Motion Sensor for Smart Light",
-   "GRB-5070 Holybro PMW3901 Optical Flow Sensor",
    "GRB-5071 HS-S01B-W, Infrared sensor  (Tracking Module)",
    "GRB-5072 HS-S02-L, Infrared Obstacle Avoidance Sensor",
    "GRB-5073 HS-S02A, Infrared Sensor (Obstacle avoidance module)",
@@ -6653,22 +6980,17 @@
    "GRB-5618 Muse Lab Lattice ECP5 FPGA RISC-V Development Board Colorlight i9 Module LFE5U Open Source Toolchain",
    "GRB-5619 Muse Lab nanoCH32V305 Development Board WCH RISC-V Dual TYPE-C Interface USB 2.0 High Speed LCD Interface SD Card Slot Open Source",
    "GRB-5620 Muse Lab WCH-LinkE Debugger Downloader Programmer RISC-V TYPE-C USB Interface Support SWD/Serial Port Support All WCH MCUs",
-   "GRB-5621 Sipeed Lichee RV Dock Allwinner D1 SoC - RISC-V Linux Development Kit",
-   "GRB-5622 Sipeed LicheePi 4A Risc-V TH1520 Linux SBC Development Board",
    "GRB-5623 Sipeed LicheeRV Nano (B) SG2002 AI Visual RISC-V Linux Development board ",
    "GRB-5624 Sipeed LicheeRV Nano (E) SG2002 Ethernet AI Visual RISC-V Linux Development board ",
    "GRB-5625 Sipeed LicheeRV Nano (W) SG2002 WIFI6 AI Visual RISC-V Linux Development board ",
    "GRB-5626 Sipeed LicheeRV Nano (WE) SG2002 WIFI6 Ethernet AI Visual RISC-V Linux Development board ",
-   "GRB-5627 Sipeed M1n Module AI Development Kit based on K210 (RISC-V)",
    "GRB-5631 VisionFive2 RISC-V Single Board Computer, StarFive JH7110 Processor with Integrated 3D GPU, base on Linux, 4GB RAM",
    "GRB-5632 VSDSquadron Mini – RISC-V Development Board 32-bit MCU Learning & Prototyping Board",
    "GRB-5633 VSDSquadron Pro-RISC-V Development Board , 32-bit MCU Learning & Prototyping Board",
    "GRB-5634 VSDSquadron RISC-V and VLSI Educational Board",
    "GRB-5635 Waveshare ESP32-P4-Module 16MB Core Board - Dual-Chip ESP32-P4 + ESP32-C6 with Wi-Fi 6 & Bluetooth 5.3 | 16MB Flash, LCD (MIPI) Interface for AI & Media",
    "GRB-5636 Waveshare ESP32-P4-Module 32MB Core Board - Dual-Chip ESP32-P4 + ESP32-C6 with Wi-Fi 6 & Bluetooth 5.3 | 32MB Flash, LCD (MIPI) Interface for AI & Media",
-   "GRB-5637 Waveshare ESP32-P4-WIFI6 3.5inch Smart Vision Development Board, Supports Wi-Fi 6 And BLE 5 without 3.7V Lithium Battery",
-   "GRB-5638 Waveshare Luckfox Pico Mini A RV1103 Linux Micro Development Board, Integrates ARM Cortex-A7/RISC-V MCU/NPU/ISP Processors",
-   "GRB-5641 WeAct CH584F CH584 Core Board WCH BLE 5.4 RISC-V"
+   "GRB-5638 Waveshare Luckfox Pico Mini A RV1103 Linux Micro Development Board, Integrates ARM Cortex-A7/RISC-V MCU/NPU/ISP Processors"
   ],
   "Robot Chassis": [
    "GRB-5643 Advance Metal Chassis 1 Durable Robotics Frame DIY Projects",
@@ -6709,9 +7031,6 @@
    "GRB-5680 DIY Robotics Kit | Build, Program & Play (STEM Educational Robotics Kit)- TheBoxingBots",
    "GRB-5681 EasyMech Warrior Chassis Basic Combo Kit",
    "GRB-5682 EasyMech Warrior Chassis Complete Combo Kit",
-   "GRB-5683 Hiwonder AiNex ROS Education AI Vision Humanoid Robot Powered by Raspberry Pi(Standard Kit,RPi 5 8GB)(HIWND-165)",
-   "GRB-5684 Hiwonder AiNex ROS Education AI Vision Humanoid Robot Powered by Raspberry Pi(Starter Kit,RPi 5 8GB)(HIWND-161)",
-   "GRB-5685 Hiwonder PuppyPi ROS Quadruped Robot with Raspberry Pi, Integrated with Large AI Model (ChatGPT)(Advanced / Raspberry Pi 5 8GB)",
    "GRB-5686 Keyestudio 3 in1 Beetlebot Robot Car For Arduino ESP32 STEM Education DIY Kit Compatible with LEGO+Projects",
    "GRB-5687 Keyestudio 4DOF Acrylic Toys Robot Mechanical Arm Claw Kit for Arduino DIY Robot",
    "GRB-5688 Keyestudio 4WD Mecanum Robot Car For Arduino STEM Smart DIY Robot Car Kit",
@@ -7182,15 +7501,6 @@
    "GRB-6247 ACEBOTT DHT11 Temperature and Humidity Sensor Easy-Plug Compatible with ESP32/Arduino",
    "GRB-6248 Adafruit BME688 - Temperature, Humidity, Pressure and Gas Sensor",
    "GRB-6249 Adafruit EMC2101 I2C PC Fan Controller and Temperature Sensor - STEMMA QT / Qwiic",
-   "GRB-6250 Adafruit HDC3021 Precision Temperature & Humidity Sensor - STEMMA QT / Qwiic",
-   "GRB-6251 Adafruit MLX90632 FIR Remote Thermal Temperature Sensor - Medical Grade STEMMA QT / Qwiic",
-   "GRB-6252 Adafruit MS8607 Pressure, Humidity, Temp Sensor",
-   "GRB-6253 Adafruit Sensirion SHT41 Temperature & Humidity Sensor",
-   "GRB-6254 Adafruit Sensirion SHT45 Precision Temperature & Humidity Sensor",
-   "GRB-6255 Adafruit Sensirion SHTC3 Temperature & Humidity Sensor - STEMMA QT / Qwiic",
-   "GRB-6256 Adafruit SHT41 Trinkey - USB Temperature and Humidity Sensor",
-   "GRB-6257 Adafruit SHT45 Trinkey - USB Temperature and Humidity Sensor with PTFE",
-   "GRB-6258 Adafruit TMP235 - Plug-and-Play STEMMA Analog Temperature Sensor - TMP235 ",
    "GRB-6259 AHT10 High Precision Digital Temperature & Humidity Sensor",
    "GRB-6260 AHT10 white shell built-in cotton core with card holder 1 meter",
    "GRB-6261 AHT20 white shell built-in cotton core with card holder 1 meter",
@@ -7313,7 +7623,6 @@
    "GRB-6383 ZY-BME280 Pressure, Temperature and Humidity Sensor Module"
   ],
   "TFT LCD Displays": [
-   "GRB-6384 Waveshare ESP32-S3 1.47inch 172×320 LCD display Development Board Type B Standard Version with 262K Display Color",
    "GRB-6385 Waveshare ESP32-S3 1.64inch 280×456 AMOLED Touch Display Development Board",
    "GRB-6386 Waveshare ESP32-S3 2.8inch Display Development Board Type B Without Touch, 480×640, IPS, 32-bit LX7 Dual-core Processor, ESP32 With Display",
    "GRB-6387 Waveshare RP2350-GEEK Development Board, Based On RP2350 Microcontroller"

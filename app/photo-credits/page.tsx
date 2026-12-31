@@ -13,7 +13,7 @@ export default function PhotoCreditsPage() {
       <Link href="/" className={`text-sm text-muted-foreground ${link}`}>Back to the shop</Link>
       <h1 className="mt-6 text-3xl font-bold text-foreground">Photo credits</h1>
       <p className="mt-3 max-w-prose leading-relaxed text-muted-foreground">
-        For some parts we show a free example photo from Wikimedia Commons, or from the open documentation of the Zephyr Project or Espressif. It shows the same type of part, and the one you get can look a little different. We changed each photo: we cut off its edges and resized it. Photos with an &ldquo;SA&rdquo; licence stay under that same licence.
+        For some parts we show a free example photo from Wikimedia Commons, or from the open documentation and projects of the makers. It shows the same type of part, and the one you get can look a little different. We changed each photo: we cut off its edges and resized it. Photos with an &ldquo;SA&rdquo; licence stay under that same licence.
       </p>
       <ul className="mt-8 divide-y divide-border border-y border-border">
         {photos.map(([key, p]) => (

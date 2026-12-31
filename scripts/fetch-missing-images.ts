@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFile
 import { join } from "node:path"
 import sharp from "sharp"
 import chosen from "./photos/chosen.json"
-import { addressOf, bigEnough, creditFrom, isAllowed, isLive, needsPhoto, pageOf, partBigEnough, recipe, SOURCES, thumbOf, type Choice } from "./photos/rules"
+import { addressOf, bigEnough, creditFrom, isAllowed, isLive, needsPhoto, pageOf, partBigEnough, plain, recipe, SOURCES, tally, thumbOf, type Choice } from "./photos/rules"
 
 const ROOT = join(import.meta.dirname, "..")
 const OUT = join(ROOT, "public/images/components")
@@ -23,7 +23,6 @@ const SIZE = 800
 const PAUSE = 1500
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
-const plain = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase()
 
 /** Waits as long as a busy server asks for, and gives up after a few tries. */
 async function get(url: string): Promise<Response> {
@@ -38,7 +37,8 @@ async function get(url: string): Promise<Response> {
 }
 
 type Credit = { by: string; license: string; licenseUrl: string }
-type Found = Credit & { address: string }
+/** Commons sends a smaller copy, so it also says how large the original is. */
+type Found = Credit & { address: string; original?: { width: number; height: number } }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: " " }
 const text = (html = "") => html.replace(/<[^>]+>/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
@@ -60,7 +60,7 @@ async function askCommons(files: string[]): Promise<Map<string, Found>> {
       const about = (name: string) => text(info.extmetadata[name]?.value)
       const license = about("LicenseShortName")
       found.set(page.title.slice("File:".length), {
-        address: thumbOf(info), by: about("Attribution") || about("Artist"), license: /^cc0$/i.test(license) ? "CC0" : license,
+        address: thumbOf(info), original: { width: info.width, height: info.height }, by: about("Attribution") || about("Artist"), license: /^cc0$/i.test(license) ? "CC0" : license,
         licenseUrl: about("LicenseUrl").replace(/^http:/, "https:"),
       })
     }
@@ -69,10 +69,10 @@ async function askCommons(files: string[]): Promise<Map<string, Found>> {
 }
 
 /** A square picture on white, with the empty edge around the part cut off. */
-async function makePicture(original: Buffer, crop?: number[]) {
+async function makePicture(original: Buffer, crop?: number[], size?: { width: number; height: number }) {
   let image = sharp(original).rotate().flatten({ background: "#fff" })
   const { data, info } = await image.toBuffer({ resolveWithObject: true })
-  if (!bigEnough(info)) throw new Error(`too small: ${info.width} x ${info.height}`)
+  if (!bigEnough(size ?? info)) throw new Error(`too small: ${info.width} x ${info.height}`)
   image = sharp(data)
   if (crop) {
     const [l, t, r, b] = [crop[0] * info.width, crop[1] * info.height, crop[2] * info.width, crop[3] * info.height].map(Math.round)
@@ -108,13 +108,13 @@ async function main() {
     const path = join(OUT, `${c.key}.webp`)
     try {
       if (c.skip) throw new Error(c.skip)
-      const found = c.from === "commons" ? commons.get(c.file) : { ...creditFrom(c.from)!, address: addressOf(c)! }
+      const found: Found | undefined = c.from === "commons" ? commons.get(c.file) : { ...creditFrom(c.from)!, address: addressOf(c)! }
       if (!found) throw new Error("not on Wikimedia Commons")
       if (!isAllowed(found.license)) throw new Error(`the licence "${found.license}" does not allow use in a shop`)
       if (!existsSync(path) || madeFrom.get(c.key) !== recipe(c)) {
         await wait(PAUSE)
-        writeFileSync(path, await makePicture(Buffer.from(await (await get(found.address)).arrayBuffer()), c.crop))
-        console.log(`${c.key} (${SOURCES[c.from as keyof typeof SOURCES].name})`)
+        writeFileSync(path, await makePicture(Buffer.from(await (await get(found.address)).arrayBuffer()), c.crop, found.original))
+        console.log(`${c.key} (${SOURCES[c.from].name})`)
       }
       listed.push({ key: c.key, title: c.title, by: c.by ?? found.by, license: found.license, licenseUrl: found.licenseUrl, source: pageOf(c), products: c.products })
     } catch (error) {
@@ -128,18 +128,14 @@ async function main() {
 
   const got = new Set(listed.flatMap((p) => p.products.map(plain)))
   const still = missing.filter((p) => !got.has(plain(p.name)))
-  const count = (from: string) => {
-    const photos = choices.filter((c) => c.from === from && keys.has(`${c.key}.webp`))
-    const names = new Set(photos.flatMap((c) => c.products.map(plain)))
-    return { photos: photos.length, products: missing.filter((p) => names.has(plain(p.name))).length }
-  }
+  const used = choices.filter((c) => keys.has(`${c.key}.webp`))
   const report = {
     ranAt: new Date().toISOString(), shop: SHOP,
     products: { total: items.length, withOwnPhoto: items.length - missing.length, withoutOwnPhoto: missing.length, gotFreePhoto: missing.length - still.length, stillWithoutPhoto: still.length },
-    bySource: Object.fromEntries(Object.entries(SOURCES).map(([from, { name }]) => [name, count(from)])),
+    bySource: tally(used, missing.map((p) => p.name)),
     notUsed: "Photos in other shops and on data sheet sites (robu.in, components101.com, robocraze.com, mouser.in, digikey.in) belong to those sites, and there is no permission to copy them.",
     failed,
-    photos: choices.filter((c) => keys.has(`${c.key}.webp`)).map((c) => ({ key: c.key, recipe: recipe(c) })),
+    photos: used.map((c) => ({ key: c.key, recipe: recipe(c) })),
     needOwnPhoto: Object.fromEntries([...Map.groupBy(still, (p) => p.category)].sort(([a], [b]) => a.localeCompare(b)).map(([category, list]) => [category, list.map((p) => `${p.id} ${p.name}`)])),
   }
   writeFileSync(REPORT, `${JSON.stringify(report, null, 1)}\n`)

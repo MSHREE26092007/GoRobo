@@ -1791,5 +1791,1300 @@
     "products": [
       "STMICROELECTRONICS Development Board, STM32F411VE MCU, On-Board ST-LINK/V2, MEMS Sensors, Eight LED's"
     ]
+  },
+  {
+    "key": "waveshare-esp32-c5-zero",
+    "title": "Waveshare ESP32-C5-Zero",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-C5-Zero/blob/0dc2567a87741639be311ff0d4a60f588f63b58f/assets/produce-01.webp",
+    "products": [
+      "Waveshare  ESP32-C5-Zero Mini Development Board without header"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-c6-lcd-085",
+    "title": "Waveshare ESP32-C6-LCD-0.85",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-C6-LCD-0.85/blob/b73e5629985866bce242931464f24154716fcaeb/assets/ESP32-C6-LCD-0.85-EN-1.webp",
+    "products": [
+      "Waveshare ESP32-C6 0.85 inch LCD Display Development Board, RISC-V Single-core Processor, 128 × 128 Resolution, Supports AI Speech Interaction, Online LLM Platforms, Dual Microphones, Wi-Fi 6, And Blu"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-c6-amoled-216",
+    "title": "Waveshare ESP32-C6-Touch-AMOLED-2.16",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.16/blob/955fffd9c1c352094706761b416807d871d6a7ba/docs/images/ESP32-C6-Touch-AMOLED-2.16.jpg",
+    "products": [
+      "Waveshare ESP32-C6 2.16inch AMOLED Display Touch Screen Development Board, 480 × 480 Resolution, 16.7M Color, Supports Dual Microphones, Wi-Fi 6 And BLE 5 without 3.7V Lithium Battery"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-p4-lcd-35",
+    "title": "Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-3.5/blob/bbc6e5c2c21aca92e08dd7c2b9a9cb771a1a238c/docs/images/esp32-p4-wifi6-touch-lcd-3.5.jpg",
+    "products": [
+      "Waveshare ESP32-P4-WIFI6 3.5inch Smart Vision Development Board, Supports Wi-Fi 6 And BLE 5 without 3.7V Lithium Battery"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-p4-lcd-43",
+    "title": "Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4.3/blob/da28106077ef6c514b75948d07173a9f218a9050/docs/images/esp32-p4-wifi6-touch-lcd-4.3.jpg",
+    "products": [
+      "Waveshare ESP32-P4 Wi-Fi 6 4.3\" Development Board with Capacitive Touch - 32MB PSRAM/Flash, Dual Microphones, ES8311 Codec, without OV5647 Camera",
+      "Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3-C - 4.3\" IPS Touch Display with OV5647 Camera, Wi-Fi 6 & BLE 5, AI Voice Development Board"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-p4-lcd-5",
+    "title": "Waveshare ESP32-P4-WIFI6-Touch-LCD-5",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-5/blob/3c7ec3151348d3cff08bf396617ce47b79a92400/docs/images/ESP32-P4-WIFI6-Touch-LCD-5.jpg",
+    "products": [
+      "Waveshare ESP32-P4-WIFI6 5inch 720 × 1280 Development Board with OV5647 Camera",
+      "Waveshare ESP32-P4-WIFI6 5inch 720 × 1280 Development Board without OV5647 Camera"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-audio",
+    "title": "Waveshare ESP32-S3-AUDIO-Board",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-AUDIO-Board/blob/c9307caaa05b5f9cfe42471e4936facbb93d23d4/docs/images/esp32-s3-audio-board.jpg",
+    "products": [
+      "Waveshare ESP32-S3 AI Smart Speaker Development Board"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-dualeye",
+    "title": "Waveshare ESP32-S3-DualEye-LCD-1.28",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-DualEye-LCD-1.28/blob/881551bb09f4768c951487969dc1fc33f356ad51/docs/images/esp32-s3-dualeye-touch-lcd-1.28.jpg",
+    "products": [
+      "Waveshare ESP32-S3 1.28inch Double Eye Round LCD AIoT Development Board with Touch",
+      "Waveshare ESP32-S3 1.28inch Double Eye Round LCD AIoT Development Board without Touch"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-lcd-085",
+    "title": "Waveshare ESP32-S3-LCD-0.85",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-LCD-0.85/blob/6fc190a0d5e89e4f4d5d5069c331311337f40f2e/assets/ESP32-S3-LCD-0.85-1.webp",
+    "products": [
+      "Waveshare ESP32-S3-LCD-0.85-EN Development Board - 0.85\" 128×128 IPS LCD, Dual Microphone Array, Surround RGB LEDs for AI Voice & Edge Computing"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-lcd-147",
+    "title": "Waveshare ESP32-S3-LCD-1.47",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-LCD-1.47/blob/219b25cf59f7538c82a8131c3e2446d3dec98b7a/docs/images/esp32-s3-lcd-1.47.jpg",
+    "products": [
+      "Waveshare ESP32-S3 1.47inch Display Development Board, 172×320, 262K Color, Up to 240MHz Frequency, Supports WiFi & Bluetooth, With Colorful RGB LED, ESP32 With Display"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-lcd-147b",
+    "title": "Waveshare ESP32-S3-LCD-1.47B",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-LCD-1.47B/blob/61051c7abe6c07e7559f4dcb481eee2c569871ac/docs/images/esp32-s3-lcd-1.47b.jpg",
+    "products": [
+      "Waveshare ESP32-S3 1.47inch 172×320 LCD display Development Board Type B Standard Version with 262K Display Color"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-lcd-316",
+    "title": "Waveshare ESP32-S3-LCD-3.16",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-LCD-3.16/blob/0297c4283cf07b780a0cd75292b403de94438440/docs/images/esp32-s3-lcd-3.16.jpg",
+    "products": [
+      "Waveshare ESP32-S3 3.16inch 320×820 Pixels 262K Color Display Development Board"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-lr1121",
+    "title": "Waveshare ESP32-S3-LR1121 LoRa board",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-LR1121-XF/blob/1a3b6989b65a709dde52f1005d8665820b984654/assets/Product-1.webp",
+    "products": [
+      "Waveshare ESP32-S3 LoRa Development Board Integrates LR1121 Third-generation RF Chip HF Frequency version without USB Type-C adapter board + FFC cable",
+      "Waveshare ESP32-S3 LoRa Development Board Integrates LR1121 Third-generation RF Chip LF Frequency Version without USB Type-C adapter board + FFC cable"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-pico",
+    "title": "Waveshare ESP32-S3-Pico",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-Pico/blob/f0d0562a53e2087eb14d646ff1daa791e47e0aa0/assets/Product-1.webp",
+    "products": [
+      "Waveshare ESP32-S3 Microcontroller, 2.4 GHz Wi-Fi Development Board, dual-core processor with frequency up to 240 MHz",
+      "Waveshare ESP32-S3 Microcontroller, 2.4 GHz Wi-Fi Development Board, dual-core processor with frequency up to 240 MHz with Pin Header"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-rgb-matrix",
+    "title": "Waveshare ESP32-S3-RGB-Matrix driver board",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/blob/6e92fbe4f982d078150fa901fcc48e3f19b59313/assets/Product-1.webp",
+    "products": [
+      "Waveshare ESP32-S3 RGB Matrix Driver Board, Onboard Dual Microphones Array, Supports 2.4 GHz Wi-Fi And Bluetooth 5 (BLE), Supports AI Voice Interaction"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-amoled-143",
+    "title": "Waveshare ESP32-S3-Touch-AMOLED-1.43",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43/blob/39154b69667ae35597c326768c9811de727f7e3f/docs/images/esp32-s3-touch-amoled-1.43.jpg",
+    "products": [
+      "Waveshare ESP32-S3 1.43inch AMOLED Display Development Board, 466×466, QSPI Interface Round Display, Accelerometer And Gyroscope Sensor without case"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-amoled-175",
+    "title": "Waveshare ESP32-S3-Touch-AMOLED-1.75",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75/blob/119f7c8907853ed73fcbf33f4452674d73cd53f7/docs/images/esp32-s3-touch-amoled-1.75.jpg",
+    "products": [
+      "Waveshare ESP32-S3 1.75inch AMOLED Round Touch Display Development Board"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-amoled-216",
+    "title": "Waveshare ESP32-S3-Touch-AMOLED-2.16",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/blob/73a358142681e2aca20a8d7f566864ae3ea98ef2/docs/images/esp32-s3-touch-amoled-2.16.jpg",
+    "products": [
+      "Waveshare ESP32-S3 2.16-inch 480 × 480 AMOLED Display Development Board (Battery Not Included)"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-lcd-154",
+    "title": "Waveshare ESP32-S3-Touch-LCD-1.54",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54/blob/cf676aa6351b7580c79f6d50a1a296a68e149273/assets/ESP32-S3-Touch-LCD-1.54-1.webp",
+    "products": [
+      "Waveshare ESP32-S3  240x240 262K Color 1.54inch LCD Display Board | Without Touch Control | No Battery",
+      "Waveshare ESP32-S3 1.54inch 240x240 262K Color LCD Display Development Board | With Touch Control | No Battery"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-lcd-169",
+    "title": "Waveshare ESP32-S3-Touch-LCD-1.69",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.69/blob/871646b3b88fafa0adb3c29887dfdc1cef02590e/docs/images/esp32-s3-touch-lcd-1.69.jpg",
+    "products": [
+      "Waveshare ESP32-S3 1.69inch Display Development Board, 240MHz Dual-Core Processor, 240×280 Pixels, Supports WiFi/Bluetooth, Micro LCD Display With ESP32-S3"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-lcd-35",
+    "title": "Waveshare ESP32-S3-Touch-LCD-3.5",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.5/blob/c7dc9f7877ae7533a2a2d71d1ad37fb1d87d01e6/docs/images/esp32-s3-touch-lcd-3.5-c-1.jpg",
+    "products": [
+      "Waveshare ESP32-S3 3.5inch Capacitive Touch Display Development Board, 320×480 Pixels, IPS Panel, 262K Color, Onboard Camera Interface, Supports Wi-Fi and Bluetooth 5 without case"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-lcd-35b",
+    "title": "Waveshare ESP32-S3-Touch-LCD-3.5B",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.5B/blob/3698bcafe6f6b331e45cd8a0d9d350ccc4e4f749/docs/images/ESP32-S3-Touch-LCD-3.5B-family.jpg",
+    "products": [
+      "Waveshare ESP32-S3 3.5inch 320×480P Capacitive Touch Display Development Board Type B"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-lcd-43",
+    "title": "Waveshare ESP32-S3-Touch-LCD-4.3",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4.3/blob/a15f116bd50d2ddd22d30c256780596679fcf788/assets/Product-1.webp",
+    "products": [
+      "Waveshare ESP32-S3 4.3inch Capacitive Touch Display Development Board, 800×480, 5-point Touch, 32-bit LX7 Dual-core Processor",
+      "Waveshare ESP32-S3 4.3inch Display Development Board, 800×480, Without Touch Function, 32-bit LX7 Dual-core Processor,"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-lcd-43b",
+    "title": "Waveshare ESP32-S3-Touch-LCD-4.3B",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4.3B/blob/9e1e8e301af49825c53a3e31cdd446d66467d1eb/assets/Product-1.webp",
+    "products": [
+      "Waveshare ESP32-S3 4.3B 800×480 5-point Touch LCD Development Board Type B without Case"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-86box",
+    "title": "Waveshare ESP32-S3-Touch-LCD-4B",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4B/blob/b065788346cb1b07bff4ebafa72f40789ba5e923/docs/images/esp32-s3-touch-lcd-4b.jpg",
+    "products": [
+      "Waveshare ESP32-S3 Smart 86 Box Development Board"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-lcd-5",
+    "title": "Waveshare ESP32-S3-Touch-LCD-5",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-5/blob/77252e5ebd2f1ff9b06e22d8693903c960652669/assets/Product-1.webp",
+    "products": [
+      "Waveshare ESP32-S3 5inch Display Development Board, 32-Bit LX7 Dual-Core Processor, ESP32 With 1024 X 600 Display Without Touch",
+      "Waveshare ESP32-S3 5inch Display Development Board, 32-Bit LX7 Dual-Core Processor, Up To 240MHz Frequency, With Onboard Antenna, ESP32 With 800x480 Display without touch"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-lcd-7",
+    "title": "Waveshare ESP32-S3-Touch-LCD-7",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-7/blob/067da21f8a7f0db5855fb433a385e29b7de16edd/assets/Product-1.webp",
+    "products": [
+      "Waveshare ESP32-S3 7inch Capacitive Touch Display Development Board, ESP32 With Display, 800×480, 5-point Touch, 32-bit LX7 Dual-core Processor, Supports WiFi  Bluetooth",
+      "Waveshare ESP32-S3 7inch Display Development Board, ESP32 With Display, 800×480, Without Touch Function, 32-bit LX7 Dual-core Processor, Up to 240MHz Frequency, Supports WiFi & Bluetooth"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-lcd-7b",
+    "title": "Waveshare ESP32-S3-Touch-LCD-7B",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-7B/blob/1317c3ccedd396a72944b5cd5be9363dde8c047c/assets/Product-1.webp",
+    "products": [
+      "Waveshare ESP32-S3 7inch 1024×600 Display Development Board Type B With Touch"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-epaper-154g",
+    "title": "Waveshare ESP32-S3-ePaper-1.54G",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-S3-ePaper-1.54G/blob/a92097f203643f58797d9a1e64cd4dcb98a1de65/assets/ESP32-S3-ePaper-1.54G-1.jpg",
+    "products": [
+      "Waveshare ESP32-S3 1.54inch e-Paper (G) AIoT Development Board, 200 × 200 Resolution, without 3.7V MX1.25 Lithium battery"
+    ]
+  },
+  {
+    "key": "waveshare-environment-6in1",
+    "title": "Waveshare Environment-X6-Sensor",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/Environment-X6-Sensor/blob/d36b005e5df0c5b7564f94d025daebbfe490ac7d/assets/Product-1.webp",
+    "products": [
+      "Waveshare Environment 6-in-1 Gas Sensor Module, Integrates Detection Of HCHO, TVOC, CO, IAQ, Temperature, And Humidity, Supports UART Control Interface"
+    ]
+  },
+  {
+    "key": "waveshare-rp2350-amoled-143",
+    "title": "Waveshare RP2350-Touch-AMOLED-1.43",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/RP2350-Touch-AMOLED-1.43/blob/e495519e1e8b9bd191877d5c692451d23d220564/docs/images/RP2350-Touch-AMOLED-1.43.jpg",
+    "products": [
+      "Waveshare RP2350 1.43inch AMOLED Display Development Board, 466×466, SPI Interface Round Display, Onboard Accelerometer And Gyroscope Sensor, RTC Chip without case"
+    ]
+  },
+  {
+    "key": "waveshare-rp2350-amoled-164",
+    "title": "Waveshare RP2350-Touch-AMOLED-1.64",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/RP2350-Touch-AMOLED-1.64/blob/14faf664d7ac61e82371ffc85687c1f277236ef0/docs/images/RP2350-Touch-AMOLED-1.64.jpg",
+    "products": [
+      "Waveshare RP2350 1.64inch AMOLED Display Development Board, 280×456, QSPI Interface, Onboard Accelerometer And Gyroscope Sensor"
+    ]
+  },
+  {
+    "key": "waveshare-rp2350-amoled-175",
+    "title": "Waveshare RP2350-Touch-AMOLED-1.75",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/RP2350-Touch-AMOLED-1.75/blob/87e0c5019dabf63de1a400d075a708d262254625/assets/Product-1.webp",
+    "products": [
+      "Waveshare RP2350 1.75inch 466×466 AMOLED Display Development Board supports 65K Color with Onboard Accelerometer/Gyroscope IMU Sensor"
+    ]
+  },
+  {
+    "key": "waveshare-rp2350-amoled-18",
+    "title": "Waveshare RP2350-Touch-AMOLED-1.8",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/RP2350-Touch-AMOLED-1.8/blob/0e90ffa26023251d7cc6404391b11ff3174e2bc8/docs/images/RP2350-Touch-AMOLED-1.8.jpg",
+    "products": [
+      "Waveshare RP2350 1.8inch 368×448 P AMOLED Touch Display Development Board with Accelerometer And Gyroscope Sensor"
+    ]
+  },
+  {
+    "key": "waveshare-rp2350-lcd-28c",
+    "title": "Waveshare RP2350-Touch-LCD-2.8C",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/RP2350-Touch-LCD-2.8C/blob/8ddda1991d0841b2ad83d89826bc6cba51e8ab49/assets/Product-1.webp",
+    "products": [
+      "Waveshare RP2350 2.8inch  480×480 Pixels Round Display Development Board"
+    ]
+  },
+  {
+    "key": "waveshare-rp2350-lcd-35",
+    "title": "Waveshare RP2350-Touch-LCD-3.5",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/RP2350-Touch-LCD-3.5/blob/c82c14715b03e32ed1ccc57703ce079ba88e9b59/assets/Product-1.webp",
+    "products": [
+      "Waveshare RP2350 3.5inch LCD Display Development Board, 320 × 480 Resolution, 65K Color, Dual-core And Dual-architecture Standard Version"
+    ]
+  },
+  {
+    "key": "waveshare-rp2350-usb-c",
+    "title": "Waveshare RP2350-USB-C",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/RP2350-USB-C/blob/774cbb1e8ecc9d5cc8474ba9feb90a0939047f3b/assets/Product-1.webp",
+    "products": [
+      "Waveshare RP2350-USB-C Microcontroller Development Board Based On Raspberry Pi RP2350A"
+    ]
+  },
+  {
+    "key": "waveshare-rp2350-zero-cm",
+    "title": "Waveshare RP2350-Zero-CM",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/RP2350-Zero-CM/blob/fd66fd7e9106a4de42d5f1a4dc42938b4aa9ac59/assets/Product-1.webp",
+    "products": [
+      "Waveshare RP2350-Zero-CM Mini Development Board, Dual-core And Dual-architecture, Onboard Type-C Male Port, Castellated Module"
+    ]
+  },
+  {
+    "key": "waveshare-core2021",
+    "title": "Waveshare Core2021 LoRa module",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/core2021-xf/blob/92dc63be8c6930b27cd1a52b7563aebb581aaa90/assets/Product-1.webp",
+    "products": [
+      "Waveshare Core2021-HF Dual-Band LoRa Module, Based on LR2021 Transceiver Standard Version without header",
+      "Waveshare Core2021-LF Dual-Band LoRa Module, Based on LR2021 Transceiver without Header"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-p4-core",
+    "title": "Waveshare ESP32-P4-Core board",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-P4-Platform/blob/6e2dc55584d7a51d46fec2b208807a496ffa6108/docs/images/esp32-p4-core-dev-kit.jpg",
+    "products": [
+      "Waveshare ESP32-P4-Core High-performance Development Board Supports USB OTG 2.0 HS without header"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-p4-pico",
+    "title": "Waveshare ESP32-P4-Pico",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/waveshareteam/ESP32-P4-Platform/blob/6e2dc55584d7a51d46fec2b208807a496ffa6108/docs/images/esp32-p4-pico.jpg",
+    "products": [
+      "Waveshare ESP32-P4-Pico High-Performance Development Board with headers"
+    ]
+  },
+  {
+    "key": "adafruit-qtpy-ch32v203",
+    "title": "Adafruit QT Py CH32V203",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-QT-Py-CH32V203-PCB/blob/c5c1580d9823d2f8923778530339179531d024f6/assets/5996.jpg",
+    "products": [
+      "Adafruit QT Py CH32V203 Dev Board with STEMMA QT"
+    ]
+  },
+  {
+    "key": "adafruit-feather-m0-adalogger",
+    "title": "Adafruit Feather M0 Adalogger",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-Feather-M0-Adalogger-PCB/blob/0147a7204c11ae57fc42c5424d5c700bcca875b2/assets/image.jpg",
+    "products": [
+      "Adafruit Feather M0 Adalogger"
+    ]
+  },
+  {
+    "key": "adafruit-feather-m0-bluefruit",
+    "title": "Adafruit Feather M0 Bluefruit LE",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-Feather-M0-Bluefruit-LE-PCB/blob/b2e0b3f2930568da3471d6c42cb4919d573d3481/assets/image.jpg",
+    "products": [
+      "Adafruit Feather M0 Bluefruit LE"
+    ]
+  },
+  {
+    "key": "adafruit-feather-m0-express",
+    "title": "Adafruit Feather M0 Express",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-Feather-M0-Express-PCB/blob/5017ef41885371f8a26ba1b8ab9dd700bd7ce655/assets/3403.jpg",
+    "products": [
+      "Adafruit Feather M0 Express - Designed for CircuitPython -ATSAMD21 Cortex-M0"
+    ]
+  },
+  {
+    "key": "adafruit-feather-328p",
+    "title": "Adafruit Feather 328P",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-Feather-328P-PCB/blob/62859c243921da2d1221681373356f1559855cbc/assets/image.jpg",
+    "products": [
+      "Adafruit Feather 328P ATmega328P 3.3V 8MHz Arduino Compatible Development Board with LiPo Battery Charging"
+    ]
+  },
+  {
+    "key": "adafruit-eyelights-driver",
+    "title": "Adafruit LED glasses driver",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-EyeLights-LED-Glasses-and-Driver-PCB/blob/413ce0dd8db9915a982eab83b68ea9a01c70db77/assets/5217.jpg",
+    "products": [
+      "Adafruit LED Glasses Driver - nRF52840 Sensor Board"
+    ]
+  },
+  {
+    "key": "adafruit-ens161",
+    "title": "Adafruit ENS161 gas sensor",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-ENS161-MOX-Gas-Sensor-PCB/blob/e86ce34b208d4d83c8f4cb945312f6c976704c81/assets/6431.jpg",
+    "products": [
+      "Adafruit ENS161 MOX Gas Sensor - STEMMA QT / Qwiic"
+    ]
+  },
+  {
+    "key": "adafruit-sgp41",
+    "title": "Adafruit SGP41 gas sensor",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-SGP41-Gas-Sensor-Breakout-PCB/blob/9c8e8c6d195e430a3537b0dca20fe7e310ece822/assets/6455.jpg",
+    "products": [
+      "Adafruit SGP41 Multi-Pixel Gas Sensor Breakout - VOC & NOx - STEMMA QT / Qwiic"
+    ]
+  },
+  {
+    "key": "adafruit-sgp30",
+    "title": "Adafruit SGP30 air quality sensor",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-SGP30-PCB/blob/7050ebded47a6c29e98e50ed1329a57262b66f66/assets/3709_STEMMA.jpg",
+    "products": [
+      "Adafruit SGP30 Air Quality Sensor Module VOC/eCO2"
+    ]
+  },
+  {
+    "key": "adafruit-fona-808",
+    "title": "Adafruit FONA 808 breakout",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-FONA-808-Breakout-PCB/blob/da32ad54c3895f2b397a972f241e2013f246f7c4/assets/image.jpg",
+    "products": [
+      "Adafruit FONA 808 - Mini Cellular GSM + GPS Breakout"
+    ]
+  },
+  {
+    "key": "adafruit-feather-huzzah",
+    "title": "Adafruit Feather HUZZAH ESP8266, headers not soldered",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-Feather-ESP8266-HUZZAH-PCB/blob/957300988eee7d15d71649fd4e2cb023a6584acb/assets/2821.jpg",
+    "products": [
+      "Adafruit Assembled Adafruit Feather HUZZAH with ESP8266 With Headers"
+    ]
+  },
+  {
+    "key": "adafruit-feather-esp32-c6",
+    "title": "Adafruit ESP32-C6 Feather",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-ESP32-C6-Feather-PCB/blob/7376e394a3a889550e0092d7dbe3bea453b309b3/assets/5933.jpg",
+    "products": [
+      "Adafruit ESP32-C6 Feather - STEMMA QT Adafruit ESP32-C6 Feather - STEMMA QT "
+    ]
+  },
+  {
+    "key": "adafruit-grove-featherwing",
+    "title": "Adafruit Grove and STEMMA QT FeatherWing",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-Grove-and-Stemma-QT-FeatherWing-PCB/blob/2815cb84b56f4e79c573aa0c641fadef878a512f/assets/5862.jpg",
+    "products": [
+      "Adafruit Grove and Stemma QT FeatherWing for all Feathers"
+    ]
+  },
+  {
+    "key": "adafruit-huzzah32",
+    "title": "Adafruit HUZZAH32 Feather, headers not soldered",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-HUZZAH32-ESP32-Feather-PCB/blob/e23514c6f9e124a60f9d1de6567c791561b43e73/assets/image.jpg",
+    "products": [
+      "Adafruit Assembled HUZZAH32 – ESP32 Feather Board with Stacking Headers",
+      "Adafruit HUZZAH32 – ESP32 Feather Board",
+      "Adafruit HUZZAH32 – ESP32 Feather Board (Pre-Soldered)"
+    ]
+  },
+  {
+    "key": "adafruit-itsybitsy-esp32",
+    "title": "Adafruit ItsyBitsy ESP32",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-ItsyBitsy-ESP32-PCB/blob/552bf913248863c3a8e1e96671081113e4072478/assets/5889.jpg",
+    "products": [
+      "Adafruit ItsyBitsy ESP32 - PCB Antenna - 8 MB Flash / 2 MB PSRAM"
+    ]
+  },
+  {
+    "key": "adafruit-metro-328",
+    "title": "Adafruit METRO 328",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-METRO-328-PCB/blob/1d635d70533c446c925ec77240370cfee4fba7ad/assets/image.jpg",
+    "products": [
+      "Adafruit METRO 328 Fully Assembled - Arduino IDE compatible - ATmega328"
+    ]
+  },
+  {
+    "key": "adafruit-neokey-trinkey",
+    "title": "Adafruit NeoKey Trinkey",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-NeoKey-Trinkey-PCB/blob/c6a77bea3980cbdd7b0163c4f5c0aa1f4dfe51e6/assets/5020.jpg",
+    "products": [
+      "Adafruit NeoKey Trinkey - USB NeoPixel Mechanical Key Switch"
+    ]
+  },
+  {
+    "key": "adafruit-pro-trinket-5v",
+    "title": "Adafruit Pro Trinket 5V",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-Pro-Trinket-PCBs/blob/8b181a70f0e2f6ba9ef7d983176a14ac0cc9c31a/assets/2000.jpg",
+    "products": [
+      "Adafruit Pro Trinket - 5V 16 MHz"
+    ]
+  },
+  {
+    "key": "adafruit-qtpy-esp32-s3",
+    "title": "Adafruit QT Py ESP32-S3",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-QT-Py-ESP32-S3-PCB/blob/333b35f9c77338d69816e542e7c6aa4db271d432/assets/5426.jpg",
+    "products": [
+      "Adafruit QT Py S3 with 2MB PSRAM WiFi Dev Board with STEMMA QT"
+    ]
+  },
+  {
+    "key": "adafruit-rotary-trinkey",
+    "title": "Adafruit Rotary Trinkey",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-Rotary-Trinkey-PCB/blob/b93b2aeaabbfbfd231eec6c88afc6694d4581410/assets/4964.jpg",
+    "products": [
+      "Adafruit Rotary Trinkey - USB NeoPixel Rotary Encoder"
+    ]
+  },
+  {
+    "key": "adafruit-qtpy-esp32-s2",
+    "title": "Adafruit QT Py ESP32-S2",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-QT-Py-ESP32-S2-PCB/blob/7df4eac2c0b9a73ba966766ae6027b0a4d8a6901/assets/5325.jpg",
+    "products": [
+      "Adafruit QT Py ESP32-S2 WiFi Dev Board with STEMMA QT"
+    ]
+  },
+  {
+    "key": "adafruit-ir-receiver",
+    "title": "Adafruit infrared remote receiver",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-Infrared-IR-Remote-Receiver-PCB/blob/ead85073a5f1e06c649a5f8e9a143e4ecd4e9333/assets/5939.jpg",
+    "products": [
+      "Adafruit Infrared IR Remote Receiver - STEMMA JST PH 2mm"
+    ]
+  },
+  {
+    "key": "adafruit-hdc3021",
+    "title": "Adafruit HDC3021 temperature and humidity sensor",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-HDC3021-Precision-Temperature-Humidity-Sensor-PCB/blob/c19db414e4e80d9613fda8acdfface82af903001/assets/5989.jpg",
+    "products": [
+      "Adafruit HDC3021 Precision Temperature & Humidity Sensor - STEMMA QT / Qwiic"
+    ]
+  },
+  {
+    "key": "adafruit-mlx90632",
+    "title": "Adafruit MLX90632 remote thermal sensor",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-MLX90632-FIR-Remote-Thermal-Temperature-Sensor-PCB/blob/928c728704680ccfc11515f2ec7113c8cb7d4224/assets/6403.jpg",
+    "products": [
+      "Adafruit MLX90632 FIR Remote Thermal Temperature Sensor - Medical Grade STEMMA QT / Qwiic"
+    ]
+  },
+  {
+    "key": "adafruit-ms8607",
+    "title": "Adafruit MS8607 pressure, humidity and temperature sensor",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-MS8607-PCB/blob/56dfd5af979fb63cff98ebcfe2170644b4439430/assets/board.png",
+    "products": [
+      "Adafruit MS8607 Pressure, Humidity, Temp Sensor"
+    ]
+  },
+  {
+    "key": "adafruit-shtc3",
+    "title": "Adafruit SHTC3 temperature and humidity sensor",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-SHTC3-PCB/blob/762d5a5d96ba72ec14e1fc05e32a3f5ce00cde7c/assets/4636.jpg",
+    "products": [
+      "Adafruit Sensirion SHTC3 Temperature & Humidity Sensor - STEMMA QT / Qwiic"
+    ]
+  },
+  {
+    "key": "adafruit-sht41-trinkey",
+    "title": "Adafruit SHT41 Trinkey",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-SHT4x-Trinkey-PCB/blob/56dc3b26c14a202ee8db53184b9ac5c2ba787e03/assets/5912.jpg",
+    "products": [
+      "Adafruit SHT41 Trinkey - USB Temperature and Humidity Sensor"
+    ]
+  },
+  {
+    "key": "adafruit-sht45-trinkey",
+    "title": "Adafruit SHT45 Trinkey",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-SHT4x-Trinkey-PCB/blob/56dc3b26c14a202ee8db53184b9ac5c2ba787e03/assets/5896.jpg",
+    "products": [
+      "Adafruit SHT45 Trinkey - USB Temperature and Humidity Sensor with PTFE"
+    ]
+  },
+  {
+    "key": "adafruit-tmp235",
+    "title": "Adafruit TMP235 analog temperature sensor",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-TMP235-PCB/blob/05afa047f2324ed06268ded1c27b741c86acedc8/assets/4686.jpg",
+    "products": [
+      "Adafruit TMP235 - Plug-and-Play STEMMA Analog Temperature Sensor - TMP235 "
+    ]
+  },
+  {
+    "key": "adafruit-sht45",
+    "title": "Adafruit SHT45 temperature and humidity sensor",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-SHT40-PCB/blob/40fe2b3aca1aaa3b2185d3d138e77d5b043a56e1/assets/5665.jpg",
+    "products": [
+      "Adafruit Sensirion SHT45 Precision Temperature & Humidity Sensor"
+    ]
+  },
+  {
+    "key": "adafruit-sht41",
+    "title": "Adafruit SHT41 temperature and humidity sensor",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/adafruit/Adafruit-SHT40-PCB/blob/40fe2b3aca1aaa3b2185d3d138e77d5b043a56e1/assets/5776.jpg",
+    "products": [
+      "Adafruit Sensirion SHT41 Temperature & Humidity Sensor"
+    ]
+  },
+  {
+    "key": "rak11300",
+    "title": "RAK11300 LoRa module",
+    "by": "RAKwireless",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/RAKWireless/RAK11300-AT-Command-Firmware/blob/9c48409a43620a828d653501d536473200aa33af/LICENSE",
+    "source": "https://github.com/RAKWireless/RAK11300-AT-Command-Firmware/blob/9c48409a43620a828d653501d536473200aa33af/assets/RAK11310.png",
+    "products": [
+      "RAKwireless WisBlock LoRa Module RAK11300 /800 MHz for EU868/RU864/IN865"
+    ]
+  },
+  {
+    "key": "sparkfun-neo-f10n",
+    "title": "SparkFun NEO-F10N GNSS breakout",
+    "by": "SparkFun Electronics",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://github.com/sparkfun/SparkFun_u-blox_NEO-F10N/blob/398e16d709963eb8a33e883a74eafd876ea6b4d7/docs/assets/img/GPS-24114-GNSS_L1_L5_Breakout_NEO-F10N_Bottom.jpg",
+    "products": [
+      "SparkFun GPS-24114 GNSS Dual-Band L1/L5 Breakout - NEO-F10N, SMA Antenna"
+    ]
+  },
+  {
+    "key": "weact-blackpill-at32",
+    "title": "WeAct BlackPill AT32F403ACGU7",
+    "by": "WeAct Studio",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.BlackPill/blob/9d0b48559bd01d83514e2a5d2e961e7d335d0464/LICENSE",
+    "source": "https://github.com/WeActStudio/WeActStudio.BlackPill/blob/9d0b48559bd01d83514e2a5d2e961e7d335d0464/Images/1.png",
+    "products": [
+      "WeAct Studio Learning Board Demo Board Ardiuno AT32F403ACGU7 BlackPill Core"
+    ]
+  },
+  {
+    "key": "weact-ch582f",
+    "title": "WeAct CH582F board",
+    "by": "WeAct Studio",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.WCH-BLE-Core/blob/ec2b04f0b47958b621b340502231b4bebc6013bb/LICENSE",
+    "source": "https://github.com/WeActStudio/WeActStudio.WCH-BLE-Core/blob/ec2b04f0b47958b621b340502231b4bebc6013bb/Images/1.png",
+    "products": [
+      "WeAct Studio CH582F motherboard WCH BLE 4.2 5.0 RISC-V"
+    ]
+  },
+  {
+    "key": "weact-ch592f",
+    "title": "WeAct CH592F board",
+    "by": "WeAct Studio",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.WCH-BLE-Core/blob/ec2b04f0b47958b621b340502231b4bebc6013bb/LICENSE",
+    "source": "https://github.com/WeActStudio/WeActStudio.WCH-BLE-Core/blob/ec2b04f0b47958b621b340502231b4bebc6013bb/Images/2.png",
+    "products": [
+      "WeAct Studio CH592F RISC-V Core BLE5.4 Wireless MCU WCH Demo Board"
+    ]
+  },
+  {
+    "key": "weact-ch584f",
+    "title": "WeAct CH584F board",
+    "by": "WeAct Studio",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.WCH-BLE-Core/blob/ec2b04f0b47958b621b340502231b4bebc6013bb/LICENSE",
+    "source": "https://github.com/WeActStudio/WeActStudio.WCH-BLE-Core/blob/ec2b04f0b47958b621b340502231b4bebc6013bb/Images/3.png",
+    "products": [
+      "WeAct CH584F CH584 Core Board WCH BLE 5.4 RISC-V"
+    ]
+  },
+  {
+    "key": "weact-bluepill-plus",
+    "title": "WeAct BluePill-Plus board, front and back",
+    "by": "WeAct Studio",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.BluePill-Plus-GD32/blob/a653ff3dea6693e29d70c52a27daba32d889332b/LICENSE",
+    "source": "https://github.com/WeActStudio/WeActStudio.BluePill-Plus-GD32/blob/a653ff3dea6693e29d70c52a27daba32d889332b/Images/BluePillPlus.jpg",
+    "products": [
+      "WeAct Studio BlueBill Plus Learning Board GD32F103CBT6 Instead of STM32F103C8T6",
+      "WeAct Studio STM32F103C8T6 Bluepill Plus ARM STM32 Minimum System Development Board Module",
+      "WeAct Studio STM32F103CBT6 Bluepill Plus ARM STM32 Minimum System Development Board Module"
+    ]
+  },
+  {
+    "key": "weact-bluepill-plus-ch32",
+    "title": "WeAct BluePill-Plus CH32 board, front and back",
+    "by": "WeAct Studio",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.BluePill-Plus-CH32/blob/0e4cadd52224f5e540a9932484eee93c8cd555b5/LICENSE",
+    "source": "https://github.com/WeActStudio/WeActStudio.BluePill-Plus-CH32/blob/0e4cadd52224f5e540a9932484eee93c8cd555b5/Images/BluePillPlus.jpg",
+    "products": [
+      "WeAct Studio CH32V203C8T6 RISC-V Low Power Core Demo Board"
+    ]
+  },
+  {
+    "key": "weact-ministm32h7",
+    "title": "WeAct MiniSTM32H7xx board",
+    "by": "WeAct Studio",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.MiniSTM32H7B0/blob/853339cb0effbeb0592268e0864e93d51e92df27/LICENSE",
+    "source": "https://github.com/WeActStudio/WeActStudio.MiniSTM32H7B0/blob/853339cb0effbeb0592268e0864e93d51e92df27/Images/STM32H7xx_1.jpg",
+    "products": [
+      "WeAct Studio STM32H743VIT6-LCD Demo Motherboard",
+      "WeAct Studio STM32H750VBT6-LCD Demo Board, Core Development Board"
+    ]
+  },
+  {
+    "key": "cuav-neo-3-pro",
+    "title": "CUAV NEO 3 Pro GNSS module",
+    "by": "Holybro and CUAV, for the PX4 documentation",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://github.com/PX4/PX4-Autopilot/blob/76481e5c621991640a3a2c09e56fd607ce8fc2b5/docs/assets/hardware/gps/cuav_gps_neo3/neo_3pro.jpg",
+    "products": [
+      "CUAV NEO 3 Pro GPS Module | GNSS U-BLOX M9N CAN BUS"
+    ]
+  },
+  {
+    "key": "holybro-m9n",
+    "title": "Holybro M9N GPS",
+    "by": "Holybro and CUAV, for the PX4 documentation",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://github.com/PX4/PX4-Autopilot/blob/76481e5c621991640a3a2c09e56fd607ce8fc2b5/docs/assets/hardware/gps/holybro_m9n_gps.jpg",
+    "products": [
+      "Holybro M9N GPS with Standard Connector"
+    ]
+  },
+  {
+    "key": "holybro-f9p-base",
+    "title": "Holybro H-RTK F9P base",
+    "by": "Holybro and CUAV, for the PX4 documentation",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://github.com/PX4/PX4-Autopilot/blob/76481e5c621991640a3a2c09e56fd607ce8fc2b5/docs/assets/hardware/gps/rtk_holybro_h-rtk-f9p_all_label.jpg",
+    "products": [
+      "Holybro H-RTK F9P Base station"
+    ]
+  },
+  {
+    "key": "cuav-p8-radio",
+    "title": "CUAV P8 radios",
+    "by": "Holybro and CUAV, for the PX4 documentation",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://github.com/PX4/PX4-Autopilot/blob/76481e5c621991640a3a2c09e56fd607ce8fc2b5/docs/assets/hardware/telemetry/cuav_p8_hero.png",
+    "products": [
+      "CUAV P8 Radio Telemetry (Sky and Base unit)"
+    ]
+  },
+  {
+    "key": "holybro-microhard-p900",
+    "title": "Holybro Microhard P900 radio",
+    "by": "Holybro and CUAV, for the PX4 documentation",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://github.com/PX4/PX4-Autopilot/blob/76481e5c621991640a3a2c09e56fd607ce8fc2b5/docs/assets/hardware/telemetry/holybro_microhard.jpg",
+    "products": [
+      "Holybro Microhard Telemetry Radio P900 (Only One Radio)"
+    ]
+  },
+  {
+    "key": "holybro-pmw3901",
+    "title": "Holybro PMW3901 optical flow sensor",
+    "by": "Holybro and CUAV, for the PX4 documentation",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://github.com/PX4/PX4-Autopilot/blob/76481e5c621991640a3a2c09e56fd607ce8fc2b5/docs/assets/hardware/sensors/pmw3901/holybro-pmw3901-1.jpg",
+    "products": [
+      "Holybro PMW3901 Optical Flow Sensor"
+    ]
+  },
+  {
+    "key": "hiwonder-mentorpi-a1",
+    "title": "Hiwonder MentorPi with Ackermann steering",
+    "by": "Hiwonder",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Hiwonder/MentorPi-ROS/blob/ce87d366499708691af16848f8d0a3ebbd1b4d2c/LICENSE",
+    "source": "https://github.com/Hiwonder/MentorPi-ROS/blob/ce87d366499708691af16848f8d0a3ebbd1b4d2c/sources/images/1.png",
+    "products": [
+      "Hiwonder MentorPi A1 Ackerman Monocular Depth Camera Version/ Without Raspberry Pi 5"
+    ]
+  },
+  {
+    "key": "hiwonder-turbopi",
+    "title": "Hiwonder TurboPi",
+    "by": "Hiwonder",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Hiwonder/TurboPi/blob/88ee2a5b683ddf2f6698abc6f666a55f3e361608/LICENSE",
+    "source": "https://github.com/Hiwonder/TurboPi/blob/88ee2a5b683ddf2f6698abc6f666a55f3e361608/sources/images/image.png",
+    "products": [
+      "Hiwonder TurboPi Raspberry Pi 5 Omnidirectional Mecanum Wheels Robot Car Kit with Camera, Open Source, Python for Beginners, Without Raspberry Pi5 8GB"
+    ]
+  },
+  {
+    "key": "hiwonder-jetarm",
+    "title": "Hiwonder JetArm",
+    "by": "Hiwonder",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Hiwonder/JetArm-ROS/blob/b1c5dc5211a56c36403bec392c2a95ed32008712/LICENSE",
+    "source": "https://github.com/Hiwonder/JetArm-ROS/blob/b1c5dc5211a56c36403bec392c2a95ed32008712/sources/jetarm%201.png",
+    "products": [
+      "Hiwonder JetArm ROS1/ROS2 3D Vision Robot Arm, with Multimodal AI Model (ChatGPT), AI Voice Interaction and Vision Recognition, Tracking & Sorting, starter kit Without Jetson Controller"
+    ]
+  },
+  {
+    "key": "hiwonder-jetauto",
+    "title": "Hiwonder JetAuto",
+    "by": "Hiwonder",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Hiwonder/JetAuto/blob/89781d1b775d7b1093870c3bf53955eef3086ee0/LICENSE",
+    "source": "https://github.com/Hiwonder/JetAuto/blob/89781d1b775d7b1093870c3bf53955eef3086ee0/source/01.png",
+    "products": [
+      "Hiwonder JetAuto Starter Kit/ with Raspberry Pi 5 8GB"
+    ]
+  },
+  {
+    "key": "hiwonder-puppypi",
+    "title": "Hiwonder PuppyPi",
+    "by": "Hiwonder",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Hiwonder/PuppyPi-ROS/blob/3938220efa06c36ef1646c8a1163fc4004ebc6bf/LICENSE",
+    "source": "https://github.com/Hiwonder/PuppyPi-ROS/blob/3938220efa06c36ef1646c8a1163fc4004ebc6bf/sources/images/image.webp",
+    "products": [
+      "Hiwonder PuppyPi ROS Quadruped Robot with Raspberry Pi, Integrated with Large AI Model (ChatGPT)(Advanced / Raspberry Pi 5 8GB)",
+      "Hiwonder PuppyPi Standard Kit/ With Raspberry Pi 4B 4GB"
+    ]
+  },
+  {
+    "key": "hiwonder-ainex",
+    "title": "Hiwonder AiNex",
+    "by": "Hiwonder",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Hiwonder/ainex/blob/3a5149ac39bc0da1f0e3489c33b8b0840319c119/LICENSE",
+    "source": "https://github.com/Hiwonder/ainex/blob/3a5149ac39bc0da1f0e3489c33b8b0840319c119/sources/ainex%203.png",
+    "products": [
+      "Hiwonder AiNex ROS Education AI Vision Humanoid Robot Powered by Raspberry Pi(Standard Kit,RPi 5 8GB)(HIWND-165)",
+      "Hiwonder AiNex ROS Education AI Vision Humanoid Robot Powered by Raspberry Pi(Starter Kit,RPi 5 8GB)(HIWND-161)",
+      "Hiwonder AiNex Standard Kit / With Raspberry Pi 4B 4GB"
+    ]
+  },
+  {
+    "key": "lilygo-t-dongle-s2",
+    "title": "LilyGO T-Dongle-S2",
+    "by": "LILYGO",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Xinyuan-LilyGO/T-Dongle-ESP32S2/blob/86471ffc844bc619515af97d3a61d7e9daf7f327/LICENSE",
+    "source": "https://github.com/Xinyuan-LilyGO/T-Dongle-ESP32S2/blob/86471ffc844bc619515af97d3a61d7e9daf7f327/image/T-Dongle.jpg",
+    "products": [
+      "LILYGO T-Dongle ESP32-S2 Development Board Wireless WIFI Module"
+    ]
+  },
+  {
+    "key": "lilygo-t-touch-bar",
+    "title": "LilyGO T-Touch Bar",
+    "by": "LILYGO",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Xinyuan-LilyGO/T-Touch_Bar/blob/85c418abc47400be284a86de2a5c631a577dcd79/LICENSE",
+    "source": "https://github.com/Xinyuan-LilyGO/T-Touch_Bar/blob/85c418abc47400be284a86de2a5c631a577dcd79/image/T-TouchBar_EN-1.jpg",
+    "products": [
+      "LILYGO® T-Touch Bar ESP32-S3 Touch Display Bar Development Board ESP32-S3R8 WiFi Bluetooth Module Magnetic Round USB Connector"
+    ]
+  },
+  {
+    "key": "sipeed-lichee-nano",
+    "title": "Sipeed Lichee Nano",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/lichee/assets/Nano/Nano_3.jpg",
+    "products": [
+      "Sipeed Lichee Nano Linux Development Board 16M Flash Version"
+    ]
+  },
+  {
+    "key": "sipeed-lichee-zero",
+    "title": "Sipeed Lichee Pi Zero",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/lichee/assets/Zero/Zero_5.jpg",
+    "products": [
+      "Sipeed Lichee Pi Zero"
+    ]
+  },
+  {
+    "key": "sipeed-lichee-rv-dock",
+    "title": "Sipeed Lichee RV Dock",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/lichee/assets/RV/RV-Dock.jpg",
+    "products": [
+      "Sipeed Lichee RV Dock Allwinner D1 SoC - RISC-V Linux Development Kit"
+    ]
+  },
+  {
+    "key": "sipeed-rv-d1",
+    "title": "Sipeed Lichee RV module with the D1 chip",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/lichee/assets/RV/D1-4.png",
+    "products": [
+      "Sipeed RV D1 1 GB Compute Module (Allwinner D1, USB-C, TF-Card Slot)"
+    ]
+  },
+  {
+    "key": "sipeed-m1-dock",
+    "title": "Sipeed M1 Dock board",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/maix/assets/dk_board/maix_dock/Dan_Dock.png",
+    "products": [
+      "Sipeed M1 dock suit ( M1 dock + 2.4 inch LCD + OV2640 ) K210 Dev. Board for Edge Computing"
+    ]
+  },
+  {
+    "key": "sipeed-maix-ii-dock",
+    "title": "Sipeed MAIX-II Dock",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/maixII/M2/asserts/m2dock.jpg",
+    "products": [
+      "Sipeed Maix II M2 Dock Artificial Intelligence Linux Python AI Vision Devlopment Board"
+    ]
+  },
+  {
+    "key": "sipeed-m4c-hat",
+    "title": "Sipeed M4C HAT",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/maixIV/assets/m4chat/DSC07556.JPG",
+    "products": [
+      "Sipeed Maix M4C-Hat Development Board"
+    ]
+  },
+  {
+    "key": "sipeed-m1n",
+    "title": "Sipeed M1n module",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/maix/assets/m1n/M1n.png",
+    "products": [
+      "Sipeed M1n Module AI Development Kit based on K210 (RISC-V)"
+    ]
+  },
+  {
+    "key": "sipeed-m0sense",
+    "title": "Sipeed M0sense",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/maixzero/sense/assets/start/m0sense_start.jpg",
+    "products": [
+      "Sipeed M0Sense AIOT development board"
+    ]
+  },
+  {
+    "key": "sipeed-tang-nano-1k",
+    "title": "Sipeed Tang Nano 1K",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/assets/Tang/Nano-1K/nano-1k.png",
+    "products": [
+      "Sipeed Tang nano 1k Core board based on Gowin"
+    ]
+  },
+  {
+    "key": "sipeed-tang-nano-9k",
+    "title": "Sipeed Tang Nano 9K",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/tang/Tang-Nano-9K/nano_9k/blink.webp",
+    "products": [
+      "Sipeed Tang nano 9K Core board based on Gowin"
+    ]
+  },
+  {
+    "key": "sipeed-tang-nano-20k",
+    "title": "Sipeed Tang Nano 20K",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/tang/tang-nano-20k/assets/nano_20k/tang_nano_20k_3920_top.png",
+    "products": [
+      "Sipeed Tang Nano 20K FPGA devlopment board"
+    ]
+  },
+  {
+    "key": "sipeed-tang-primer-20k",
+    "title": "Sipeed Tang Primer 20K core board",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/tang/tang-primer-20k/assets/primer_20k.png",
+    "products": [
+      "Sipeed TANG PriMER 20K FPGA Dev. Board"
+    ]
+  },
+  {
+    "key": "sipeed-tang-primer-25k",
+    "title": "Sipeed Tang Primer 25K core board",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/tang/tang-primer-25k/assets/25k_45.jpg",
+    "products": [
+      "Sipeed Tang Primer 25K Core Board GOWIN GW5A RISCV FPGA Development Board PMOD SDRAM",
+      "Sipeed Tang Primer 25K GOWIN GW5A RISCV FPGA Development Board PMOD SDRAM"
+    ]
+  },
+  {
+    "key": "sipeed-tang-primer-25k-dock",
+    "title": "Sipeed Tang Primer 25K with its dock",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/tang/tang-primer-25k/assets/25k_dock_45.jpg",
+    "products": [
+      "Sipeed Tang Primer 25K Dock GOWIN GW5A RISCV FPGA Development Board PMOD SDRAM"
+    ]
+  },
+  {
+    "key": "sipeed-tang-mega-138k",
+    "title": "Sipeed Tang Mega 138K Dock",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/tang/tang-mega-138k/assets/mega_138k_top.jpg",
+    "products": [
+      "Sipeed Tang Mega 138K Dock GOWIN GW5AST RISCV FPGA Development Board"
+    ]
+  },
+  {
+    "key": "sipeed-tang-mega-60k",
+    "title": "Sipeed Tang Mega 60K Dock",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/tang/tang-mega-60k/assets/mega_60k_top.png",
+    "products": [
+      "Sipeed Tang Mega 60K Dock GOWIN GW5AST RISCV FPGA Development Board"
+    ]
+  },
+  {
+    "key": "sipeed-tang-pmod-kit",
+    "title": "Sipeed Tang PMOD modules",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/tang/tang-PMOD/assets/PMOD-all.jpg",
+    "products": [
+      "Sipeed Tang FPGA PMOD Basic Kit Module"
+    ]
+  },
+  {
+    "key": "espressif-esp32-s3-box-3b",
+    "title": "Espressif ESP32-S3-BOX-3B, everything in the kit",
+    "by": "Espressif Systems",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/espressif/esp-box/blob/aae1b7a6d193d968cf53e42f291a60c4ca1c622c/docs/_static/_get_started_static/ESP32_S3_BOX_3B_KitFigure.png",
+    "products": [
+      "Espressif ESP32-S3-BOX-3B Open-Source AIoT Evaluation Kit"
+    ]
+  },
+  {
+    "key": "espressif-esp32-ethernet-kit",
+    "title": "Espressif ESP32-Ethernet-Kit V1.2, boards A and B",
+    "by": "Espressif Systems",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://github.com/espressif/esp-dev-kits/blob/aaa12ed05912ef3cda43debe8e4a45f06781da18/docs/_static/esp32-ethernet-kit/esp32-ethernet-kit-v1.2.jpg",
+    "products": [
+      "Espressif ESP32-Ethernet-Kit-VE Development Board"
+    ]
+  },
+  {
+    "key": "sipeed-lichee-pi-4a",
+    "title": "Sipeed LicheePi 4A",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/lichee/th1520/lpi4a/assets/unbox/package_v1board.jpg",
+    "products": [
+      "Sipeed LicheePi 4A Risc-V TH1520 Linux SBC Development Board"
+    ]
   }
 ]
