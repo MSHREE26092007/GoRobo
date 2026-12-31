@@ -2919,7 +2919,8 @@
     "title": "RAK11300 LoRa module",
     "products": [
       "RAKwireless WisBlock LoRa Module RAK11300 /800 MHz for EU868/RU864/IN865"
-    ]
+    ],
+    "skip": "a computer rendering, not a photo"
   },
   {
     "key": "sparkfun-neo-f10n",
@@ -2943,7 +2944,8 @@
       0.2,
       0.985,
       0.82
-    ]
+    ],
+    "skip": "a computer rendering, not a photo"
   },
   {
     "key": "weact-ch582f",
@@ -2958,7 +2960,8 @@
       0.2,
       0.965,
       0.82
-    ]
+    ],
+    "skip": "a computer rendering, not a photo"
   },
   {
     "key": "weact-ch592f",
@@ -2973,7 +2976,8 @@
       0.2,
       0.965,
       0.82
-    ]
+    ],
+    "skip": "a computer rendering, not a photo"
   },
   {
     "key": "weact-ch584f",
@@ -2988,7 +2992,8 @@
       0.15,
       0.965,
       0.85
-    ]
+    ],
+    "skip": "a computer rendering, not a photo"
   },
   {
     "key": "weact-bluepill-plus",
@@ -3005,7 +3010,8 @@
       0.22,
       1,
       0.95
-    ]
+    ],
+    "skip": "a computer rendering, not a photo"
   },
   {
     "key": "weact-bluepill-plus-ch32",
@@ -3020,7 +3026,8 @@
       0.22,
       1,
       0.95
-    ]
+    ],
+    "skip": "a computer rendering, not a photo"
   },
   {
     "key": "weact-ministm32h7",
@@ -3036,7 +3043,8 @@
       0.2,
       1,
       1
-    ]
+    ],
+    "skip": "a computer rendering, not a photo"
   },
   {
     "key": "cuav-neo-3-pro",
@@ -3305,7 +3313,7 @@
   {
     "key": "sipeed-tang-nano-1k",
     "from": "sipeed/sipeed_wiki",
-    "file": "docs/hardware/assets/Tang/Nano-1K/nano-1k.png",
+    "file": "docs/hardware/en/tang/Tang-Nano-1K/assets/1k-1.jpg",
     "title": "Sipeed Tang Nano 1K",
     "products": [
       "Sipeed Tang nano 1k Core board based on Gowin"
@@ -3333,12 +3341,13 @@
     "title": "Sipeed Tang Nano 20K",
     "products": [
       "Sipeed Tang Nano 20K FPGA devlopment board"
-    ]
+    ],
+    "skip": "a computer rendering, not a photo"
   },
   {
     "key": "sipeed-tang-primer-20k",
     "from": "sipeed/sipeed_wiki",
-    "file": "docs/hardware/zh/tang/tang-primer-20k/assets/primer_20k.png",
+    "file": "docs/hardware/zh/tang/tang-primer-20k/assets/20k_core.jpg",
     "title": "Sipeed Tang Primer 20K core board",
     "products": [
       "Sipeed TANG PriMER 20K FPGA Dev. Board"

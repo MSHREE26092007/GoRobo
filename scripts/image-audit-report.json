@@ -1,12 +1,12 @@
 {
- "ranAt": "2026-12-31T06:50:28.149Z",
+ "ranAt": "2026-12-31T06:53:08.626Z",
  "shop": "https://go-robo.vercel.app",
  "products": {
   "total": 6643,
   "withOwnPhoto": 314,
   "withoutOwnPhoto": 6329,
-  "gotFreePhoto": 420,
-  "stillWithoutPhoto": 5909
+  "gotFreePhoto": 408,
+  "stillWithoutPhoto": 5921
  },
  "bySource": {
   "Zephyr Project": {
@@ -50,12 +50,12 @@
    "products": 6
   },
   "RAKwireless": {
-   "photos": 1,
-   "products": 1
+   "photos": 0,
+   "products": 0
   },
   "Sipeed": {
-   "photos": 19,
-   "products": 20
+   "photos": 18,
+   "products": 19
   },
   "SparkFun Electronics": {
    "photos": 1,
@@ -70,8 +70,8 @@
    "products": 51
   },
   "WeAct Studio": {
-   "photos": 7,
-   "products": 10
+   "photos": 0,
+   "products": 0
   },
   "Muse Lab": {
    "photos": 1,
@@ -613,6 +613,81 @@
    "reason": "has labels or advertising text on it",
    "products": [
     "STMICROELECTRONICS Discovery Kit, STM32F746NG MCU, On-Board Debugger, 4.3\" Capacitive Touch LCD-TFT"
+   ]
+  },
+  {
+   "key": "rak11300",
+   "source": "RAKWireless/RAK11300-AT-Command-Firmware",
+   "reason": "a computer rendering, not a photo",
+   "products": [
+    "RAKwireless WisBlock LoRa Module RAK11300 /800 MHz for EU868/RU864/IN865"
+   ]
+  },
+  {
+   "key": "weact-blackpill-at32",
+   "source": "WeActStudio/WeActStudio.BlackPill",
+   "reason": "a computer rendering, not a photo",
+   "products": [
+    "WeAct Studio Learning Board Demo Board Ardiuno AT32F403ACGU7 BlackPill Core"
+   ]
+  },
+  {
+   "key": "weact-ch582f",
+   "source": "WeActStudio/WeActStudio.WCH-BLE-Core",
+   "reason": "a computer rendering, not a photo",
+   "products": [
+    "WeAct Studio CH582F motherboard WCH BLE 4.2 5.0 RISC-V"
+   ]
+  },
+  {
+   "key": "weact-ch592f",
+   "source": "WeActStudio/WeActStudio.WCH-BLE-Core",
+   "reason": "a computer rendering, not a photo",
+   "products": [
+    "WeAct Studio CH592F RISC-V Core BLE5.4 Wireless MCU WCH Demo Board"
+   ]
+  },
+  {
+   "key": "weact-ch584f",
+   "source": "WeActStudio/WeActStudio.WCH-BLE-Core",
+   "reason": "a computer rendering, not a photo",
+   "products": [
+    "WeAct CH584F CH584 Core Board WCH BLE 5.4 RISC-V"
+   ]
+  },
+  {
+   "key": "weact-bluepill-plus",
+   "source": "WeActStudio/WeActStudio.BluePill-Plus-GD32",
+   "reason": "a computer rendering, not a photo",
+   "products": [
+    "WeAct Studio BlueBill Plus Learning Board GD32F103CBT6 Instead of STM32F103C8T6",
+    "WeAct Studio STM32F103C8T6 Bluepill Plus ARM STM32 Minimum System Development Board Module",
+    "WeAct Studio STM32F103CBT6 Bluepill Plus ARM STM32 Minimum System Development Board Module"
+   ]
+  },
+  {
+   "key": "weact-bluepill-plus-ch32",
+   "source": "WeActStudio/WeActStudio.BluePill-Plus-CH32",
+   "reason": "a computer rendering, not a photo",
+   "products": [
+    "WeAct Studio CH32V203C8T6 RISC-V Low Power Core Demo Board"
+   ]
+  },
+  {
+   "key": "weact-ministm32h7",
+   "source": "WeActStudio/WeActStudio.MiniSTM32H7B0",
+   "reason": "a computer rendering, not a photo",
+   "products": [
+    "WeAct Studio STM32H743VIT6-LCD Demo Motherboard",
+    "WeAct Studio STM32H750VBT6-LCD Demo Board, Core Development Board"
+   ]
+  },
+  {
+   "key": "sipeed-tang-nano-20k",
+   "source": "sipeed/sipeed_wiki",
+   "reason": "a computer rendering, not a photo",
+   "products": [
+    "Sipeed Tang Nano 20K FPGA devlopment board"
    ]
   }
  ],
@@ -1518,40 +1593,8 @@
    "recipe": "2 | adafruit/Adafruit-SHT40-PCB | 40fe2b3aca1a | assets/5776.jpg"
   },
   {
-   "key": "rak11300",
-   "recipe": "2 | RAKWireless/RAK11300-AT-Command-Firmware | 9c48409a4362 | assets/RAK11310.png"
-  },
-  {
    "key": "sparkfun-neo-f10n",
    "recipe": "2 | sparkfun/SparkFun_u-blox_NEO-F10N | 398e16d70996 | docs/assets/img/GPS-24114-GNSS_L1_L5_Breakout_NEO-F10N_Bottom.jpg"
-  },
-  {
-   "key": "weact-blackpill-at32",
-   "recipe": "2 | WeActStudio/WeActStudio.BlackPill | 9d0b48559bd0 | Images/1.png | 0.365,0.2,0.985,0.82"
-  },
-  {
-   "key": "weact-ch582f",
-   "recipe": "2 | WeActStudio/WeActStudio.WCH-BLE-Core | ec2b04f0b479 | Images/1.png | 0.39,0.2,0.965,0.82"
-  },
-  {
-   "key": "weact-ch592f",
-   "recipe": "2 | WeActStudio/WeActStudio.WCH-BLE-Core | ec2b04f0b479 | Images/2.png | 0.39,0.2,0.965,0.82"
-  },
-  {
-   "key": "weact-ch584f",
-   "recipe": "2 | WeActStudio/WeActStudio.WCH-BLE-Core | ec2b04f0b479 | Images/3.png | 0.39,0.15,0.965,0.85"
-  },
-  {
-   "key": "weact-bluepill-plus",
-   "recipe": "2 | WeActStudio/WeActStudio.BluePill-Plus-GD32 | a653ff3dea66 | Images/BluePillPlus.jpg | 0,0.22,1,0.95"
-  },
-  {
-   "key": "weact-bluepill-plus-ch32",
-   "recipe": "2 | WeActStudio/WeActStudio.BluePill-Plus-CH32 | 0e4cadd52224 | Images/BluePillPlus.jpg | 0,0.22,1,0.95"
-  },
-  {
-   "key": "weact-ministm32h7",
-   "recipe": "2 | WeActStudio/WeActStudio.MiniSTM32H7B0 | 853339cb0eff | Images/STM32H7xx_1.jpg | 0,0.2,1,1"
   },
   {
    "key": "cuav-neo-3-pro",
@@ -1647,19 +1690,15 @@
   },
   {
    "key": "sipeed-tang-nano-1k",
-   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/assets/Tang/Nano-1K/nano-1k.png"
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/en/tang/Tang-Nano-1K/assets/1k-1.jpg"
   },
   {
    "key": "sipeed-tang-nano-9k",
    "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/tang/Tang-Nano-9K/nano_9k/blink.webp | 0,0.05,1,0.95"
   },
   {
-   "key": "sipeed-tang-nano-20k",
-   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/tang/tang-nano-20k/assets/nano_20k/tang_nano_20k_3920_top.png"
-  },
-  {
    "key": "sipeed-tang-primer-20k",
-   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/tang/tang-primer-20k/assets/primer_20k.png"
+   "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/tang/tang-primer-20k/assets/20k_core.jpg"
   },
   {
    "key": "sipeed-tang-primer-25k",
@@ -3723,6 +3762,7 @@
    "GRB-2093 Redpitaya STEMlab 125-14 Edu Pack",
    "GRB-2094 RedPitaya STEMlab 125-14 PRO Gen 2 Starter Kit",
    "GRB-2095 RedPitaya STEMlab 125-14 Starter Kit",
+   "GRB-2100 Sipeed Tang Nano 20K FPGA devlopment board",
    "GRB-2105 TERASIC TECHNOLOGIES P0082 Development Kit, Altera Cyclone IV FPGA , DE0-Nano, 2x GPIO Headers, 32MB SDRAM, Accelerometer",
    "GRB-2106 TUL Corporation 1M1-M000127DVB PYNQ-Z2 FPGA Development Board Basic Kit",
    "GRB-2107 TUL PYNQ-Z2 FPGA Board with Xilinx Zynq XC7Z020 - 512MB DDR3, Dual-Core ARM Cortex-A9, HDMI I/O | Python-Based FPGA Development Platform",
@@ -4704,7 +4744,8 @@
    "GRB-3072 Unitree Robotic Arm Z1 Pro 3kg paylod"
   ],
   "IoT and Wireless Modules": [
-   "GRB-3073 SparkFun WRL-11812 Spark-Fun XBee Explorer USB"
+   "GRB-3073 SparkFun WRL-11812 Spark-Fun XBee Explorer USB",
+   "GRB-3074 WeAct Studio Learning Board Demo Board Ardiuno AT32F403ACGU7 BlackPill Core"
   ],
   "IoT Development Boards": [
    "GRB-3076 38Pin CP2102 ESP-32 Wifi+Bluetooth Development Board with Type-C USB Interface",
@@ -4938,6 +4979,7 @@
    "GRB-3335 RAKwireless WisBlock GNSS Location Module RAK12500",
    "GRB-3336 RAKwireless WisBlock Kit 2 LoRa-based GPS Tracker with Solar Panel /Unify Enclosure with Solar-Built in Antenna plate/IN865",
    "GRB-3337 RAKwireless WisBlock Kit 4 Air quality Monitor /IN865",
+   "GRB-3338 RAKwireless WisBlock LoRa Module RAK11300 /800 MHz for EU868/RU864/IN865",
    "GRB-3339 RAKwireless WisBlock LoRa Module RAK11310 /IN865",
    "GRB-3340 RAKwireless WisBlock LPWAN Module RAK3372 /RUI3/IN865",
    "GRB-3341 RAKwireless WisBlock LPWAN Module RAK4631 /Ardunio/IN865",
@@ -5102,9 +5144,13 @@
    "GRB-3570 Waveshare RP2350A USB Mini Development Board, Based On Raspberry Pi RP2350A Dual-core & Dual-architecture Microcontroller, 150MHz Operating Frequency",
    "GRB-3571 WaveshareESP32-S3 RGB LCD Driver Board, 32-bit 240MHz LX7 Dual-Core Processor, 8MB PSRAM and Flash, WiFi & Bluetooth Support, Optional for RGB Touch Display Module",
    "GRB-3572 WeAct Studio BlackPill STM32F411CEU6 F411 25M HSE Core Learning Board Micropython Development",
+   "GRB-3574 WeAct Studio BlueBill Plus Learning Board GD32F103CBT6 Instead of STM32F103C8T6",
    "GRB-3575 WeAct Studio center board GD32F303CCT6",
+   "GRB-3577 WeAct Studio CH32V203C8T6 RISC-V Low Power Core Demo Board",
    "GRB-3578 WeAct Studio CH32X035F8U6 CH32X035F8 CH32X035 CH32 USB PD Core Board Demo Board QingKe RISC-V Core Board",
    "GRB-3579 WeAct Studio CH552T Mini Core Board Learning Development WCH MCS51 DIP20 TSSOP20",
+   "GRB-3580 WeAct Studio CH582F motherboard WCH BLE 4.2 5.0 RISC-V",
+   "GRB-3581 WeAct Studio CH592F RISC-V Core BLE5.4 Wireless MCU WCH Demo Board",
    "GRB-3583 WeAct Studio ESP32 Development Board TYPE-C CH340K WiFi+Bluetooth Dual Core ESP32-DOWD-V3",
    "GRB-3584 WeAct Studio ESP32-C6-A-N4 Development Board ESP32C6 Minimum System Board ESP32 Core RISC-V Espressif IoT WiFi6 Bluetooth Zigbee",
    "GRB-3586 WeAct Studio ESP32-S3-DevKitC-1 ESP32-S3 WiFi Bluetooth-compatible BLE 5.0 Mesh Development Board ESP32 Wireless Module Micropython",
@@ -5116,11 +5162,15 @@
    "GRB-3594 WeAct Studio RP2350A_V20 Completely replace the original PICO2 Raspberry Pi RP2350 RISC-V Hazard3 520KByte SRAM 16MByte QSPI Flash",
    "GRB-3595 WeAct Studio RP2350A_V20 Completely replace the original PICO2 Raspberry Pi RP2350 RISC-V Hazard3 520KByte SRAM 4MByte QSPI Flash",
    "GRB-3598 WeAct Studio STM32C011F6P6 Core Demo Board",
+   "GRB-3599 WeAct Studio STM32F103C8T6 Bluepill Plus ARM STM32 Minimum System Development Board Module",
+   "GRB-3600 WeAct Studio STM32F103CBT6 Bluepill Plus ARM STM32 Minimum System Development Board Module",
    "GRB-3601 WeAct Studio STM32F412RET6 Micropython Demo Board",
    "GRB-3603 WeAct Studio STM32G031F6P6  Core Demo Board",
    "GRB-3605 WeAct Studio STM32G431-Long Core Demo Board",
    "GRB-3607 WeAct Studio STM32H562RGT6 STM32H562RG STM32H562 STM32H5 STM32 Core Board Demo Board",
    "GRB-3608 WeAct Studio STM32H723VGT6-H723VG LCD Core Demo Board",
+   "GRB-3609 WeAct Studio STM32H743VIT6-LCD Demo Motherboard",
+   "GRB-3610 WeAct Studio STM32H750VBT6-LCD Demo Board, Core Development Board",
    "GRB-3611 WeAct Studio STM32H7R3Z8J6 480MHz Cortex M7 Development Board High Performance STM32",
    "GRB-3613 Wemos Wi-Fi and Bluetooth Battery ESP32 Development Board With 18650 Lithium Battery Shield",
    "GRB-3614 WiFi and Bluetooth Esp32 4MB Flash D1 R32 CH340G Development Board Micro USB",
@@ -7069,7 +7119,8 @@
    "GRB-5634 VSDSquadron RISC-V and VLSI Educational Board",
    "GRB-5635 Waveshare ESP32-P4-Module 16MB Core Board - Dual-Chip ESP32-P4 + ESP32-C6 with Wi-Fi 6 & Bluetooth 5.3 | 16MB Flash, LCD (MIPI) Interface for AI & Media",
    "GRB-5636 Waveshare ESP32-P4-Module 32MB Core Board - Dual-Chip ESP32-P4 + ESP32-C6 with Wi-Fi 6 & Bluetooth 5.3 | 32MB Flash, LCD (MIPI) Interface for AI & Media",
-   "GRB-5638 Waveshare Luckfox Pico Mini A RV1103 Linux Micro Development Board, Integrates ARM Cortex-A7/RISC-V MCU/NPU/ISP Processors"
+   "GRB-5638 Waveshare Luckfox Pico Mini A RV1103 Linux Micro Development Board, Integrates ARM Cortex-A7/RISC-V MCU/NPU/ISP Processors",
+   "GRB-5641 WeAct CH584F CH584 Core Board WCH BLE 5.4 RISC-V"
   ],
   "Robot Chassis": [
    "GRB-5643 Advance Metal Chassis 1 Durable Robotics Frame DIY Projects",

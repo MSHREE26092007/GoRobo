@@ -2597,17 +2597,6 @@
     ]
   },
   {
-    "key": "rak11300",
-    "title": "RAK11300 LoRa module",
-    "by": "RAKwireless",
-    "license": "MIT",
-    "licenseUrl": "https://github.com/RAKWireless/RAK11300-AT-Command-Firmware/blob/9c48409a43620a828d653501d536473200aa33af/LICENSE",
-    "source": "https://github.com/RAKWireless/RAK11300-AT-Command-Firmware/blob/9c48409a43620a828d653501d536473200aa33af/assets/RAK11310.png",
-    "products": [
-      "RAKwireless WisBlock LoRa Module RAK11300 /800 MHz for EU868/RU864/IN865"
-    ]
-  },
-  {
     "key": "sparkfun-neo-f10n",
     "title": "SparkFun NEO-F10N GNSS breakout",
     "by": "SparkFun Electronics",
@@ -2616,86 +2605,6 @@
     "source": "https://github.com/sparkfun/SparkFun_u-blox_NEO-F10N/blob/398e16d709963eb8a33e883a74eafd876ea6b4d7/docs/assets/img/GPS-24114-GNSS_L1_L5_Breakout_NEO-F10N_Bottom.jpg",
     "products": [
       "SparkFun GPS-24114 GNSS Dual-Band L1/L5 Breakout - NEO-F10N, SMA Antenna"
-    ]
-  },
-  {
-    "key": "weact-blackpill-at32",
-    "title": "WeAct BlackPill AT32F403ACGU7",
-    "by": "WeAct Studio",
-    "license": "MIT",
-    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.BlackPill/blob/9d0b48559bd01d83514e2a5d2e961e7d335d0464/LICENSE",
-    "source": "https://github.com/WeActStudio/WeActStudio.BlackPill/blob/9d0b48559bd01d83514e2a5d2e961e7d335d0464/Images/1.png",
-    "products": [
-      "WeAct Studio Learning Board Demo Board Ardiuno AT32F403ACGU7 BlackPill Core"
-    ]
-  },
-  {
-    "key": "weact-ch582f",
-    "title": "WeAct CH582F board",
-    "by": "WeAct Studio",
-    "license": "MIT",
-    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.WCH-BLE-Core/blob/ec2b04f0b47958b621b340502231b4bebc6013bb/LICENSE",
-    "source": "https://github.com/WeActStudio/WeActStudio.WCH-BLE-Core/blob/ec2b04f0b47958b621b340502231b4bebc6013bb/Images/1.png",
-    "products": [
-      "WeAct Studio CH582F motherboard WCH BLE 4.2 5.0 RISC-V"
-    ]
-  },
-  {
-    "key": "weact-ch592f",
-    "title": "WeAct CH592F board",
-    "by": "WeAct Studio",
-    "license": "MIT",
-    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.WCH-BLE-Core/blob/ec2b04f0b47958b621b340502231b4bebc6013bb/LICENSE",
-    "source": "https://github.com/WeActStudio/WeActStudio.WCH-BLE-Core/blob/ec2b04f0b47958b621b340502231b4bebc6013bb/Images/2.png",
-    "products": [
-      "WeAct Studio CH592F RISC-V Core BLE5.4 Wireless MCU WCH Demo Board"
-    ]
-  },
-  {
-    "key": "weact-ch584f",
-    "title": "WeAct CH584F board",
-    "by": "WeAct Studio",
-    "license": "MIT",
-    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.WCH-BLE-Core/blob/ec2b04f0b47958b621b340502231b4bebc6013bb/LICENSE",
-    "source": "https://github.com/WeActStudio/WeActStudio.WCH-BLE-Core/blob/ec2b04f0b47958b621b340502231b4bebc6013bb/Images/3.png",
-    "products": [
-      "WeAct CH584F CH584 Core Board WCH BLE 5.4 RISC-V"
-    ]
-  },
-  {
-    "key": "weact-bluepill-plus",
-    "title": "WeAct BluePill-Plus board, front and back",
-    "by": "WeAct Studio",
-    "license": "MIT",
-    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.BluePill-Plus-GD32/blob/a653ff3dea6693e29d70c52a27daba32d889332b/LICENSE",
-    "source": "https://github.com/WeActStudio/WeActStudio.BluePill-Plus-GD32/blob/a653ff3dea6693e29d70c52a27daba32d889332b/Images/BluePillPlus.jpg",
-    "products": [
-      "WeAct Studio BlueBill Plus Learning Board GD32F103CBT6 Instead of STM32F103C8T6",
-      "WeAct Studio STM32F103C8T6 Bluepill Plus ARM STM32 Minimum System Development Board Module",
-      "WeAct Studio STM32F103CBT6 Bluepill Plus ARM STM32 Minimum System Development Board Module"
-    ]
-  },
-  {
-    "key": "weact-bluepill-plus-ch32",
-    "title": "WeAct BluePill-Plus CH32 board, front and back",
-    "by": "WeAct Studio",
-    "license": "MIT",
-    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.BluePill-Plus-CH32/blob/0e4cadd52224f5e540a9932484eee93c8cd555b5/LICENSE",
-    "source": "https://github.com/WeActStudio/WeActStudio.BluePill-Plus-CH32/blob/0e4cadd52224f5e540a9932484eee93c8cd555b5/Images/BluePillPlus.jpg",
-    "products": [
-      "WeAct Studio CH32V203C8T6 RISC-V Low Power Core Demo Board"
-    ]
-  },
-  {
-    "key": "weact-ministm32h7",
-    "title": "WeAct MiniSTM32H7xx board",
-    "by": "WeAct Studio",
-    "license": "MIT",
-    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.MiniSTM32H7B0/blob/853339cb0effbeb0592268e0864e93d51e92df27/LICENSE",
-    "source": "https://github.com/WeActStudio/WeActStudio.MiniSTM32H7B0/blob/853339cb0effbeb0592268e0864e93d51e92df27/Images/STM32H7xx_1.jpg",
-    "products": [
-      "WeAct Studio STM32H743VIT6-LCD Demo Motherboard",
-      "WeAct Studio STM32H750VBT6-LCD Demo Board, Core Development Board"
     ]
   },
   {
@@ -2960,7 +2869,7 @@
     "by": "Sipeed (Neucrack)",
     "license": "MIT",
     "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
-    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/assets/Tang/Nano-1K/nano-1k.png",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/en/tang/Tang-Nano-1K/assets/1k-1.jpg",
     "products": [
       "Sipeed Tang nano 1k Core board based on Gowin"
     ]
@@ -2977,23 +2886,12 @@
     ]
   },
   {
-    "key": "sipeed-tang-nano-20k",
-    "title": "Sipeed Tang Nano 20K",
-    "by": "Sipeed (Neucrack)",
-    "license": "MIT",
-    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
-    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/tang/tang-nano-20k/assets/nano_20k/tang_nano_20k_3920_top.png",
-    "products": [
-      "Sipeed Tang Nano 20K FPGA devlopment board"
-    ]
-  },
-  {
     "key": "sipeed-tang-primer-20k",
     "title": "Sipeed Tang Primer 20K core board",
     "by": "Sipeed (Neucrack)",
     "license": "MIT",
     "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE",
-    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/tang/tang-primer-20k/assets/primer_20k.png",
+    "source": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/docs/hardware/zh/tang/tang-primer-20k/assets/20k_core.jpg",
     "products": [
       "Sipeed TANG PriMER 20K FPGA Dev. Board"
     ]

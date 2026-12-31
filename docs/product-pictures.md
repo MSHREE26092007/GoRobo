@@ -33,7 +33,7 @@ These photos come from open sources:
 | [Wikimedia Commons](https://commons.wikimedia.org) | CC0, public domain, CC BY or CC BY-SA, set per photo |
 | [Zephyr Project](https://github.com/zephyrproject-rtos/zephyr) board pages | Apache 2.0 |
 | [Espressif esp-dev-kits](https://github.com/espressif/esp-dev-kits) documentation | CC BY-SA 4.0 |
-| The makers' own projects on GitHub: Waveshare, Adafruit, WeAct Studio, Sipeed, Hiwonder, LILYGO, RAKwireless, SparkFun, Espressif, Upside Down Labs, OpenMV, BeagleBoard.org, NewAE and Muse Lab, and the PX4 and ArduPilot documentation (`scripts/photos/projects.json`) | Apache 2.0, MIT, CC BY or CC BY-SA, set per project |
+| The makers' own projects on GitHub: Waveshare, Adafruit, Sipeed, Hiwonder, LILYGO, SparkFun, Espressif, Upside Down Labs, OpenMV, BeagleBoard.org, NewAE and Muse Lab, and the PX4 and ArduPilot documentation (`scripts/photos/projects.json`) | Apache 2.0, MIT, CC BY or CC BY-SA, set per project |
 
 A project is only used when its own licence covers the photo and the maker put the photo there. Not used: projects without a licence or under the GPL, and projects where other people added a maker's advertising photos (RT-Thread, and most photos in the PX4 and ArduPilot documentation).
 
@@ -56,7 +56,7 @@ To add a photo:
 1. Find one in a source above and check that it shows the same kind of part.
 2. Add it to `scripts/photos/chosen.json`: a short `key`, `from` (`commons`, `zephyr`, `esp-dev-kits` or a project from `projects.json`, such as `sipeed/sipeed_wiki`), the `file`, a `title` and the exact `products`. If needed add a `crop` (left, top, right and bottom, from 0 to 1) or a tidier name for the maker (`by`).
 3. For a new project, read its licence file first. Then add it to `scripts/photos/projects.json` with the full commit, the owner that the licence names, and the licence. For MIT, link the licence to the project's own file at that commit.
-4. Run the script. It refuses other licences, and photos that are too small: at least 500 pixels wide or high, with the part itself at least 380. Look at every new picture: crop away added text and logos, or leave the photo out.
+4. Run the script. It refuses other licences, and photos that are too small: at least 500 pixels wide or high, with the part itself at least 380. Look at every new picture: crop away added text and logos, or leave the photo out. A computer rendering of a board is not a photo, so leave it out too.
 
 To take a photo away, add `skip` to its entry in `chosen.json` with the reason, and run the script again.
 
