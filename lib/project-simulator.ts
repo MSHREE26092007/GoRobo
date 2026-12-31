@@ -215,7 +215,7 @@ export const ROLE_META: Record<
  */
 export function normalizeCatalogText(value: string): string {
   return value
-    .replace(/&#215;|&times;/gi, "x")
+    .replace(/&#215;|&times;|×/gi, "x")
     .replace(/&#8243;|&Prime;/gi, '"')
     .replace(/&amp;/gi, "&")
     .replace(/–|—/g, "-")

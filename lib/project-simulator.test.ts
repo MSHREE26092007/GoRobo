@@ -27,7 +27,7 @@ describe("Project Simulator catalog resolution & validation", () => {
     }
   })
 
-  it("matches HTML-encoded product names (10&#215;4.5 and LCD 16&#215;2) cleanly", () => {
+  it("matches product names with a times sign (10×4.5 and LCD 16×2) cleanly", () => {
     const props = resolveCatalogProduct(products, ["10x4.5 Quadcopter Propeller Set"])
     expect(props).not.toBeNull()
     expect(props?.name).toContain("Quadcopter Propeller")
