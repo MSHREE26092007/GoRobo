@@ -1,0 +1,494 @@
+[
+  {
+    "key": "breadboard-400-clear",
+    "title": "Transparent breadboard, 400 points",
+    "by": "oomlout",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:BREB-01_(14152078767).jpg",
+    "products": [
+      "Transparent 400 Points Solderless Breadboard"
+    ]
+  },
+  {
+    "key": "breadboard-830-clear",
+    "title": "Transparent breadboard, 830 points",
+    "by": "oomlout",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:BREB-02_(14335226011).jpg",
+    "products": [
+      "Transparent 830 Points Solderless Breadboard"
+    ]
+  },
+  {
+    "key": "breadboard-400",
+    "title": "Breadboard, 400 points",
+    "by": "oomlout",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:400_points_breadboard.jpg",
+    "products": [
+      "Solderless 400 pin breadboard - Normal Quality - Without Packing"
+    ]
+  },
+  {
+    "key": "breadboard-830",
+    "title": "Breadboard, 830 points",
+    "by": "Evan-Amos",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Electronics-White-Breadboard.jpg",
+    "products": [
+      "MB102 830 Points Solderless Prototype PCB Breadboard High Quality",
+      "ZY-201 830 Points Solderless Breadboard",
+      "GL-12 840 Points Solderless Breadboard"
+    ]
+  },
+  {
+    "key": "breadboard-mini-white",
+    "title": "Mini breadboard, 170 points, white",
+    "by": "MAbW",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Breadboard03.png",
+    "products": [
+      "170 pts Mini Breadboard SYB-170 White"
+    ]
+  },
+  {
+    "key": "peltier",
+    "title": "Peltier (thermoelectric) cooler",
+    "by": "Bye~commonswiki",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Peltierelement_16x16.jpg",
+    "products": [
+      "Pro-Range TEC1-12702 40x40mm Thermoelectric Cooler 2A Peltier Module - 15.8V, 18W Cooling Capacity",
+      "Pro-Range TEC1-12703 40x40mm Thermoelectric Cooler 3.5A Peltier Module - 15.8V, 31W Cooling Capacity",
+      "Pro-Range TEC1-12704 40x40mm Thermoelectric Cooler 4A Peltier Module - 15.8V, 34.5W Cooling Capacity",
+      "Pro-Range TEC1-12705 40x40mm Thermoelectric Cooler 5A Peltier Module - 15.8V, 43W Cooling Capacity",
+      "Pro-Range TEC1-12705 50x50mm Thermoelectric Cooler 5A Peltier Module - 15.8V, 43W Cooling Capacity",
+      "Pro-Range TEC1-12706 40x40mm Thermoelectric Cooler 6A Peltier Module - 15.8V, 51W Cooling Capacity",
+      "Pro-Range TEC1-12707 40x40mm Thermoelectric Cooler 7A Peltier Module - 15.8V, 60W Cooling Capacity",
+      "Pro-Range TEC1-12708 40x40mm Thermoelectric Cooler 8A Peltier Module - 15.8V, 69W Cooling Capacity",
+      "Pro-Range TEC1-12708 50x50mm Thermoelectric Cooler 8A Peltier Module - 15.8V, 69W Cooling Capacity",
+      "Pro-Range TEC1-12709 40x40mm Thermoelectric Cooler 9A Peltier Module - 15.8V, 77W Cooling Capacity",
+      "Pro-Range TEC1-12710 40x40mm Thermoelectric Cooler 10A Peltier Module - 15.8V, 86W Cooling Capacity",
+      "Pro-Range TEC1-12710 50x50mm Thermoelectric Cooler 10A Peltier Module - 15.8V, 86W Cooling Capacity",
+      "Pro-Range TEC1-12712 40x40mm Thermoelectric Cooler 12A Peltier Module - 15.8V, 103.5W Cooling Capacity",
+      "Pro-Range TEC1-12712 50x50mm Thermoelectric Cooler 12A Peltier Module - 15.8V, 103W Cooling Capacity",
+      "Pro-Range TEC1-12715 40x40mm Thermoelectric Cooler 15A Peltier Module - 15.8V, 129W Cooling Capacity",
+      "Pro-Range TEC1-12715 50x50mm Thermoelectric Cooler 15A Peltier Module - 15.8V, 129W Cooling Capacity",
+      "Pro-Range TEC1-12720 50x50mm Thermoelectric Cooler 20A Peltier Module - 15.8V, 172W Cooling Capacity",
+      "Pro-Range TEC1-12726 50x50mm Thermoelectric Cooler 26A Peltier Module - 15.8V, 224W Cooling Capacity",
+      "Pro-Range TEC1-7102 30x30mm Thermoelectric Cooler 2A Peltier Module - 8.4V, 9.3W Cooling Capacity",
+      "Pro-Range TEC1-7103 30x30mm Thermoelectric Cooler 3A Peltier Module - 8.4V, 13.7W Cooling Capacity",
+      "Pro-Range TEC1-7104 30x30mm Thermoelectric Cooler 4A Peltier Module - 8.4V, 18.5W Cooling Capacity",
+      "Pro-Range TEC1-7105 30x30mm Thermoelectric Cooler 5A Peltier Module - 8.4V, 23W Cooling Capacity",
+      "Pro-Range TEC1-7106 30x30mm Thermoelectric Cooler 6A Peltier Module - 8.4V, 28W Cooling Capacity",
+      "Pro-Range TEC1-7108 30x30mm Thermoelectric Cooler 8A Peltier Module - 8.4V, 26.5W Cooling Capacity",
+      "Pro-Range TEC1-7115 30x30mm Thermoelectric Cooler 15A Peltier Module - 8.4V, 68W Cooling Capacity",
+      "Pro-Range TES1-12701 30x30mm Thermoelectric Cooler 1.2A Peltier Module - 15.8V, 10.5W Cooling Capacity",
+      "Pro-Range TES1-12702 30x30mm Thermoelectric Cooler 2A Peltier Module - 15.8V, 17W Cooling Capacity",
+      "Pro-Range TES1-12703 30x30mm Thermoelectric Cooler 3.5A Peltier Module - 15.8V, 25.5W Cooling Capacity",
+      "Pro-Range TES1-12704 30x30mm Thermoelectric Cooler 4A Peltier Module - 15.8V, 34.5W Cooling Capacity",
+      "Pro-Range TES1-12705 30x30mm Thermoelectric Cooler 5A Peltier Module - 15.8V, 43W Cooling Capacity",
+      "Pro-Range TES1-12706 30x30mm Thermoelectric Cooler 6A Peltier Module - 15.8V, 51W Cooling Capacity",
+      "Pro-Range TES1-7101 23x23mm Thermoelectric Cooler 1.2A Peltier Module - 8.4V, 5.5W Cooling Capacity",
+      "Pro-Range TES1-7102 20x20mm Thermoelectric Cooler 2A Peltier Module - 8.4V, 9.2W Cooling Capacity",
+      "Pro-Range TES1-7102 23x23mm Thermoelectric Cooler 2A Peltier Module - 8.4V, 9.2W Cooling Capacity",
+      "Pro-Range TES1-7103 23x23mm Thermoelectric Cooler 3A Peltier Module - 8.4V, 13.5W Cooling Capacity",
+      "Pro-Range TES1-7104 23x23mm Thermoelectric Cooler 4A Peltier Module - 8.4V, 18W Cooling Capacity",
+      "Pro-Range TES1-7106 23x23mm Thermoelectric Cooler 6A Peltier Module - 8.4V, 27.5W Cooling Capacity",
+      "TEC1 12706 30×30mm Thermoelectric Cooler 6A Peltier Module",
+      "TEC1-07107 8.4V 7A TEC Thermoelectric Cooler 30×30mm",
+      "TEC1-12703 30×30mm 3A Thermoelectric Peltier Cooler",
+      "TEC1-12704 40×40mm 4A Thermoelectric Cooler",
+      "TEC1-12705 40×40mm 5A Thermoelectric Cooler",
+      "TEC1-12706 40×40mm 6A Thermoelectric Peltier Cooler",
+      "TEC1-12707 12V 7A TEC Thermoelectric Cooler 40×40mm",
+      "TEC1-12708 12V 8A Thermoelectric Cooler (40×40 mm)",
+      "TEC1-12709 40×40mm 9A Thermoelectric Cooler",
+      "TEC1-12710 40×40mm 10A Thermoelectric Cooler",
+      "TEC1-12712 12V 12A TEC Thermoelectric Cooler 40×40mm",
+      "TEC1-12715 40×40mm 15A Thermoelectric Cooler"
+    ]
+  },
+  {
+    "key": "esp-01",
+    "title": "ESP-01 Wi-Fi module",
+    "by": "Sparkfun Electronics",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:ESP-01.jpg",
+    "products": [
+      "ESP-01 ESP8266 Serial WIFI Wireless Transceiver Module",
+      "Ai Thinker ESP-01S ESP8266 WiFi Module"
+    ]
+  },
+  {
+    "key": "esp-12",
+    "title": "ESP-12 Wi-Fi module",
+    "by": "Jlaks",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:AI-thinker_ESP-012_module.jpg",
+    "products": [
+      "Ai Thinker ESP-12E ESP8266 Serial WiFi Module",
+      "Ai Thinker ESP-12F ESP8266 Serial WiFi Module",
+      "ESP-12E: ESP8266 Serial Port WIFI Wireless Transceiver Module For Arduino",
+      "ESP-12F ESP8266 Wifi Wireless IoT Board Module"
+    ]
+  },
+  {
+    "key": "esp32-cam",
+    "title": "ESP32-CAM board",
+    "by": "Nowforever",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:ESP32-CAM.jpg",
+    "products": [
+      "ESP32-CAM WiFi + Bluetooth Module with OV2640 2MP Camera for Face Recognition"
+    ]
+  },
+  {
+    "key": "d1-mini",
+    "title": "WeMos D1 mini board",
+    "by": "Tpkull",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:WeMos_D1_Mini_front.jpg",
+    "products": [
+      "D1 Mini V2 NodeMcu 4M Bytes Lua WIFI Internet Of Things Development Board Based ESP8266"
+    ]
+  },
+  {
+    "key": "nodemcu",
+    "title": "NodeMCU 1.0 board",
+    "by": "Vowstar",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:NodeMCU_DEVKIT_1.0.jpg",
+    "products": [
+      "ESP8266 NodeMCU CP2102 Board"
+    ]
+  },
+  {
+    "key": "nodemcu-v3",
+    "title": "NodeMCU V3 board",
+    "by": "© Raimond Spekking",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Wemos_LoLin_NodeMCU_V3-2874.jpg",
+    "products": [
+      "NodeMcu ESP8266 V3 Lua CH340 Wifi Dev. Board"
+    ]
+  },
+  {
+    "key": "esp32-devkit",
+    "title": "ESP32 development board, 30 pins",
+    "by": "Ubahnverleih",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:ESP32_Espressif_ESP-WROOM-32_Dev_Board.jpg",
+    "products": [
+      "30Pin CH9102X ESP-32 Wifi+Bluetooth Development Board with Type-C USB Interface",
+      "ESP-WROOM-32 WIFI Bluetooth Networking Smart Component Development Board"
+    ]
+  },
+  {
+    "key": "esp32-wroom-32",
+    "title": "ESP32-WROOM-32 module",
+    "by": "Ubahnverleih",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:ESP32_Espressif_ESP-WROOM-32_Shielded.jpg",
+    "products": [
+      "Espressif  ESP32-WROOM-32E-N16 Module",
+      "Espressif ESP32-WROOM-32E-N4 Modules",
+      "Espressif ESP32-WROOM-32E-N8 Modules",
+      "ESP-WROOM-32 Wifi Bluetooth Combo Module",
+      "ESP32-WROOM-32 16M 128Mbit Flash WiFi Bluetooth Module",
+      "ESP32-WROOM-32 4M 32Mbit Flash WiFi Bluetooth Module",
+      "ESP32-WROOM-32 8M 64Mbit WiFi Flash Bluetooth Module",
+      "ESP32-WROOM-32D 16M 128Mbit Flash WiFi Bluetooth Module",
+      "ESP32-WROOM-32D 4M 32Mbit Flash WiFi Bluetooth Module",
+      "ESP32-WROOM-32D 8M 64Mbit WiFi Flash Bluetooth Module",
+      "ESP32-WROOM-32E 16M 128Mbit Flash WiFi Bluetooth Module",
+      "ESP32-WROOM-32E 8M 64Mbit Flash WiFi Bluetooth Module"
+    ]
+  },
+  {
+    "key": "esp32-s3-devkit",
+    "title": "ESP32-S3 development board",
+    "by": "VectorVoyager",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:ESP32-S3_on_paper.jpg",
+    "products": [
+      "ESP32 S3 Devkit (ESP32 S3 WROOM 1 N16R8 | 16MB Flash + 8MB PSRAM)"
+    ]
+  },
+  {
+    "key": "maixduino",
+    "title": "Sipeed Maixduino board",
+    "by": "Popolon",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Maixduino.SipeedM1.jpg",
+    "products": [
+      "Sipeed Maixduino Kit for RISC-V AI + IoT"
+    ]
+  },
+  {
+    "key": "heltec-ab02a",
+    "title": "Heltec CubeCell AB02A board",
+    "by": "Thomas Amberg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hardware_IMG_20200606_180330_(49977735582).jpg",
+    "products": [
+      "HELTEC Automation Arduino Compatible AB02A development board LoRa wireless sensor ASR6502 LoRaWAN battery compartment with rich interfaces (433mhz)"
+    ]
+  },
+  {
+    "key": "hc-sr501",
+    "title": "HC-SR501 motion sensor",
+    "by": "Sjilla",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:PIR_motion_sensor_for_Arduino_oblique_view.jpg",
+    "products": [
+      "HC-SR501 PIR Motion Detector Sensor Module",
+      "HC-SR501 PIR Motion Sensor Adjustable"
+    ]
+  },
+  {
+    "key": "dht11-module",
+    "title": "DHT11 sensor module",
+    "by": "Edwiyanto",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Dht11.jpg",
+    "products": [
+      "DHT11 Digital Temperature & Humidity Sensor Module",
+      "DHT11 Temp Humidity Sensor Module with LED Indicator",
+      "DHT11 Temperature & Humidity Sensor Module with Cable"
+    ]
+  },
+  {
+    "key": "dht22",
+    "title": "DHT22 (RHT03) sensor",
+    "by": "SparkFun",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Maxdetect_Humidity_and_Temperature_Sensor_-_RHT03_10167.jpg",
+    "products": [
+      "DHT22 AM2302 Digital Temperature & Humidity Sensor"
+    ]
+  },
+  {
+    "key": "dht22-module",
+    "title": "DHT22 sensor module",
+    "by": "Suyash Dwivedi",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:AM2302_(DHT22)_digital_temperature_and_humidity_sensor_module.jpg",
+    "products": [
+      "DHT22 AM2302 Digital Temperature & Humidity Sensor Module"
+    ]
+  },
+  {
+    "key": "force-sensor-round",
+    "title": "Round force sensitive resistor",
+    "by": "oomlout, cut out by Bomazi",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Force_Sensing_Resistor_cropped.jpg",
+    "products": [
+      "Force Sensitive Resistor RP-C10-LT (20g-3kg)",
+      "Force Sensitive Resistor RP-C18.3-LT (20g-6kg)",
+      "Force Sensitive Resistor RP-C18.3-ST (20g-6kg)",
+      "Force Sensitive Resistor RP-C5-LT (20g-1kg)",
+      "Force Sensitive Resistor RP-C7.6-LT (30g-1.5kg)",
+      "Force Sensitive Resistor RP-C7.6-ST(30g-1.5kg)"
+    ]
+  },
+  {
+    "key": "flexiforce-a301",
+    "title": "FlexiForce A301 sensor",
+    "by": "Rockportguy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Force_Sensing_Resistor_-_Tekscan_FlexiForce_A301.jpg",
+    "products": [
+      "Tekscan FlexiForce A301-100 Force Sensor",
+      "Tekscan FlexiForce A301-25 Force Sensor",
+      "Tekscan FlexiForce A301/1 Force Sensor"
+    ]
+  },
+  {
+    "key": "flexiforce-a401",
+    "title": "FlexiForce A401 sensor",
+    "by": "Rockportguy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Force_Sensing_Resistor_-_Tekscan_FlexiForce_A401.jpg",
+    "products": [
+      "Tekscan FlexiForce A401 Force Sensor"
+    ]
+  },
+  {
+    "key": "flex-sensor",
+    "title": "Flex sensor",
+    "by": "SparkFun Electronics from Boulder, USA",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Flex_Sensor.jpg",
+    "products": [
+      "Spectra Symbol Flex Sensor-FS-L-055-253-MP 80mm Male Pins connector",
+      "Spectra Symbol Flex Sensor-FS-L-055-253-RH 55mm Female Plain Housing Connector",
+      "Spectra Symbol Flex Sensor-FS-L-095-103-RH 95mm Female Plain Housing Connector"
+    ]
+  },
+  {
+    "key": "hackrf-one",
+    "title": "HackRF One",
+    "by": "SparkFun Electronics from Boulder, USA",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:HackRF_One_(14945241378).jpg",
+    "products": [
+      "(DISCONTINUED)Official Great Scott Gadgets HackRF One",
+      "HackRF One"
+    ]
+  },
+  {
+    "key": "thing-plus-rp2040",
+    "title": "SparkFun Thing Plus RP2040",
+    "by": "SparkFun Electronics",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:17745-SparkFun_Thing_Plus_-_RP2040-01a.jpg",
+    "products": [
+      "SparkFun DEV-17745 Thing Plus - RP2040"
+    ]
+  },
+  {
+    "key": "blue-pill",
+    "title": "STM32 “Blue Pill” board",
+    "by": "Avandalen",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Blue_Pill.jpg",
+    "products": [
+      "STM32F103C6T6 Core Board with Soldering",
+      "STM32F103C8T6 mini development board, micro microcontroller, core board, ARM architecture, minimum system board-With serial port",
+      "STM32F103C8T6 mini development board, micro microcontroller, core board, ARM architecture, minimum system board-without serial port",
+      "STM32F103C8T6 Minimum System Board Microcomputer STM32 ARM Core Board"
+    ]
+  },
+  {
+    "key": "stm32-vl-discovery",
+    "title": "STM32 Value Line Discovery board",
+    "by": "Viswesr",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:STM32_LV_Discovery_board.jpg",
+    "products": [
+      "STMICROELECTRONICS Development Kit, STM32F100RB MCU, On-Board ST-Link with Selection Mode Switch, Extension header"
+    ]
+  },
+  {
+    "key": "stm32f4-discovery",
+    "title": "STM32F4 Discovery board",
+    "by": "Teardown Central",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:STM32F4_Discovery_(9067300323).jpg",
+    "products": [
+      "STM32F407 Discovery Kit",
+      "STMICROELECTRONICS STM32F407G-DISC1 Discovery Kit"
+    ]
+  },
+  {
+    "key": "stm32f429-discovery",
+    "title": "STM32F429 Discovery board",
+    "by": "沈澄心",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:STM32F429I-DISC1_front.jpg",
+    "products": [
+      "STMICROELECTRONICS Discovery Board, STM32F429ZI MCU, 2.4\" QVGA LCD, 3-axis MEMS Motion Sensor"
+    ]
+  },
+  {
+    "key": "nucleo-64",
+    "title": "STM32 Nucleo-64 board (F401RE)",
+    "by": "Ordercrazy",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Embedded_World_2016,_STM_Nucleo_401.jpg",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-F030R8 Development Board, STM32 Nucleo-64, STM32F030R8T6 MCU, Arduino and ST Morpho Connectivity",
+      "STMICROELECTRONICS NUCLEO-F072RB Development Board, Nucleo-64, STM32F072RB MCU, ST-LINK/V2-1, Arduino and ST Morpho Connectivity",
+      "STMICROELECTRONICS NUCLEO-F103RB Development Board, STM32F103RBT6 MCU, On Board Debugger, Arduino Uno & Morpho Connectivity",
+      "STMICROELECTRONICS NUCLEO-F446RE Development Board",
+      "STMICROELECTRONICS NUCLEO-L053R8 Development Board, STM32L053R8 MCU, ST-LINK/V2-1 Debugger/Programmer, Arduino™Uno V3 Connectivity",
+      "STMICROELECTRONICS NUCLEO-F334R8 Development Board, STM32F334R8 MCU, ST-LINK/V2-1 Debugger/Programmer, Arduino/ST morpho Compatible",
+      "STMICROELECTRONICS NUCLEO-F401RE Development Board, STM32F401RET6 ARM MCU, On Board Debugger, Arduino Uno Compatible",
+      "STMICROELECTRONICS NUCLEO-L152REDevelopment Board, STM32L152RET6 MCU, On Board Debugger, Arduino Uno Compatible"
+    ]
+  },
+  {
+    "key": "teensy-4-1",
+    "title": "Teensy 4.1 board",
+    "by": "SpencerWF",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Teensy_4.1.jpg",
+    "products": [
+      "Teensy 4.1 Development Board with Headers (Without Manual)",
+      "Teensy 4.1 Development Board",
+      "Teensy 4.1 Development Board with Headers"
+    ]
+  },
+  {
+    "key": "load-cell-half-bridge",
+    "title": "Half-bridge load cell from a body scale",
+    "by": "© Raimond Spekking",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ideenwelt_EM2862_-_Weight_sensor-91801.jpg",
+    "products": [
+      "50kg Half-Bridge Load Cell Sensor for Body Scales"
+    ]
+  },
+  {
+    "key": "load-cell-s-type",
+    "title": "S-type load cell",
+    "by": "Daraceleste",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:XTS4_load_cell.jpg",
+    "products": [
+      "Pull Tension YZC-516C Pressure Sensor S Type Load Cell Grouping Scale 100KG",
+      "Pull Tension YZC-516C Pressure Sensor S Type Load Cell Grouping Scale 200KG"
+    ]
+  },
+  {
+    "key": "float-switch",
+    "title": "Small float switch",
+    "by": "Honmingjun",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Float_switches.jpg",
+    "products": [
+      "P25 Small Float Level Control Switch Plastic Float Switch",
+      "P31 Small Float Level Control Switch Plastic Float Switch",
+      "P35 Small Float Level Control Switch Plastic Float Switch",
+      "P45 Small Float Level Control Switch Plastic Float Switch"
+    ]
+  }
+]

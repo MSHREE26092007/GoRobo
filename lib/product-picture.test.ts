@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
-import { DRAWINGS, drawingOf, isDrawing, isUploaded, ownPicture } from "@/lib/product-picture"
+import { DRAWINGS, drawingOf, isDrawing, isUploaded, ownPicture, pictureAlt } from "@/lib/product-picture"
+import { creditOf, FREE_PHOTOS, FREE_PHOTO_OF, freePhotoOf, isFreePhoto } from "@/lib/free-photos"
 import { mapDbProductToProduct } from "@/lib/products-db"
 import { products } from "@/lib/products"
 
@@ -38,6 +39,55 @@ describe("a product's picture", () => {
   it("can be told apart from a photo", () => {
     expect(isDrawing("/images/parts/esc.svg")).toBe(true)
     expect(isDrawing("/images/products/esc.png")).toBe(false)
+  })
+})
+
+describe("a free photo from Wikimedia Commons", () => {
+  const [name, key] = Object.entries(FREE_PHOTO_OF)[0]
+  const photo = `/images/free/${key}.webp`
+
+  it("stands in when the shop has no photo of its own", () => {
+    expect(ownPicture({ name, category: "Any", image: OTHER_SHOP })).toBe(photo)
+    expect(ownPicture({ name, category: "Any", image: "/images/parts/esc.svg" })).toBe(photo)
+  })
+
+  it("never replaces the shop's own photo", () => {
+    for (const image of ["/images/products/esc.png", "/product-photos/GRB-0001/0123456789ab.webp"]) {
+      expect(ownPicture({ name, category: "Any", image })).toBe(image)
+    }
+  })
+
+  it("is only for the products it was checked against", () => {
+    expect(freePhotoOf(`  ${name.toUpperCase()} `)).toBe(photo)
+    expect(freePhotoOf(`Case for ${name}`)).toBeNull()
+    expect(freePhotoOf("")).toBeNull()
+    expect(freePhotoOf("constructor")).toBeNull()
+  })
+
+  it("is told apart from a drawing and from the shop's own photo", () => {
+    expect(isFreePhoto(photo)).toBe(true)
+    expect(isDrawing(photo)).toBe(false)
+    expect(isFreePhoto("/images/products/esc.png")).toBe(false)
+    expect(creditOf("/images/products/esc.png")).toBeNull()
+    expect(["/images/products/esc.png", photo, "/images/parts/esc.svg"].map((image) => pictureAlt({ name: "ESC", image })))
+      .toEqual(["ESC", "Example photo: ESC", "Drawing, not a photo: ESC"])
+  })
+
+  it("always names the photographer and a licence that allows use in a shop, with links to both", () => {
+    for (const [key, p] of Object.entries(FREE_PHOTOS)) {
+      expect(creditOf(`/images/free/${key}.webp`), key).toBe(p)
+      expect(p.by.trim(), key).not.toBe("")
+      expect(p.license, key).toMatch(/^(CC0|Public domain|CC BY(-SA)? \d\.\d( [a-z]{2})?)$/)
+      expect(p.source, key).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/)
+      if (/^CC/.test(p.license)) expect(p.licenseUrl, key).toMatch(/^https:\/\/creativecommons\.org\//)
+    }
+  })
+
+  it("has a small file for every photo, no spare files, and at least one product each", () => {
+    const keys = Object.keys(FREE_PHOTOS).sort()
+    expect(readdirSync(join(PUBLIC, "images/free")).sort()).toEqual(keys.map((key) => `${key}.webp`).sort())
+    for (const key of keys) expect(statSync(join(PUBLIC, `images/free/${key}.webp`)).size, key).toBeLessThan(150 * 1024)
+    expect([...new Set(Object.values(FREE_PHOTO_OF))].sort()).toEqual(keys)
   })
 })
 

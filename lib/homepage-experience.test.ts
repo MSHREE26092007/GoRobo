@@ -84,6 +84,10 @@ describe("3D homepage content", () => {
       expect(showcasePhotos({ ...exact, image: drawing }, entry)).toEqual([small])
     })
 
+    it("never shows a free example photo without its credit", () => {
+      expect(showcasePhotos({ ...other, image: "/images/free/esp-12e.webp" }, entry)).toEqual([])
+    })
+
     it("still has a photo when the catalogue lists no such product", () => {
       expect(showcasePhotos(null, entry)).toEqual([small])
     })

@@ -14,7 +14,8 @@ import {
 } from "@amazecontinuityprojects/amazeui"
 import { ResponsiveButton } from "@/components/responsive-button"
 import { useCart } from "@/components/cart-context"
-import { isDrawing } from "@/lib/product-picture"
+import { isFreePhoto } from "@/lib/free-photos"
+import { pictureAlt } from "@/lib/product-picture"
 import { formatINR, type Product } from "@/lib/products"
 import { TiltProductCard } from "@/components/motion/TiltProductCard"
 import { useFlyToCartTrigger } from "@/components/motion/FlyToCartContext"
@@ -135,7 +136,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
               {!imgError && product.image && !product.image.includes("_placeholder") ? (
                 <Image
                   src={product.image}
-                  alt={isDrawing(product.image) ? `Drawing, not a photo: ${product.name}` : product.name}
+                  alt={pictureAlt(product)}
                   loading="lazy"
                   onError={() => setImgError(true)}
                   className="size-full object-contain transition-transform duration-300 group-hover:scale-105"
@@ -145,6 +146,9 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
                   <FallbackIcon className="size-6 mb-1 opacity-80" />
                   <span className="text-[10px] font-bold uppercase tracking-wider text-center line-clamp-1">{fallback.label}</span>
                 </div>
+              )}
+              {isFreePhoto(product.image) && !imgError && (
+                <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1.5 z-20 rounded bg-background/85 px-1.5 py-0.5 text-[10px] font-medium text-foreground">Example photo</span>
               )}
             </motion.div>
 
@@ -335,7 +339,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
               {!imgError && product.image && !product.image.includes("_placeholder") ? (
                 <Image
                   src={product.image}
-                  alt={isDrawing(product.image) ? `Drawing, not a photo: ${product.name}` : product.name}
+                  alt={pictureAlt(product)}
                   loading="lazy"
                   onError={() => setImgError(true)}
                   className="size-full object-contain drop-shadow-sm transition-transform duration-300"
@@ -349,6 +353,9 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
               )}
             </motion.div>
 
+            {isFreePhoto(product.image) && !imgError && (
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1.5 z-20 rounded bg-background/85 px-1.5 py-0.5 text-[10px] font-medium text-foreground">Example photo</span>
+            )}
             <span className="pointer-events-none absolute right-2 top-2 flex size-8 items-center justify-center rounded-full bg-background/80 text-foreground opacity-0 shadow-sm backdrop-blur transition-opacity group-hover:opacity-100 z-20">
               <Eye className="size-4" aria-hidden="true" />
             </span>

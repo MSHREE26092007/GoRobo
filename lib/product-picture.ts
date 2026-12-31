@@ -1,8 +1,10 @@
 /**
- * The picture of a product: the shop's own photo if there is one, otherwise a drawing of that type of part.
- * The shop may not use other shops' photos, so a picture from anywhere else is never shown.
+ * The picture of a product: the shop's own photo if there is one, then a free photo of the same kind of part,
+ * otherwise a drawing. The shop may not use other shops' photos, so a picture from anywhere else is never shown.
  * See docs/product-pictures.md.
  */
+
+import { freePhotoOf, isFreePhoto } from "./free-photos"
 
 export const DRAWINGS = [
   "actuator", "antenna", "arm", "battery", "bearing", "board", "bracket", "breadboard", "cable", "camera", "chassis",
@@ -137,5 +139,11 @@ export const isUploaded = (image: string) => image.startsWith("/product-photos/"
 const isOwn = (image: string) => (/^\/(?!\/)/.test(image) || /^https:\/\/[a-z0-9-]+\.supabase\.co\//.test(image)) && !/place-?holder/.test(image)
 
 export function ownPicture(part: Part & { image?: string | null }): string {
-  return part.image && isOwn(part.image) ? part.image : `${FOLDER}${drawingOf(part)}.svg`
+  const own = part.image && isOwn(part.image) ? part.image : null
+  if (own && !isDrawing(own)) return own
+  return freePhotoOf(part.name) ?? own ?? `${FOLDER}${drawingOf(part)}.svg`
 }
+
+/** What the picture is, for people who cannot see it. */
+export const pictureAlt = ({ name, image }: { name: string; image: string }) =>
+  isDrawing(image) ? `Drawing, not a photo: ${name}` : isFreePhoto(image) ? `Example photo: ${name}` : name

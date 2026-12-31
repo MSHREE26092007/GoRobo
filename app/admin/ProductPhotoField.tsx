@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react"
 import { Camera, Check, RefreshCw, Trash2 } from "lucide-react"
+import { isFreePhoto } from "@/lib/free-photos"
 import { isDrawing, isUploaded, ownPicture } from "@/lib/product-picture"
 import { shrinkPhoto } from "@/lib/shrink-photo"
 
@@ -78,11 +79,11 @@ export function ProductPhotoField({ part, onChange, ref }: { part: Part; onChang
       <div className="flex items-start gap-3">
         <div className="size-28 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/40">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={chosen?.preview ?? shown} alt={chosen ? "The photo you chose" : isDrawing(shown) ? "Drawing of this type of part" : `Photo of ${part.name}`} className="size-full object-contain" />
+          <img src={chosen?.preview ?? shown} alt={chosen ? "The photo you chose" : isDrawing(shown) ? "Drawing of this type of part" : isFreePhoto(shown) ? "Example photo of this type of part" : `Photo of ${part.name}`} className="size-full object-contain" />
         </div>
         <div className="min-w-0 flex-1 space-y-2">
           <p className="text-xs text-slate-300">
-            {chosen ? "Is the part clear in this photo?" : isDrawing(shown) ? "Customers see a drawing. Add a real photo." : "Customers see this photo."}
+            {chosen ? "Is the part clear in this photo?" : isDrawing(shown) ? "Customers see a drawing. Add a real photo." : isFreePhoto(shown) ? "Customers see a free example photo. Your own photo is better." : "Customers see this photo."}
           </p>
           <div className="flex flex-wrap gap-2">
             {chosen ? (
@@ -95,7 +96,7 @@ export function ProductPhotoField({ part, onChange, ref }: { part: Part; onChang
             ) : (
               <>
                 <button type="button" className={plain} disabled={!!busy} onClick={() => input.current?.click()}>
-                  {busy === "open" ? <RefreshCw className="size-3.5 animate-spin" /> : <Camera className="size-3.5" />} {isDrawing(shown) ? "Add photo" : "Replace photo"}
+                  {busy === "open" ? <RefreshCw className="size-3.5 animate-spin" /> : <Camera className="size-3.5" />} {isDrawing(shown) || isFreePhoto(shown) ? "Add photo" : "Replace photo"}
                 </button>
                 {isUploaded(shown) && (
                   <button type="button" className={plain} disabled={!!busy} onClick={remove}>

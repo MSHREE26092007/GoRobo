@@ -26,7 +26,8 @@ import {
   getSceneProductPoster,
 } from "@/lib/hardware-motion"
 import { buildInquiryUrl } from "@/lib/contact"
-import { isDrawing } from "@/lib/product-picture"
+import { creditOf } from "@/lib/free-photos"
+import { isDrawing, pictureAlt } from "@/lib/product-picture"
 import { deliverySummary } from "@/lib/store-facts"
 import { useCart } from "@/components/cart-context"
 import { useFlyToCartTrigger } from "@/components/motion/FlyToCartContext"
@@ -73,6 +74,8 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
   }, [open, product?.id, springX, springY])
 
   if (!open || !product) return null
+
+  const credit = dialogImgErr ? null : creditOf(product.image)
 
   const resolvedProductPoster =
     !dialogImgErr && product.image
@@ -199,7 +202,7 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                 {!dialogImgErr && product.image && !product.image.includes("_placeholder") ? (
                   <Image
                     src={product.image}
-                    alt={isDrawing(product.image) ? `Drawing, not a photo: ${product.name}` : product.name}
+                    alt={pictureAlt(product)}
                     onError={() => setDialogImgErr(true)}
                     className="size-full object-contain drop-shadow-xl transition-transform duration-200"
                     style={{
@@ -243,6 +246,14 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                 <span>{isDrawing(product.image) ? "Drawing, not a photo" : "Move over the photo to zoom"}</span>
               </div>
             </motion.div>
+            {credit && (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Example photo of this type of part. The one you get can look a little different.{" "}
+                <a href={credit.source} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">Photo</a>{" "}
+                by {credit.by},{" "}
+                {credit.licenseUrl ? <a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">{credit.license}</a> : credit.license}, made smaller.
+              </p>
+            )}
           </div>
 
           {/* Right: Details & WhatsApp Inquiry Tabs */}
