@@ -56,6 +56,10 @@ To add a photo:
 
 To take a photo away, add `skip` to its entry in `chosen.json` with the reason, and run the script again.
 
+## Which parts come first
+
+The shop's normal order ("Featured") starts with parts that have a photo and are in stock: the shop's own photos, then the example photos, taking one part from each category in turn. Parts with a drawing follow. See `lib/featured-order.ts`. Search results and the price and name orders are not changed by this.
+
 ## Change which drawing a part gets
 
 `BY_CATEGORY` lists every category under its drawing. `BY_NAME` is for parts that sit in another part's category, such as propellers among motors. Add an example to `lib/product-picture.test.ts` first.
