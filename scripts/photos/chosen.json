@@ -1494,16 +1494,6 @@
     "skip": "only a small photo: 150 x 338"
   },
   {
-    "key": "pocketbeagle-2-industrial",
-    "from": "zephyr",
-    "file": "boards/beagle/pocketbeagle_2/doc/img/pocketbeagle_2_industrial.webp",
-    "title": "PocketBeagle 2 Industrial",
-    "products": [
-      "BeagleBoard PocketBeagle 2 Industrial Embedded Linux SBC with 64GB eMMC and Extended Temperature"
-    ],
-    "skip": "has labels or advertising text on it"
-  },
-  {
     "key": "pimoroni-tiny-2040",
     "from": "zephyr",
     "file": "boards/pimoroni/tiny2040/doc/img/tiny2040.webp",
@@ -3437,6 +3427,201 @@
       0.04,
       0.95,
       0.94
+    ]
+  },
+  {
+    "key": "bioamp-brain-band-2ch",
+    "from": "upsidedownlabs/docs.upsidedownlabs.tech",
+    "file": "guides/usage-guides/using-bioamp-bands/media/brain-bioamp-band/brain-bioamp-band-2ch.png",
+    "title": "Brain BioAmp Band, 2 channels",
+    "products": [
+      "Brain BioAmp Band (2 Channel)"
+    ]
+  },
+  {
+    "key": "bioamp-brain-band-6ch",
+    "from": "upsidedownlabs/docs.upsidedownlabs.tech",
+    "file": "guides/usage-guides/using-bioamp-bands/media/brain-bioamp-band/brain-bioamp-band-6ch.png",
+    "title": "Brain BioAmp Band, 6 channels",
+    "products": [
+      "Brain BioAmp Band (6 Channel)"
+    ]
+  },
+  {
+    "key": "bioamp-heart-band",
+    "from": "upsidedownlabs/docs.upsidedownlabs.tech",
+    "file": "guides/usage-guides/using-bioamp-bands/media/heart-bioamp-band/heart-bioamp-band.png",
+    "title": "Heart BioAmp Band",
+    "products": [
+      "Heart BioAmp Band (ECG Band)"
+    ]
+  },
+  {
+    "key": "bioamp-muscle-band",
+    "from": "upsidedownlabs/docs.upsidedownlabs.tech",
+    "file": "guides/usage-guides/using-bioamp-bands/media/muscle-bioamp-band/muscle-bioamp-band.png",
+    "title": "Muscle BioAmp Band",
+    "products": [
+      "Muscle BioAmp Band (EMG Band)"
+    ]
+  },
+  {
+    "key": "bioamp-exg-pill",
+    "from": "upsidedownlabs/docs.upsidedownlabs.tech",
+    "file": "media/bioamp-exg-pill.png",
+    "title": "BioAmp EXG Pill",
+    "products": [
+      "BioAmp EXG Pill (Assembled ECG/EMG/EOG/EEG Module)"
+    ]
+  },
+  {
+    "key": "bioamp-v1-5",
+    "from": "upsidedownlabs/docs.upsidedownlabs.tech",
+    "file": "hardware/bioamp/bioamp-v1.5/media/bioamp-v1.5.png",
+    "title": "BioAmp v1.5",
+    "products": [
+      "BioAmp v1.5 (2023 Edition)"
+    ]
+  },
+  {
+    "key": "bioamp-muscle-biscute",
+    "from": "upsidedownlabs/docs.upsidedownlabs.tech",
+    "file": "media/muscle-bioamp-biscute.png",
+    "title": "Muscle BioAmp BisCute",
+    "products": [
+      "Muscle BioAmp BisCute DIY Kit"
+    ]
+  },
+  {
+    "key": "bioamp-muscle-blip",
+    "from": "upsidedownlabs/docs.upsidedownlabs.tech",
+    "file": "media/muscle-bioamp-blip.png",
+    "title": "Muscle BioAmp Blip",
+    "products": [
+      "Muscle BioAmp Blip (Assembled)"
+    ]
+  },
+  {
+    "key": "bioamp-muscle-candy",
+    "from": "upsidedownlabs/docs.upsidedownlabs.tech",
+    "file": "media/muscle-bioamp-candy.png",
+    "title": "Muscle BioAmp Candy",
+    "products": [
+      "Muscle BioAmp Candy"
+    ]
+  },
+  {
+    "key": "bioamp-muscle-patchy",
+    "from": "upsidedownlabs/docs.upsidedownlabs.tech",
+    "file": "media/muscle-bioamp-patchy.png",
+    "title": "Muscle BioAmp Patchy, red, front and back",
+    "products": [
+      "Muscle BioAmp Patchy v0.2 (Red)"
+    ]
+  },
+  {
+    "key": "bioamp-muscle-shield",
+    "from": "upsidedownlabs/docs.upsidedownlabs.tech",
+    "file": "media/muscle-bioamp-shield.png",
+    "title": "Muscle BioAmp Shield",
+    "products": [
+      "Muscle BioAmp Shield v0.3 (Assembled)"
+    ]
+  },
+  {
+    "key": "cuav-p9-radio",
+    "from": "ArduPilot/ardupilot_wiki",
+    "file": "images/cuav-radio/p9-radio.jpg",
+    "title": "CUAV P9 radios",
+    "products": [
+      "CUAV P9 Radio Telemetry (Sky and Base unit)"
+    ],
+    "crop": [
+      0.1,
+      0.1,
+      1,
+      0.92
+    ]
+  },
+  {
+    "key": "npg-lite-beast-kit",
+    "from": "upsidedownlabs/docs.upsidedownlabs.tech",
+    "file": "kits/npg-lite-kits/npg-lite-beast/media/npg-lite-beast-pack.jpg",
+    "title": "NPG Lite Beast Kit, everything in the pack",
+    "products": [
+      "NPG Lite Beast Kit, 6CH Wireless BioAmp EEG/EMG/ECG with ESP32-C6, VibZ+ (WiFi/BLE)"
+    ]
+  },
+  {
+    "key": "npg-lite-explorer-kit",
+    "from": "upsidedownlabs/docs.upsidedownlabs.tech",
+    "file": "kits/npg-lite-kits/npg-lite-explorer/media/npg-lite-explorer-pack.jpg",
+    "title": "NPG Lite Explorer Kit, everything in the pack",
+    "products": [
+      "NPG Lite Explorer Kit , 3CH BioAmp EEG/EMG/ECG with ESP32-C6 (WiFi/BLE)"
+    ]
+  },
+  {
+    "key": "npg-lite-ninja-kit",
+    "from": "upsidedownlabs/docs.upsidedownlabs.tech",
+    "file": "kits/npg-lite-kits/npg-lite-ninja/media/npg-lite-ninja-pack.jpg",
+    "title": "NPG Lite Ninja Kit, everything in the pack",
+    "products": [
+      "NPG Lite Ninja Kit, 3CH BioAmp EEG/EMG/ECG with ESP32 & VibZ (WiFi/BLE)"
+    ]
+  },
+  {
+    "key": "openmv-proto-shield",
+    "from": "openmv/openmv-media",
+    "file": "boards/prototyping-shield/new-proto-angle-2.jpg",
+    "title": "OpenMV Proto Shield",
+    "products": [
+      "OpenMV Proto Shield"
+    ]
+  },
+  {
+    "key": "openmv-tv-shield",
+    "from": "openmv/openmv-media",
+    "file": "boards/tv-shield/new-tv-shield-angle-2.jpg",
+    "title": "OpenMV TV Shield",
+    "products": [
+      "OpenMV TV Shield"
+    ]
+  },
+  {
+    "key": "beaglev-ahead",
+    "from": "beagleboard/docs.beagleboard.io",
+    "file": "boards/beaglev/ahead/images/BeagleV-Ahead-all.jpg",
+    "title": "BeagleV-Ahead with its antenna and cable",
+    "products": [
+      "BEAGLEBOARD BeagleV-Ahead, T-Head TH1520, RISC-V, Xuantie C910, 64bit, 4GB RAM, 16GB eMMC, Wifi"
+    ]
+  },
+  {
+    "key": "pocketbeagle-2-emmc",
+    "from": "beagleboard/docs.beagleboard.io",
+    "file": "boards/pocketbeagle-2/images/product/pocketbeagle-2-emmc-45-front.jpg",
+    "title": "PocketBeagle 2 with eMMC",
+    "products": [
+      "BeagleBoard PocketBeagle 2 Industrial Embedded Linux SBC with 64GB eMMC and Extended Temperature"
+    ]
+  },
+  {
+    "key": "chipwhisperer-husky",
+    "from": "newaetech/chipwhisperer",
+    "file": "docs/source/Capture/Images/cwhusky.jpg",
+    "title": "ChipWhisperer-Husky",
+    "products": [
+      "NewAE NAE-CWHUSKY-SK1 Programmable Logic IC Development Tools ChipWhisperer-Husky"
+    ]
+  },
+  {
+    "key": "colorlight-i9",
+    "from": "wuxx/Colorlight-FPGA-Projects",
+    "file": "doc/i9-v7.3-top.jpg",
+    "title": "Colorlight i9 module",
+    "products": [
+      "Muse Lab Lattice ECP5 FPGA RISC-V Development Board Colorlight i9 Module LFE5U Open Source Toolchain"
     ]
   }
 ]

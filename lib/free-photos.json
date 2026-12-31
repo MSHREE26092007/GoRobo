@@ -3086,5 +3086,236 @@
     "products": [
       "Sipeed LicheePi 4A Risc-V TH1520 Linux SBC Development Board"
     ]
+  },
+  {
+    "key": "bioamp-brain-band-2ch",
+    "title": "Brain BioAmp Band, 2 channels",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE",
+    "source": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/guides/usage-guides/using-bioamp-bands/media/brain-bioamp-band/brain-bioamp-band-2ch.png",
+    "products": [
+      "Brain BioAmp Band (2 Channel)"
+    ]
+  },
+  {
+    "key": "bioamp-brain-band-6ch",
+    "title": "Brain BioAmp Band, 6 channels",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE",
+    "source": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/guides/usage-guides/using-bioamp-bands/media/brain-bioamp-band/brain-bioamp-band-6ch.png",
+    "products": [
+      "Brain BioAmp Band (6 Channel)"
+    ]
+  },
+  {
+    "key": "bioamp-heart-band",
+    "title": "Heart BioAmp Band",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE",
+    "source": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/guides/usage-guides/using-bioamp-bands/media/heart-bioamp-band/heart-bioamp-band.png",
+    "products": [
+      "Heart BioAmp Band (ECG Band)"
+    ]
+  },
+  {
+    "key": "bioamp-muscle-band",
+    "title": "Muscle BioAmp Band",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE",
+    "source": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/guides/usage-guides/using-bioamp-bands/media/muscle-bioamp-band/muscle-bioamp-band.png",
+    "products": [
+      "Muscle BioAmp Band (EMG Band)"
+    ]
+  },
+  {
+    "key": "bioamp-exg-pill",
+    "title": "BioAmp EXG Pill",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE",
+    "source": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/media/bioamp-exg-pill.png",
+    "products": [
+      "BioAmp EXG Pill (Assembled ECG/EMG/EOG/EEG Module)"
+    ]
+  },
+  {
+    "key": "bioamp-v1-5",
+    "title": "BioAmp v1.5",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE",
+    "source": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/hardware/bioamp/bioamp-v1.5/media/bioamp-v1.5.png",
+    "products": [
+      "BioAmp v1.5 (2023 Edition)"
+    ]
+  },
+  {
+    "key": "bioamp-muscle-biscute",
+    "title": "Muscle BioAmp BisCute",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE",
+    "source": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/media/muscle-bioamp-biscute.png",
+    "products": [
+      "Muscle BioAmp BisCute DIY Kit"
+    ]
+  },
+  {
+    "key": "bioamp-muscle-blip",
+    "title": "Muscle BioAmp Blip",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE",
+    "source": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/media/muscle-bioamp-blip.png",
+    "products": [
+      "Muscle BioAmp Blip (Assembled)"
+    ]
+  },
+  {
+    "key": "bioamp-muscle-candy",
+    "title": "Muscle BioAmp Candy",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE",
+    "source": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/media/muscle-bioamp-candy.png",
+    "products": [
+      "Muscle BioAmp Candy"
+    ]
+  },
+  {
+    "key": "bioamp-muscle-patchy",
+    "title": "Muscle BioAmp Patchy, red, front and back",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE",
+    "source": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/media/muscle-bioamp-patchy.png",
+    "products": [
+      "Muscle BioAmp Patchy v0.2 (Red)"
+    ]
+  },
+  {
+    "key": "bioamp-muscle-shield",
+    "title": "Muscle BioAmp Shield",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE",
+    "source": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/media/muscle-bioamp-shield.png",
+    "products": [
+      "Muscle BioAmp Shield v0.3 (Assembled)"
+    ]
+  },
+  {
+    "key": "cuav-p9-radio",
+    "title": "CUAV P9 radios",
+    "by": "CUAV, for the ArduPilot wiki",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://github.com/ArduPilot/ardupilot_wiki/blob/86af83c69eb6abeb102335b7249bbdacd305afdc/images/cuav-radio/p9-radio.jpg",
+    "products": [
+      "CUAV P9 Radio Telemetry (Sky and Base unit)"
+    ]
+  },
+  {
+    "key": "npg-lite-beast-kit",
+    "title": "NPG Lite Beast Kit, everything in the pack",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE",
+    "source": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/kits/npg-lite-kits/npg-lite-beast/media/npg-lite-beast-pack.jpg",
+    "products": [
+      "NPG Lite Beast Kit, 6CH Wireless BioAmp EEG/EMG/ECG with ESP32-C6, VibZ+ (WiFi/BLE)"
+    ]
+  },
+  {
+    "key": "npg-lite-explorer-kit",
+    "title": "NPG Lite Explorer Kit, everything in the pack",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE",
+    "source": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/kits/npg-lite-kits/npg-lite-explorer/media/npg-lite-explorer-pack.jpg",
+    "products": [
+      "NPG Lite Explorer Kit , 3CH BioAmp EEG/EMG/ECG with ESP32-C6 (WiFi/BLE)"
+    ]
+  },
+  {
+    "key": "npg-lite-ninja-kit",
+    "title": "NPG Lite Ninja Kit, everything in the pack",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE",
+    "source": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/kits/npg-lite-kits/npg-lite-ninja/media/npg-lite-ninja-pack.jpg",
+    "products": [
+      "NPG Lite Ninja Kit, 3CH BioAmp EEG/EMG/ECG with ESP32 & VibZ (WiFi/BLE)"
+    ]
+  },
+  {
+    "key": "openmv-proto-shield",
+    "title": "OpenMV Proto Shield",
+    "by": "OpenMV",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/openmv/openmv-media/blob/92fe602f4693cbc9c53f2b9dd7bfec2439963e77/LICENSE",
+    "source": "https://github.com/openmv/openmv-media/blob/92fe602f4693cbc9c53f2b9dd7bfec2439963e77/boards/prototyping-shield/new-proto-angle-2.jpg",
+    "products": [
+      "OpenMV Proto Shield"
+    ]
+  },
+  {
+    "key": "openmv-tv-shield",
+    "title": "OpenMV TV Shield",
+    "by": "OpenMV",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/openmv/openmv-media/blob/92fe602f4693cbc9c53f2b9dd7bfec2439963e77/LICENSE",
+    "source": "https://github.com/openmv/openmv-media/blob/92fe602f4693cbc9c53f2b9dd7bfec2439963e77/boards/tv-shield/new-tv-shield-angle-2.jpg",
+    "products": [
+      "OpenMV TV Shield"
+    ]
+  },
+  {
+    "key": "beaglev-ahead",
+    "title": "BeagleV-Ahead with its antenna and cable",
+    "by": "BeagleBoard.org Foundation",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://github.com/beagleboard/docs.beagleboard.io/blob/16fe321218239da46f68cc6688347deddd044181/boards/beaglev/ahead/images/BeagleV-Ahead-all.jpg",
+    "products": [
+      "BEAGLEBOARD BeagleV-Ahead, T-Head TH1520, RISC-V, Xuantie C910, 64bit, 4GB RAM, 16GB eMMC, Wifi"
+    ]
+  },
+  {
+    "key": "pocketbeagle-2-emmc",
+    "title": "PocketBeagle 2 with eMMC",
+    "by": "BeagleBoard.org Foundation",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://github.com/beagleboard/docs.beagleboard.io/blob/16fe321218239da46f68cc6688347deddd044181/boards/pocketbeagle-2/images/product/pocketbeagle-2-emmc-45-front.jpg",
+    "products": [
+      "BeagleBoard PocketBeagle 2 Industrial Embedded Linux SBC with 64GB eMMC and Extended Temperature"
+    ]
+  },
+  {
+    "key": "chipwhisperer-husky",
+    "title": "ChipWhisperer-Husky",
+    "by": "NewAE Technology",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/newaetech/chipwhisperer/blob/967bf6d3bf78f49e687d129a0bb28b5a4a749e11/docs/source/Capture/Images/cwhusky.jpg",
+    "products": [
+      "NewAE NAE-CWHUSKY-SK1 Programmable Logic IC Development Tools ChipWhisperer-Husky"
+    ]
+  },
+  {
+    "key": "colorlight-i9",
+    "title": "Colorlight i9 module",
+    "by": "Muse Lab (wuxx)",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+    "source": "https://github.com/wuxx/Colorlight-FPGA-Projects/blob/a9c1cb90224ed912c13c7ce65bbb72925e4fc5f9/doc/i9-v7.3-top.jpg",
+    "products": [
+      "Muse Lab Lattice ECP5 FPGA RISC-V Development Board Colorlight i9 Module LFE5U Open Source Toolchain"
+    ]
   }
 ]

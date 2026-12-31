@@ -33,9 +33,9 @@ These photos come from open sources:
 | [Wikimedia Commons](https://commons.wikimedia.org) | CC0, public domain, CC BY or CC BY-SA, set per photo |
 | [Zephyr Project](https://github.com/zephyrproject-rtos/zephyr) board pages | Apache 2.0 |
 | [Espressif esp-dev-kits](https://github.com/espressif/esp-dev-kits) documentation | CC BY-SA 4.0 |
-| The makers' own projects on GitHub: Waveshare, Adafruit, WeAct Studio, Sipeed, Hiwonder, LILYGO, RAKwireless, SparkFun, Espressif, and the PX4 documentation (`scripts/photos/projects.json`) | Apache 2.0, MIT, CC BY or CC BY-SA, set per project |
+| The makers' own projects on GitHub: Waveshare, Adafruit, WeAct Studio, Sipeed, Hiwonder, LILYGO, RAKwireless, SparkFun, Espressif, Upside Down Labs, OpenMV, BeagleBoard.org, NewAE and Muse Lab, and the PX4 and ArduPilot documentation (`scripts/photos/projects.json`) | Apache 2.0, MIT, CC BY or CC BY-SA, set per project |
 
-A project is only used when its own licence covers the photo and the maker put the photo there. Not used: projects without a licence or under the GPL, and projects where other people added a maker's advertising photos (RT-Thread, and some photos in the PX4 and ArduPilot documentation).
+A project is only used when its own licence covers the photo and the maker put the photo there. Not used: projects without a licence or under the GPL, and projects where other people added a maker's advertising photos (RT-Thread, and most photos in the PX4 and ArduPilot documentation).
 
 These licences allow use in a shop, as long as the maker of the photo and the licence are named. So the product window and the 3D view show a credit under the photo, the page `/photo-credits` lists them all, and the product card says "Example photo".
 

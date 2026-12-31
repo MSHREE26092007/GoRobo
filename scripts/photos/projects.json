@@ -202,6 +202,20 @@
     "license": "CC BY-SA 3.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
   },
+  "ArduPilot/ardupilot_wiki": {
+    "name": "ArduPilot wiki",
+    "commit": "86af83c69eb6abeb102335b7249bbdacd305afdc",
+    "by": "CUAV, for the ArduPilot wiki",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "beagleboard/docs.beagleboard.io": {
+    "name": "BeagleBoard.org",
+    "commit": "16fe321218239da46f68cc6688347deddd044181",
+    "by": "BeagleBoard.org Foundation",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
   "espressif/esp-box": {
     "name": "Espressif documentation",
     "commit": "aae1b7a6d193d968cf53e42f291a60c4ca1c622c",
@@ -251,6 +265,20 @@
     "license": "MIT",
     "licenseUrl": "https://github.com/Hiwonder/TurboPi/blob/88ee2a5b683ddf2f6698abc6f666a55f3e361608/LICENSE"
   },
+  "newaetech/chipwhisperer": {
+    "name": "NewAE Technology",
+    "commit": "967bf6d3bf78f49e687d129a0bb28b5a4a749e11",
+    "by": "NewAE Technology",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "openmv/openmv-media": {
+    "name": "OpenMV",
+    "commit": "92fe602f4693cbc9c53f2b9dd7bfec2439963e77",
+    "by": "OpenMV",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/openmv/openmv-media/blob/92fe602f4693cbc9c53f2b9dd7bfec2439963e77/LICENSE"
+  },
   "PX4/PX4-Autopilot": {
     "name": "PX4 documentation",
     "commit": "76481e5c621991640a3a2c09e56fd607ce8fc2b5",
@@ -278,6 +306,13 @@
     "by": "SparkFun Electronics",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "upsidedownlabs/docs.upsidedownlabs.tech": {
+    "name": "Upside Down Labs",
+    "commit": "b96156319b131505926a43830f81a5bbfadef6fa",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE"
   },
   "waveshareteam/core2021-xf": {
     "name": "Waveshare",
@@ -593,6 +628,13 @@
     "by": "WeAct Studio",
     "license": "MIT",
     "licenseUrl": "https://github.com/WeActStudio/WeActStudio.WCH-BLE-Core/blob/ec2b04f0b47958b621b340502231b4bebc6013bb/LICENSE"
+  },
+  "wuxx/Colorlight-FPGA-Projects": {
+    "name": "Muse Lab",
+    "commit": "a9c1cb90224ed912c13c7ce65bbb72925e4fc5f9",
+    "by": "Muse Lab (wuxx)",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
   },
   "Xinyuan-LilyGO/T-Dongle-ESP32S2": {
     "name": "LILYGO",

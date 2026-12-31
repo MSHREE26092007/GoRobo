@@ -1,12 +1,12 @@
 {
- "ranAt": "2026-12-31T06:15:12.024Z",
+ "ranAt": "2026-12-31T06:50:28.149Z",
  "shop": "https://go-robo.vercel.app",
  "products": {
   "total": 6643,
   "withOwnPhoto": 314,
   "withoutOwnPhoto": 6329,
-  "gotFreePhoto": 399,
-  "stillWithoutPhoto": 5930
+  "gotFreePhoto": 420,
+  "stillWithoutPhoto": 5909
  },
  "bySource": {
   "Zephyr Project": {
@@ -25,9 +25,25 @@
    "photos": 31,
    "products": 33
   },
+  "ArduPilot wiki": {
+   "photos": 1,
+   "products": 1
+  },
+  "BeagleBoard.org": {
+   "photos": 2,
+   "products": 2
+  },
   "Hiwonder": {
    "photos": 6,
    "products": 9
+  },
+  "NewAE Technology": {
+   "photos": 1,
+   "products": 1
+  },
+  "OpenMV": {
+   "photos": 2,
+   "products": 2
   },
   "PX4 documentation": {
    "photos": 6,
@@ -45,6 +61,10 @@
    "photos": 1,
    "products": 1
   },
+  "Upside Down Labs": {
+   "photos": 14,
+   "products": 14
+  },
   "Waveshare": {
    "photos": 41,
    "products": 51
@@ -52,6 +72,10 @@
   "WeAct Studio": {
    "photos": 7,
    "products": 10
+  },
+  "Muse Lab": {
+   "photos": 1,
+   "products": 1
   },
   "LILYGO": {
    "photos": 2,
@@ -348,14 +372,6 @@
    "reason": "only a small photo: 150 x 338",
    "products": [
     "Particle Boron IoT Development Board"
-   ]
-  },
-  {
-   "key": "pocketbeagle-2-industrial",
-   "source": "zephyr",
-   "reason": "has labels or advertising text on it",
-   "products": [
-    "BeagleBoard PocketBeagle 2 Industrial Embedded Linux SBC with 64GB eMMC and Extended Temperature"
    ]
   },
   {
@@ -1676,6 +1692,90 @@
   {
    "key": "sipeed-lichee-pi-4a",
    "recipe": "2 | sipeed/sipeed_wiki | 82a95cbd5747 | docs/hardware/zh/lichee/th1520/lpi4a/assets/unbox/package_v1board.jpg | 0.08,0.04,0.95,0.94"
+  },
+  {
+   "key": "bioamp-brain-band-2ch",
+   "recipe": "2 | upsidedownlabs/docs.upsidedownlabs.tech | b96156319b13 | guides/usage-guides/using-bioamp-bands/media/brain-bioamp-band/brain-bioamp-band-2ch.png"
+  },
+  {
+   "key": "bioamp-brain-band-6ch",
+   "recipe": "2 | upsidedownlabs/docs.upsidedownlabs.tech | b96156319b13 | guides/usage-guides/using-bioamp-bands/media/brain-bioamp-band/brain-bioamp-band-6ch.png"
+  },
+  {
+   "key": "bioamp-heart-band",
+   "recipe": "2 | upsidedownlabs/docs.upsidedownlabs.tech | b96156319b13 | guides/usage-guides/using-bioamp-bands/media/heart-bioamp-band/heart-bioamp-band.png"
+  },
+  {
+   "key": "bioamp-muscle-band",
+   "recipe": "2 | upsidedownlabs/docs.upsidedownlabs.tech | b96156319b13 | guides/usage-guides/using-bioamp-bands/media/muscle-bioamp-band/muscle-bioamp-band.png"
+  },
+  {
+   "key": "bioamp-exg-pill",
+   "recipe": "2 | upsidedownlabs/docs.upsidedownlabs.tech | b96156319b13 | media/bioamp-exg-pill.png"
+  },
+  {
+   "key": "bioamp-v1-5",
+   "recipe": "2 | upsidedownlabs/docs.upsidedownlabs.tech | b96156319b13 | hardware/bioamp/bioamp-v1.5/media/bioamp-v1.5.png"
+  },
+  {
+   "key": "bioamp-muscle-biscute",
+   "recipe": "2 | upsidedownlabs/docs.upsidedownlabs.tech | b96156319b13 | media/muscle-bioamp-biscute.png"
+  },
+  {
+   "key": "bioamp-muscle-blip",
+   "recipe": "2 | upsidedownlabs/docs.upsidedownlabs.tech | b96156319b13 | media/muscle-bioamp-blip.png"
+  },
+  {
+   "key": "bioamp-muscle-candy",
+   "recipe": "2 | upsidedownlabs/docs.upsidedownlabs.tech | b96156319b13 | media/muscle-bioamp-candy.png"
+  },
+  {
+   "key": "bioamp-muscle-patchy",
+   "recipe": "2 | upsidedownlabs/docs.upsidedownlabs.tech | b96156319b13 | media/muscle-bioamp-patchy.png"
+  },
+  {
+   "key": "bioamp-muscle-shield",
+   "recipe": "2 | upsidedownlabs/docs.upsidedownlabs.tech | b96156319b13 | media/muscle-bioamp-shield.png"
+  },
+  {
+   "key": "cuav-p9-radio",
+   "recipe": "2 | ArduPilot/ardupilot_wiki | 86af83c69eb6 | images/cuav-radio/p9-radio.jpg | 0.1,0.1,1,0.92"
+  },
+  {
+   "key": "npg-lite-beast-kit",
+   "recipe": "2 | upsidedownlabs/docs.upsidedownlabs.tech | b96156319b13 | kits/npg-lite-kits/npg-lite-beast/media/npg-lite-beast-pack.jpg"
+  },
+  {
+   "key": "npg-lite-explorer-kit",
+   "recipe": "2 | upsidedownlabs/docs.upsidedownlabs.tech | b96156319b13 | kits/npg-lite-kits/npg-lite-explorer/media/npg-lite-explorer-pack.jpg"
+  },
+  {
+   "key": "npg-lite-ninja-kit",
+   "recipe": "2 | upsidedownlabs/docs.upsidedownlabs.tech | b96156319b13 | kits/npg-lite-kits/npg-lite-ninja/media/npg-lite-ninja-pack.jpg"
+  },
+  {
+   "key": "openmv-proto-shield",
+   "recipe": "2 | openmv/openmv-media | 92fe602f4693 | boards/prototyping-shield/new-proto-angle-2.jpg"
+  },
+  {
+   "key": "openmv-tv-shield",
+   "recipe": "2 | openmv/openmv-media | 92fe602f4693 | boards/tv-shield/new-tv-shield-angle-2.jpg"
+  },
+  {
+   "key": "beaglev-ahead",
+   "recipe": "2 | beagleboard/docs.beagleboard.io | 16fe32121823 | boards/beaglev/ahead/images/BeagleV-Ahead-all.jpg"
+  },
+  {
+   "key": "pocketbeagle-2-emmc",
+   "recipe": "2 | beagleboard/docs.beagleboard.io | 16fe32121823 | boards/pocketbeagle-2/images/product/pocketbeagle-2-emmc-45-front.jpg"
+  },
+  {
+   "key": "chipwhisperer-husky",
+   "recipe": "2 | newaetech/chipwhisperer | 967bf6d3bf78 | docs/source/Capture/Images/cwhusky.jpg"
+  },
+  {
+   "key": "colorlight-i9",
+   "recipe": "2 | wuxx/Colorlight-FPGA-Projects | a9c1cb90224e | doc/i9-v7.3-top.jpg"
   }
  ],
  "needOwnPhoto": {
@@ -2004,7 +2104,6 @@
    "GRB-0353 ARIES v2.0 Devlopment Board",
    "GRB-0354 ARIES v3.0 Devlopment Board",
    "GRB-0355 AXON 8GB LPDDR4X 32GB eMMC Variant Single board computer",
-   "GRB-0356 BeagleBoard PocketBeagle 2 Industrial Embedded Linux SBC with 64GB eMMC and Extended Temperature",
    "GRB-0357 BIGTREETECH BTT CB1 Development Board",
    "GRB-0358 Black Transparent Frosted Shell for Micro:bit (OnlyShell)",
    "GRB-0359 Coral M.2 Accelerator A+E key",
@@ -2290,7 +2389,6 @@
    "GRB-0706 NewAE NAE-CW1173 Development Boards and Kits - ChipWhisperer-Lite",
    "GRB-0707 NewAE NAE-CW1173-2PART Development Boards & Kits - ChipWhisperer-Lite 2-Part",
    "GRB-0708 NewAE NAE-CW308-04 Development Boards & Kits - UFO Kit",
-   "GRB-0709 NewAE NAE-CWHUSKY-SK1 Programmable Logic IC Development Tools ChipWhisperer-Husky",
    "GRB-0710 NewAE NAE-HUSKYPLUS ChipWhisperer-HuskyPlus",
    "GRB-0711 NewAE NAE-SCAPACK-L1 Development Boards & Kits - Level 1 Starter Kit",
    "GRB-0712 NewAE NAE-SCAPACK-L2 Development Boards & Kits - Level 2 Starter Kit",
@@ -3087,11 +3185,7 @@
    "GRB-1503 Analog Devices MAX30101EFD+T, Pulse Oximeter & Heart-Rate Sensor, I²C, OESIP-14, RoHS",
    "GRB-1504 BioAmp Alligator Cable",
    "GRB-1505 BioAmp Cable v3 (100 cm)",
-   "GRB-1506 BioAmp EXG Pill (Assembled ECG/EMG/EOG/EEG Module)",
    "GRB-1507 BIOAMP EXG PILL (ASSEMBLED) – EXG EXPLORER PACK",
-   "GRB-1508 BioAmp v1.5 (2023 Edition)",
-   "GRB-1509 Brain BioAmp Band (2 Channel)",
-   "GRB-1510 Brain BioAmp Band (6 Channel)",
    "GRB-1511 DIODES PT8A2648WEX PIR Sensor Light Switch SOIC-16 Human Body Sensor ROHS",
    "GRB-1512 DIY Neuroscience Kit – Basic",
    "GRB-1513 DIY Neuroscience Kit – Pro (2025 Edition)",
@@ -3103,7 +3197,6 @@
    "GRB-1519 GUOXIN LJ3405 SOP-8 Human Body Sensing Sensor ROHS",
    "GRB-1520 H-SUN HS6601MX SOP-8 Human Body Sensing Sensor ROHS",
    "GRB-1521 HANSCHIP BISS0001DRG SOP-16 Human Body Sensing Sensor ROHS",
-   "GRB-1522 Heart BioAmp Band (ECG Band)",
    "GRB-1523 Heart BioAmp Candy | Candy size ECG sensor",
    "GRB-1524 HGSEMI BISS0001M/TR SOP-16 Human Body Sensing Sensor ROHS",
    "GRB-1525 HS-S38-L, Human body sensor",
@@ -3117,15 +3210,6 @@
    "GRB-1533 MAX30102 Heart Rate and Pulse Oximeter Sensor Module (Black)",
    "GRB-1534 MAX30205MTA Human Body Temperature Sensoring Module",
    "GRB-1535 Micro SD Card Breakout Board (3V Only)",
-   "GRB-1536 Muscle BioAmp Band (EMG Band)",
-   "GRB-1537 Muscle BioAmp BisCute DIY Kit",
-   "GRB-1538 Muscle BioAmp Blip (Assembled)",
-   "GRB-1539 Muscle BioAmp Candy",
-   "GRB-1540 Muscle BioAmp Patchy v0.2 (Red)",
-   "GRB-1541 Muscle BioAmp Shield v0.3 (Assembled)",
-   "GRB-1542 NPG Lite Beast Kit, 6CH Wireless BioAmp EEG/EMG/ECG with ESP32-C6, VibZ+ (WiFi/BLE)",
-   "GRB-1543 NPG Lite Explorer Kit , 3CH BioAmp EEG/EMG/ECG with ESP32-C6 (WiFi/BLE)",
-   "GRB-1544 NPG Lite Ninja Kit, 3CH BioAmp EEG/EMG/ECG with ESP32 & VibZ (WiFi/BLE)",
    "GRB-1545 Olimex ECG-SCUP Suction Cup ECG Electrode",
    "GRB-1546 Olimex SHIELD-EKG-EMG-PASSIVE ECG EMG Passive Signal Shield",
    "GRB-1547 Olimex SHIELD-EKG-EMG-PRO ECG EMG Bio-Signal Shield",
@@ -3266,7 +3350,6 @@
    "GRB-1681 Male to Female Jumper Wires 40 Pin 30cm",
    "GRB-1682 MB102 830 Points Breadboard+Power Supply+140 Jumper Wires Kit",
    "GRB-1684 MTS202C4-KNLN-2A 250VAC; 5A 125VAC Toggle Switch for Electrical Circuits",
-   "GRB-1685 OpenMV Proto Shield",
    "GRB-1686 P6KE30CA-LITTELFUSE-TVS Diode, P6KE, Bidirectional, 25.6 V, 41.4 V, DO-204AC, 2 Pins",
    "GRB-1687 PCB Circuit Board A4 Thermal Transfer Paper for PCB Making",
    "GRB-1688 Photosensitive Dry Film For PCB Circuit Production Photoresist Sheet 1 Meter 30.5cm Width",
@@ -3683,7 +3766,6 @@
    "GRB-2145 CUAV P8 Radio Sky unit",
    "GRB-2147 CUAV P9 Radio Base unit",
    "GRB-2148 CUAV P9 Radio Sky unit",
-   "GRB-2149 CUAV P9 Radio Telemetry (Sky and Base unit)",
    "GRB-2150 Cyclone XF5804 PRO 5.8G 48CH 25/200/600mw Switchable Transmitter",
    "GRB-2151 DIY RX5808 5.8G 40CH diversity FPV receiver with OLED display for FPV racer Quad",
    "GRB-2152 EWRF 5.8G UVC OTG Android AV Phone Receiver",
@@ -3728,7 +3810,6 @@
    "GRB-2193 Mini TS5828 FPV Set 5.8G 32CH 600mW AV RC Transmitter",
    "GRB-2194 MINI XF5805 5.8G Transmitter",
    "GRB-2195 NRF24L01 Wireless Module Mini Power Enhancement 2.4G Wireless Transceiver Module",
-   "GRB-2196 OpenMV TV Shield",
    "GRB-2197 Orqa RapidFIRE 5.8GHz FPV VRX Module with Dual Signal Processing",
    "GRB-2198 Pagoda 2 Antenna 5.8GHz with cover",
    "GRB-2199 Pagoda Pro SMA FPV Antenna",
@@ -6973,11 +7054,9 @@
   ],
   "RISC-V Core Development Boards": [
    "GRB-5612 ARIES ECO V1.0 Development Board",
-   "GRB-5613 BEAGLEBOARD BeagleV-Ahead, T-Head TH1520, RISC-V, Xuantie C910, 64bit, 4GB RAM, 16GB eMMC, Wifi",
    "GRB-5615 LuckFox Pico Plus RV1103 Linux Micro Development Board, Integrates ARM Cortex-A7/RISC-V MCU/NPU/ISP Processors, With Ethernet Port",
    "GRB-5616 LuckFox Pico RV1103 Linux Micro Development Board, Integrates ARM Cortex-A7/RISC-V MCU/NPU/ISP Processors",
    "GRB-5617 Muse Lab iCESugar FPGA Development Board Open Source RISC-V ICE40UP5k Icebreaker Fomu",
-   "GRB-5618 Muse Lab Lattice ECP5 FPGA RISC-V Development Board Colorlight i9 Module LFE5U Open Source Toolchain",
    "GRB-5619 Muse Lab nanoCH32V305 Development Board WCH RISC-V Dual TYPE-C Interface USB 2.0 High Speed LCD Interface SD Card Slot Open Source",
    "GRB-5620 Muse Lab WCH-LinkE Debugger Downloader Programmer RISC-V TYPE-C USB Interface Support SWD/Serial Port Support All WCH MCUs",
    "GRB-5623 Sipeed LicheeRV Nano (B) SG2002 AI Visual RISC-V Linux Development board ",
