@@ -5,9 +5,12 @@ import { DRAWINGS, drawingOf, isDrawing, isUploaded, ownPicture, pictureAlt } fr
 import { creditOf, FREE_PHOTOS, FREE_PHOTO_OF, freePhotoOf, isFreePhoto } from "@/lib/free-photos"
 import { mapDbProductToProduct } from "@/lib/products-db"
 import { products } from "@/lib/products"
+import { SOURCES } from "../scripts/photos/rules"
 
 const ROOT = join(__dirname, "..")
 const PUBLIC = join(ROOT, "public")
+/** Where a photo may come from: Commons, or a project whose licence we read, at the version we read. */
+const PAGES = Object.values(SOURCES).map((s) => ("repo" in s ? `https://github.com/${s.repo}/blob/${s.commit}/` : "https://commons.wikimedia.org/wiki/File:"))
 const OTHER_SHOP = "https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2023/11/30-1.jpg"
 
 describe("a product's picture", () => {
@@ -77,10 +80,11 @@ describe("a free photo from an open source", () => {
     for (const [key, p] of Object.entries(FREE_PHOTOS)) {
       expect(creditOf(`/images/components/${key}.webp`), key).toBe(p)
       expect(p.by.trim(), key).not.toBe("")
-      expect(p.license, key).toMatch(/^(CC0|Public domain|Apache 2\.0|CC BY(-SA)? \d\.\d( [a-z]{2})?)$/)
-      expect(p.source, key).toMatch(/^https:\/\/(commons\.wikimedia\.org\/wiki\/File:|github\.com\/(zephyrproject-rtos\/zephyr|espressif\/esp-dev-kits)\/blob\/)/)
+      expect(p.license, key).toMatch(/^(CC0|Public domain|Apache 2\.0|MIT|CC BY(-SA)? \d\.\d( [a-z]{2})?)$/)
+      expect(PAGES.filter((page) => p.source.startsWith(page)), key).toHaveLength(1)
       if (/^CC/.test(p.license)) expect(p.licenseUrl, key).toMatch(/^https:\/\/creativecommons\.org\//)
       if (p.license === "Apache 2.0") expect(p.licenseUrl, key).toBe("https://www.apache.org/licenses/LICENSE-2.0")
+      if (p.license === "MIT") expect(p.licenseUrl.split("/").slice(0, 7), key).toEqual(p.source.split("/").slice(0, 7))
     }
   })
 

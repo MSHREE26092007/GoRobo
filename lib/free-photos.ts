@@ -2,7 +2,7 @@ import data from "./free-photos.json"
 
 /**
  * Photos with an open licence, which may be used in a shop if the maker of the photo and the licence are named.
- * They come from Wikimedia Commons and from the open documentation of the Zephyr Project and Espressif.
+ * They come from Wikimedia Commons and from the open documentation and GitHub projects of the makers.
  * free-photos.json holds the credits, and the exact names of the products that each photo was checked against.
  * See docs/product-pictures.md.
  */

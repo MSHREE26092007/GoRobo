@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import chosen from "./chosen.json"
-import { addressOf, bigEnough, isAllowed, isLive, needsPhoto, pageOf, partBigEnough, recipe, SOURCES, thumbOf, type Choice } from "./rules"
+import projects from "./projects.json"
+import { addressOf, bigEnough, isAllowed, isLive, needsPhoto, pageOf, partBigEnough, recipe, SOURCES, thumbOf, tally, type Choice } from "./rules"
 
 const commons: Choice = { key: "esp-01", from: "commons", file: "ESP-01.jpg", title: "ESP-01", products: ["ESP-01"] }
 const board: Choice = { key: "nucleo", from: "zephyr", file: "boards/st/nucleo f1/doc/img/a.jpg", title: "Nucleo", products: ["NUCLEO"] }
@@ -18,10 +19,10 @@ describe("which products still need a photo", () => {
 })
 
 describe("which photos may be used", () => {
-  it.each(["CC0", "Public domain", "CC BY 2.0", "CC BY-SA 4.0", "CC BY-SA 3.0 de", "Apache 2.0"])("%s allows use in a shop", (licence) => {
+  it.each(["CC0", "Public domain", "CC BY 2.0", "CC BY-SA 4.0", "CC BY-SA 3.0 de", "Apache 2.0", "MIT"])("%s allows use in a shop", (licence) => {
     expect(isAllowed(licence)).toBe(true)
   })
-  it.each(["CC BY-NC 2.0", "CC BY-NC-SA 4.0", "CC BY-ND 4.0", "Fair use", "All rights reserved", ""])("%s does not", (licence) => {
+  it.each(["CC BY-NC 2.0", "CC BY-NC-SA 4.0", "CC BY-ND 4.0", "GPL-3.0", "Fair use", "All rights reserved", ""])("%s does not", (licence) => {
     expect(isAllowed(licence)).toBe(false)
   })
   it("only takes photos from sources with an open licence, never from other shops", () => {
@@ -58,6 +59,44 @@ describe("where a photo is fetched", () => {
     expect(addressOf(board)).toMatch(/^https:\/\/raw\.githubusercontent\.com\/zephyrproject-rtos\/zephyr\/[0-9a-f]{40}\/boards\/st\/nucleo%20f1\/doc\/img\/a\.jpg$/)
     expect(pageOf(board)).toMatch(/^https:\/\/github\.com\/zephyrproject-rtos\/zephyr\/blob\/[0-9a-f]{40}\/boards\/st\/nucleo%20f1\//)
     expect(pageOf(commons)).toBe("https://commons.wikimedia.org/wiki/File:ESP-01.jpg")
+  })
+})
+
+describe("a maker's own project on GitHub", () => {
+  const all = Object.entries(projects)
+  it("is pinned to one version, and names who made the photo and under which licence", () => {
+    expect(all.length).toBeGreaterThan(0)
+    for (const [repo, p] of all) {
+      expect(repo).toMatch(/^[\w.-]+\/[\w.-]+$/)
+      expect(p.commit, repo).toMatch(/^[0-9a-f]{40}$/)
+      expect(p.by.trim(), repo).not.toBe("")
+      expect(isAllowed(p.license), repo).toBe(true)
+    }
+  })
+  it("links an MIT licence to the project's own file, because that file names the owner", () => {
+    for (const [repo, p] of all) {
+      const own = `https://github.com/${repo}/blob/${p.commit}/`
+      expect(p.licenseUrl.startsWith(p.license === "MIT" ? own : "https://"), repo).toBe(true)
+      expect(p.licenseUrl.startsWith("https://github.com/"), repo).toBe(p.license === "MIT")
+    }
+  })
+  it("gives the photo its address and page", () => {
+    const [repo, p] = all[0]
+    const photo = { ...board, from: repo, file: "docs/a b.jpg" }
+    expect(addressOf(photo)).toBe(`https://raw.githubusercontent.com/${repo}/${p.commit}/docs/a%20b.jpg`)
+    expect(pageOf(photo)).toBe(`https://github.com/${repo}/blob/${p.commit}/docs/a%20b.jpg`)
+  })
+  it("is only listed when a photo comes from it", () => {
+    const used = new Set(chosen.map((c) => c.from))
+    for (const [repo] of all) expect(used, repo).toContain(repo)
+  })
+})
+
+describe("the report", () => {
+  it("counts photos and products per maker, over all of its projects", () => {
+    const [[repo, { name }]] = Object.entries(projects)
+    const photos = [{ ...board, from: repo, products: ["A", "a ", "B"] }, commons]
+    expect(tally(photos, ["A", "B", "ESP-01"])).toMatchObject({ [name]: { photos: 1, products: 2 }, "Wikimedia Commons": { photos: 1, products: 1 }, "Zephyr Project": { photos: 0, products: 0 } })
   })
 })
 

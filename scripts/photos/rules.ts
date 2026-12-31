@@ -1,9 +1,11 @@
 /** Which photos the shop may use, and where they come from. Used by scripts/fetch-missing-images.ts. */
 import { isDrawing } from "../../lib/product-picture"
+import projects from "./projects.json"
 
 /** A photo that a person looked at and matched to exact product names. They are listed in chosen.json. */
 export type Choice = {
   key: string
+  /** A name in SOURCES: "commons", or a project such as "waveshareteam/ESP32-C5-Zero". */
   from: string
   /** The file name on Commons, or the path in the project. */
   file: string
@@ -18,9 +20,13 @@ export type Choice = {
 }
 
 type Project = { name: string; repo: string; commit: string; by: string; license: string; licenseUrl: string }
+type Source = Project | { name: string }
 
-/** In order of preference. Every one of them allows use in a shop. Photos in other shops do not. */
-export const SOURCES = {
+/**
+ * Every one of them allows use in a shop. Photos in other shops do not.
+ * projects.json lists the makers' own projects on GitHub, each one pinned to the version whose licence was read.
+ */
+export const SOURCES: Record<string, Source> = {
   zephyr: {
     name: "Zephyr Project", repo: "zephyrproject-rtos/zephyr", commit: "ccd07d00e1904a5d1fd5e615de986e6d96242723",
     by: "The Zephyr Project contributors", license: "Apache 2.0", licenseUrl: "https://www.apache.org/licenses/LICENSE-2.0",
@@ -30,17 +36,18 @@ export const SOURCES = {
     by: "Espressif Systems", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
   },
   commons: { name: "Wikimedia Commons" },
-} satisfies Record<string, Project | { name: string }>
+  ...Object.fromEntries(Object.entries(projects).map(([repo, about]) => [repo, { repo, ...about }])),
+}
 
 const project = (from: string) => {
-  const source: Project | { name: string } | undefined = SOURCES[from as keyof typeof SOURCES]
+  const source: Source | undefined = SOURCES[from]
   if (!source) throw new Error(`Unknown source: ${from}`)
   return "repo" in source ? source : null
 }
 
 export const needsPhoto = (image: string | null | undefined) => !image?.trim() || /place-?holder/.test(image) || isDrawing(image)
 
-export const isAllowed = (license: string) => /^(CC0|Public domain|Apache 2\.0|CC BY(-SA)? \d\.\d( [a-z]{2})?)$/.test(license)
+export const isAllowed = (license: string) => /^(CC0|Public domain|Apache 2\.0|MIT|CC BY(-SA)? \d\.\d( [a-z]{2})?)$/.test(license)
 
 export const bigEnough = ({ width, height }: { width: number; height: number }) => Math.max(width, height) >= 500 && Math.min(width, height) >= 200
 
@@ -71,6 +78,18 @@ export function pageOf({ from, file }: Choice): string {
 }
 
 export const creditFrom = (from: string) => project(from)
+
+export const plain = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase()
+
+/** How many photos came from each maker, and how many of the wanted products got one. */
+export function tally(photos: Choice[], wanted: string[]) {
+  const groups = Map.groupBy(photos, (c) => SOURCES[c.from].name)
+  return Object.fromEntries([...new Set(Object.values(SOURCES).map((s) => s.name))].map((name) => {
+    const own = groups.get(name) ?? []
+    const names = new Set(own.flatMap((c) => c.products.map(plain)))
+    return [name, { photos: own.length, products: wanted.filter((product) => names.has(plain(product))).length }]
+  }))
+}
 
 /** Raise it when pictures are made in another way, and all of them are made again. */
 const METHOD = "2"

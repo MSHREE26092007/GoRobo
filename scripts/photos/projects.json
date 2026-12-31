@@ -1,0 +1,653 @@
+{
+  "adafruit/Adafruit-ENS161-MOX-Gas-Sensor-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "e86ce34b208d4d83c8f4cb945312f6c976704c81",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-ESP32-C6-Feather-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "7376e394a3a889550e0092d7dbe3bea453b309b3",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-EyeLights-LED-Glasses-and-Driver-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "413ce0dd8db9915a982eab83b68ea9a01c70db77",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-Feather-328P-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "62859c243921da2d1221681373356f1559855cbc",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-Feather-ESP8266-HUZZAH-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "957300988eee7d15d71649fd4e2cb023a6584acb",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-Feather-M0-Adalogger-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "0147a7204c11ae57fc42c5424d5c700bcca875b2",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-Feather-M0-Bluefruit-LE-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "b2e0b3f2930568da3471d6c42cb4919d573d3481",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-Feather-M0-Express-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "5017ef41885371f8a26ba1b8ab9dd700bd7ce655",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-FONA-808-Breakout-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "da32ad54c3895f2b397a972f241e2013f246f7c4",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-Grove-and-Stemma-QT-FeatherWing-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "2815cb84b56f4e79c573aa0c641fadef878a512f",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-HDC3021-Precision-Temperature-Humidity-Sensor-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "c19db414e4e80d9613fda8acdfface82af903001",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-HUZZAH32-ESP32-Feather-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "e23514c6f9e124a60f9d1de6567c791561b43e73",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-Infrared-IR-Remote-Receiver-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "ead85073a5f1e06c649a5f8e9a143e4ecd4e9333",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-ItsyBitsy-ESP32-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "552bf913248863c3a8e1e96671081113e4072478",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-METRO-328-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "1d635d70533c446c925ec77240370cfee4fba7ad",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-MLX90632-FIR-Remote-Thermal-Temperature-Sensor-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "928c728704680ccfc11515f2ec7113c8cb7d4224",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-MS8607-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "56dfd5af979fb63cff98ebcfe2170644b4439430",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-NeoKey-Trinkey-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "c6a77bea3980cbdd7b0163c4f5c0aa1f4dfe51e6",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-Pro-Trinket-PCBs": {
+    "name": "Adafruit Industries",
+    "commit": "8b181a70f0e2f6ba9ef7d983176a14ac0cc9c31a",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-QT-Py-CH32V203-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "c5c1580d9823d2f8923778530339179531d024f6",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-QT-Py-ESP32-S2-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "7df4eac2c0b9a73ba966766ae6027b0a4d8a6901",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-QT-Py-ESP32-S3-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "333b35f9c77338d69816e542e7c6aa4db271d432",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-Rotary-Trinkey-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "b93b2aeaabbfbfd231eec6c88afc6694d4581410",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-SGP30-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "7050ebded47a6c29e98e50ed1329a57262b66f66",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-SGP41-Gas-Sensor-Breakout-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "9c8e8c6d195e430a3537b0dca20fe7e310ece822",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-SHT40-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "40fe2b3aca1aaa3b2185d3d138e77d5b043a56e1",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-SHT4x-Trinkey-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "56dc3b26c14a202ee8db53184b9ac5c2ba787e03",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-SHTC3-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "762d5a5d96ba72ec14e1fc05e32a3f5ce00cde7c",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "adafruit/Adafruit-TMP235-PCB": {
+    "name": "Adafruit Industries",
+    "commit": "05afa047f2324ed06268ded1c27b741c86acedc8",
+    "by": "Adafruit Industries",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "ArduPilot/ardupilot_wiki": {
+    "name": "ArduPilot wiki",
+    "commit": "86af83c69eb6abeb102335b7249bbdacd305afdc",
+    "by": "CUAV, for the ArduPilot wiki",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "beagleboard/docs.beagleboard.io": {
+    "name": "BeagleBoard.org",
+    "commit": "16fe321218239da46f68cc6688347deddd044181",
+    "by": "BeagleBoard.org Foundation",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "espressif/esp-box": {
+    "name": "Espressif documentation",
+    "commit": "aae1b7a6d193d968cf53e42f291a60c4ca1c622c",
+    "by": "Espressif Systems",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "Hiwonder/ainex": {
+    "name": "Hiwonder",
+    "commit": "3a5149ac39bc0da1f0e3489c33b8b0840319c119",
+    "by": "Hiwonder",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Hiwonder/ainex/blob/3a5149ac39bc0da1f0e3489c33b8b0840319c119/LICENSE"
+  },
+  "Hiwonder/JetArm-ROS": {
+    "name": "Hiwonder",
+    "commit": "b1c5dc5211a56c36403bec392c2a95ed32008712",
+    "by": "Hiwonder",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Hiwonder/JetArm-ROS/blob/b1c5dc5211a56c36403bec392c2a95ed32008712/LICENSE"
+  },
+  "Hiwonder/JetAuto": {
+    "name": "Hiwonder",
+    "commit": "89781d1b775d7b1093870c3bf53955eef3086ee0",
+    "by": "Hiwonder",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Hiwonder/JetAuto/blob/89781d1b775d7b1093870c3bf53955eef3086ee0/LICENSE"
+  },
+  "Hiwonder/MentorPi-ROS": {
+    "name": "Hiwonder",
+    "commit": "ce87d366499708691af16848f8d0a3ebbd1b4d2c",
+    "by": "Hiwonder",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Hiwonder/MentorPi-ROS/blob/ce87d366499708691af16848f8d0a3ebbd1b4d2c/LICENSE"
+  },
+  "Hiwonder/PuppyPi-ROS": {
+    "name": "Hiwonder",
+    "commit": "3938220efa06c36ef1646c8a1163fc4004ebc6bf",
+    "by": "Hiwonder",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Hiwonder/PuppyPi-ROS/blob/3938220efa06c36ef1646c8a1163fc4004ebc6bf/LICENSE"
+  },
+  "Hiwonder/TurboPi": {
+    "name": "Hiwonder",
+    "commit": "88ee2a5b683ddf2f6698abc6f666a55f3e361608",
+    "by": "Hiwonder",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Hiwonder/TurboPi/blob/88ee2a5b683ddf2f6698abc6f666a55f3e361608/LICENSE"
+  },
+  "newaetech/chipwhisperer": {
+    "name": "NewAE Technology",
+    "commit": "967bf6d3bf78f49e687d129a0bb28b5a4a749e11",
+    "by": "NewAE Technology",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "openmv/openmv-media": {
+    "name": "OpenMV",
+    "commit": "92fe602f4693cbc9c53f2b9dd7bfec2439963e77",
+    "by": "OpenMV",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/openmv/openmv-media/blob/92fe602f4693cbc9c53f2b9dd7bfec2439963e77/LICENSE"
+  },
+  "PX4/PX4-Autopilot": {
+    "name": "PX4 documentation",
+    "commit": "76481e5c621991640a3a2c09e56fd607ce8fc2b5",
+    "by": "Holybro and CUAV, for the PX4 documentation",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  "RAKWireless/RAK11300-AT-Command-Firmware": {
+    "name": "RAKwireless",
+    "commit": "9c48409a43620a828d653501d536473200aa33af",
+    "by": "RAKwireless",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/RAKWireless/RAK11300-AT-Command-Firmware/blob/9c48409a43620a828d653501d536473200aa33af/LICENSE"
+  },
+  "sipeed/sipeed_wiki": {
+    "name": "Sipeed",
+    "commit": "82a95cbd574748115750e2b340e09597b685a7c2",
+    "by": "Sipeed (Neucrack)",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/sipeed/sipeed_wiki/blob/82a95cbd574748115750e2b340e09597b685a7c2/LICENSE"
+  },
+  "sparkfun/SparkFun_u-blox_NEO-F10N": {
+    "name": "SparkFun Electronics",
+    "commit": "398e16d709963eb8a33e883a74eafd876ea6b4d7",
+    "by": "SparkFun Electronics",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "upsidedownlabs/docs.upsidedownlabs.tech": {
+    "name": "Upside Down Labs",
+    "commit": "b96156319b131505926a43830f81a5bbfadef6fa",
+    "by": "Upside Down Labs",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/upsidedownlabs/docs.upsidedownlabs.tech/blob/b96156319b131505926a43830f81a5bbfadef6fa/LICENSE"
+  },
+  "waveshareteam/core2021-xf": {
+    "name": "Waveshare",
+    "commit": "92dc63be8c6930b27cd1a52b7563aebb581aaa90",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/Environment-X6-Sensor": {
+    "name": "Waveshare",
+    "commit": "d36b005e5df0c5b7564f94d025daebbfe490ac7d",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-C5-Zero": {
+    "name": "Waveshare",
+    "commit": "0dc2567a87741639be311ff0d4a60f588f63b58f",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-C6-LCD-0.85": {
+    "name": "Waveshare",
+    "commit": "b73e5629985866bce242931464f24154716fcaeb",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-C6-Touch-AMOLED-2.16": {
+    "name": "Waveshare",
+    "commit": "955fffd9c1c352094706761b416807d871d6a7ba",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-P4-Platform": {
+    "name": "Waveshare",
+    "commit": "6e2dc55584d7a51d46fec2b208807a496ffa6108",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-P4-WIFI6-Touch-LCD-3.5": {
+    "name": "Waveshare",
+    "commit": "bbc6e5c2c21aca92e08dd7c2b9a9cb771a1a238c",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4.3": {
+    "name": "Waveshare",
+    "commit": "da28106077ef6c514b75948d07173a9f218a9050",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-P4-WIFI6-Touch-LCD-5": {
+    "name": "Waveshare",
+    "commit": "3c7ec3151348d3cff08bf396617ce47b79a92400",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-AUDIO-Board": {
+    "name": "Waveshare",
+    "commit": "c9307caaa05b5f9cfe42471e4936facbb93d23d4",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-DualEye-LCD-1.28": {
+    "name": "Waveshare",
+    "commit": "881551bb09f4768c951487969dc1fc33f356ad51",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-ePaper-1.54G": {
+    "name": "Waveshare",
+    "commit": "a92097f203643f58797d9a1e64cd4dcb98a1de65",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-LCD-0.85": {
+    "name": "Waveshare",
+    "commit": "6fc190a0d5e89e4f4d5d5069c331311337f40f2e",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-LCD-1.47": {
+    "name": "Waveshare",
+    "commit": "219b25cf59f7538c82a8131c3e2446d3dec98b7a",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-LCD-1.47B": {
+    "name": "Waveshare",
+    "commit": "61051c7abe6c07e7559f4dcb481eee2c569871ac",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-LCD-3.16": {
+    "name": "Waveshare",
+    "commit": "0297c4283cf07b780a0cd75292b403de94438440",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-LR1121-XF": {
+    "name": "Waveshare",
+    "commit": "1a3b6989b65a709dde52f1005d8665820b984654",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-Pico": {
+    "name": "Waveshare",
+    "commit": "f0d0562a53e2087eb14d646ff1daa791e47e0aa0",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-RGB-Matrix": {
+    "name": "Waveshare",
+    "commit": "6e92fbe4f982d078150fa901fcc48e3f19b59313",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-Touch-AMOLED-1.43": {
+    "name": "Waveshare",
+    "commit": "39154b69667ae35597c326768c9811de727f7e3f",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-Touch-AMOLED-1.75": {
+    "name": "Waveshare",
+    "commit": "119f7c8907853ed73fcbf33f4452674d73cd53f7",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-Touch-AMOLED-2.16": {
+    "name": "Waveshare",
+    "commit": "73a358142681e2aca20a8d7f566864ae3ea98ef2",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-Touch-LCD-1.54": {
+    "name": "Waveshare",
+    "commit": "cf676aa6351b7580c79f6d50a1a296a68e149273",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-Touch-LCD-1.69": {
+    "name": "Waveshare",
+    "commit": "871646b3b88fafa0adb3c29887dfdc1cef02590e",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-Touch-LCD-3.5": {
+    "name": "Waveshare",
+    "commit": "c7dc9f7877ae7533a2a2d71d1ad37fb1d87d01e6",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-Touch-LCD-3.5B": {
+    "name": "Waveshare",
+    "commit": "3698bcafe6f6b331e45cd8a0d9d350ccc4e4f749",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-Touch-LCD-4.3": {
+    "name": "Waveshare",
+    "commit": "a15f116bd50d2ddd22d30c256780596679fcf788",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-Touch-LCD-4.3B": {
+    "name": "Waveshare",
+    "commit": "9e1e8e301af49825c53a3e31cdd446d66467d1eb",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-Touch-LCD-4B": {
+    "name": "Waveshare",
+    "commit": "b065788346cb1b07bff4ebafa72f40789ba5e923",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-Touch-LCD-5": {
+    "name": "Waveshare",
+    "commit": "77252e5ebd2f1ff9b06e22d8693903c960652669",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-Touch-LCD-7": {
+    "name": "Waveshare",
+    "commit": "067da21f8a7f0db5855fb433a385e29b7de16edd",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/ESP32-S3-Touch-LCD-7B": {
+    "name": "Waveshare",
+    "commit": "1317c3ccedd396a72944b5cd5be9363dde8c047c",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/RP2350-Touch-AMOLED-1.43": {
+    "name": "Waveshare",
+    "commit": "e495519e1e8b9bd191877d5c692451d23d220564",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/RP2350-Touch-AMOLED-1.64": {
+    "name": "Waveshare",
+    "commit": "14faf664d7ac61e82371ffc85687c1f277236ef0",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/RP2350-Touch-AMOLED-1.75": {
+    "name": "Waveshare",
+    "commit": "87e0c5019dabf63de1a400d075a708d262254625",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/RP2350-Touch-AMOLED-1.8": {
+    "name": "Waveshare",
+    "commit": "0e90ffa26023251d7cc6404391b11ff3174e2bc8",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/RP2350-Touch-LCD-2.8C": {
+    "name": "Waveshare",
+    "commit": "8ddda1991d0841b2ad83d89826bc6cba51e8ab49",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/RP2350-Touch-LCD-3.5": {
+    "name": "Waveshare",
+    "commit": "c82c14715b03e32ed1ccc57703ce079ba88e9b59",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/RP2350-USB-C": {
+    "name": "Waveshare",
+    "commit": "774cbb1e8ecc9d5cc8474ba9feb90a0939047f3b",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "waveshareteam/RP2350-Zero-CM": {
+    "name": "Waveshare",
+    "commit": "fd66fd7e9106a4de42d5f1a4dc42938b4aa9ac59",
+    "by": "Waveshare",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "WeActStudio/WeActStudio.BlackPill": {
+    "name": "WeAct Studio",
+    "commit": "9d0b48559bd01d83514e2a5d2e961e7d335d0464",
+    "by": "WeAct Studio",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.BlackPill/blob/9d0b48559bd01d83514e2a5d2e961e7d335d0464/LICENSE"
+  },
+  "WeActStudio/WeActStudio.BluePill-Plus-CH32": {
+    "name": "WeAct Studio",
+    "commit": "0e4cadd52224f5e540a9932484eee93c8cd555b5",
+    "by": "WeAct Studio",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.BluePill-Plus-CH32/blob/0e4cadd52224f5e540a9932484eee93c8cd555b5/LICENSE"
+  },
+  "WeActStudio/WeActStudio.BluePill-Plus-GD32": {
+    "name": "WeAct Studio",
+    "commit": "a653ff3dea6693e29d70c52a27daba32d889332b",
+    "by": "WeAct Studio",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.BluePill-Plus-GD32/blob/a653ff3dea6693e29d70c52a27daba32d889332b/LICENSE"
+  },
+  "WeActStudio/WeActStudio.MiniSTM32H7B0": {
+    "name": "WeAct Studio",
+    "commit": "853339cb0effbeb0592268e0864e93d51e92df27",
+    "by": "WeAct Studio",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.MiniSTM32H7B0/blob/853339cb0effbeb0592268e0864e93d51e92df27/LICENSE"
+  },
+  "WeActStudio/WeActStudio.WCH-BLE-Core": {
+    "name": "WeAct Studio",
+    "commit": "ec2b04f0b47958b621b340502231b4bebc6013bb",
+    "by": "WeAct Studio",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/WeActStudio/WeActStudio.WCH-BLE-Core/blob/ec2b04f0b47958b621b340502231b4bebc6013bb/LICENSE"
+  },
+  "wuxx/Colorlight-FPGA-Projects": {
+    "name": "Muse Lab",
+    "commit": "a9c1cb90224ed912c13c7ce65bbb72925e4fc5f9",
+    "by": "Muse Lab (wuxx)",
+    "license": "Apache 2.0",
+    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "Xinyuan-LilyGO/T-Dongle-ESP32S2": {
+    "name": "LILYGO",
+    "commit": "86471ffc844bc619515af97d3a61d7e9daf7f327",
+    "by": "LILYGO",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Xinyuan-LilyGO/T-Dongle-ESP32S2/blob/86471ffc844bc619515af97d3a61d7e9daf7f327/LICENSE"
+  },
+  "Xinyuan-LilyGO/T-Touch_Bar": {
+    "name": "LILYGO",
+    "commit": "85c418abc47400be284a86de2a5c631a577dcd79",
+    "by": "LILYGO",
+    "license": "MIT",
+    "licenseUrl": "https://github.com/Xinyuan-LilyGO/T-Touch_Bar/blob/85c418abc47400be284a86de2a5c631a577dcd79/LICENSE"
+  }
+}
