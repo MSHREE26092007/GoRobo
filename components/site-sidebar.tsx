@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import {
   Bot,
+  Box,
   BrainCircuit,
   Camera,
   ChevronRight,
@@ -192,6 +193,12 @@ export function SiteSidebar({
             label="All Products"
             isActive={pathname === "/" && activeCategory === null}
             onClick={() => selectCategory(null)}
+          />
+          <SidebarItem
+            icon={<Box className="size-5 text-emerald-500" aria-hidden="true" />}
+            label="3D View"
+            isActive={pathname === "/3d-view"}
+            onClick={() => router.push("/3d-view")}
           />
           <SidebarItem
             icon={<ListPlus className="size-5 text-emerald-500" aria-hidden="true" />}

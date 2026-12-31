@@ -8,6 +8,8 @@ export type Product = {
   price: number
   image: string
   inStock: boolean
+  /** A .glb or .gltf file of this exact part, if there is one. See docs/product-models.md. */
+  model_3d_url?: string
 }
 
 export function formatINR(value: number): string {

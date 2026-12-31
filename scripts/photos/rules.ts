@@ -1,0 +1,76 @@
+/** Which photos the shop may use, and where they come from. Used by scripts/fetch-missing-images.ts. */
+import { isDrawing } from "../../lib/product-picture"
+
+/** A photo that a person looked at and matched to exact product names. They are listed in chosen.json. */
+export type Choice = {
+  key: string
+  from: string
+  /** The file name on Commons, or the path in the project. */
+  file: string
+  title: string
+  products: string[]
+  /** Left, top, right and bottom, as parts of the whole. */
+  crop?: number[]
+  /** The photographer, when Commons words it badly. */
+  by?: string
+  /** Why the photo is not used after all. It is kept in the list so that nobody picks it again. */
+  skip?: string
+}
+
+type Project = { name: string; repo: string; commit: string; by: string; license: string; licenseUrl: string }
+
+/** In order of preference. Every one of them allows use in a shop. Photos in other shops do not. */
+export const SOURCES = {
+  zephyr: {
+    name: "Zephyr Project", repo: "zephyrproject-rtos/zephyr", commit: "ccd07d00e1904a5d1fd5e615de986e6d96242723",
+    by: "The Zephyr Project contributors", license: "Apache 2.0", licenseUrl: "https://www.apache.org/licenses/LICENSE-2.0",
+  },
+  "esp-dev-kits": {
+    name: "Espressif documentation", repo: "espressif/esp-dev-kits", commit: "aaa12ed05912ef3cda43debe8e4a45f06781da18",
+    by: "Espressif Systems", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+  },
+  commons: { name: "Wikimedia Commons" },
+} satisfies Record<string, Project | { name: string }>
+
+const project = (from: string) => {
+  const source: Project | { name: string } | undefined = SOURCES[from as keyof typeof SOURCES]
+  if (!source) throw new Error(`Unknown source: ${from}`)
+  return "repo" in source ? source : null
+}
+
+export const needsPhoto = (image: string | null | undefined) => !image?.trim() || /place-?holder/.test(image) || isDrawing(image)
+
+export const isAllowed = (license: string) => /^(CC0|Public domain|Apache 2\.0|CC BY(-SA)? \d\.\d( [a-z]{2})?)$/.test(license)
+
+export const bigEnough = ({ width, height }: { width: number; height: number }) => Math.max(width, height) >= 500 && Math.min(width, height) >= 200
+
+/** The part without the empty edge around it. A smaller one would look blurred once it fills the picture. */
+export const partBigEnough = ({ width, height }: { width: number; height: number }) => Math.max(width, height) >= 380
+
+/** Commons asks programs to use its ready-made sizes, not the original. */
+export function thumbOf({ url, width }: { url: string; width: number }): string {
+  const [folder, name] = url.split("?")[0].split("/commons/")[1].split(/\/(?=[^/]+$)/)
+  return `https://thumb.wikimedia.org/wikipedia/commons/thumb/${folder}/${name}/${[960, 500, 330].find((s) => s < width) ?? 250}px-${name}`
+}
+
+const inUrl = (path: string) => path.split("/").map(encodeURIComponent).join("/")
+
+/** The address of a project's photo, or null for Commons, which has to be asked. */
+export function addressOf({ from, file }: Choice): string | null {
+  const p = project(from)
+  return p && `https://raw.githubusercontent.com/${p.repo}/${p.commit}/${inUrl(file)}`
+}
+
+/** The page a visitor can open to see where the photo comes from. */
+export function pageOf({ from, file }: Choice): string {
+  const p = project(from)
+  return p ? `https://github.com/${p.repo}/blob/${p.commit}/${inUrl(file)}` : `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replaceAll(" ", "_"))}`
+}
+
+export const creditFrom = (from: string) => project(from)
+
+/** Raise it when pictures are made in another way, and all of them are made again. */
+const METHOD = "2"
+
+/** Changes when the picture itself has to be made again. */
+export const recipe = ({ from, file, crop }: Choice) => [METHOD, from, project(from)?.commit.slice(0, 12), file, crop?.join(",")].filter(Boolean).join(" | ")

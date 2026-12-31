@@ -4,7 +4,7 @@ import { fileURLToPath } from "url";
 export default defineConfig({
   test: {
     environment: "node",
-    include: ["lib/**/*.test.{ts,tsx}", "components/**/*.test.{ts,tsx}"],
+    include: ["lib/**/*.test.{ts,tsx}", "components/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
     testTimeout: 20000,
   },
   resolve: {

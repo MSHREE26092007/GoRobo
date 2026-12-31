@@ -42,9 +42,9 @@ describe("a product's picture", () => {
   })
 })
 
-describe("a free photo from Wikimedia Commons", () => {
+describe("a free photo from an open source", () => {
   const [name, key] = Object.entries(FREE_PHOTO_OF)[0]
-  const photo = `/images/free/${key}.webp`
+  const photo = `/images/components/${key}.webp`
 
   it("stands in when the shop has no photo of its own", () => {
     expect(ownPicture({ name, category: "Any", image: OTHER_SHOP })).toBe(photo)
@@ -75,18 +75,19 @@ describe("a free photo from Wikimedia Commons", () => {
 
   it("always names the photographer and a licence that allows use in a shop, with links to both", () => {
     for (const [key, p] of Object.entries(FREE_PHOTOS)) {
-      expect(creditOf(`/images/free/${key}.webp`), key).toBe(p)
+      expect(creditOf(`/images/components/${key}.webp`), key).toBe(p)
       expect(p.by.trim(), key).not.toBe("")
-      expect(p.license, key).toMatch(/^(CC0|Public domain|CC BY(-SA)? \d\.\d( [a-z]{2})?)$/)
-      expect(p.source, key).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/)
+      expect(p.license, key).toMatch(/^(CC0|Public domain|Apache 2\.0|CC BY(-SA)? \d\.\d( [a-z]{2})?)$/)
+      expect(p.source, key).toMatch(/^https:\/\/(commons\.wikimedia\.org\/wiki\/File:|github\.com\/(zephyrproject-rtos\/zephyr|espressif\/esp-dev-kits)\/blob\/)/)
       if (/^CC/.test(p.license)) expect(p.licenseUrl, key).toMatch(/^https:\/\/creativecommons\.org\//)
+      if (p.license === "Apache 2.0") expect(p.licenseUrl, key).toBe("https://www.apache.org/licenses/LICENSE-2.0")
     }
   })
 
   it("has a small file for every photo, no spare files, and at least one product each", () => {
     const keys = Object.keys(FREE_PHOTOS).sort()
-    expect(readdirSync(join(PUBLIC, "images/free")).sort()).toEqual(keys.map((key) => `${key}.webp`).sort())
-    for (const key of keys) expect(statSync(join(PUBLIC, `images/free/${key}.webp`)).size, key).toBeLessThan(150 * 1024)
+    expect(readdirSync(join(PUBLIC, "images/components")).sort()).toEqual(keys.map((key) => `${key}.webp`).sort())
+    for (const key of keys) expect(statSync(join(PUBLIC, `images/components/${key}.webp`)).size, key).toBeLessThan(150 * 1024)
     expect([...new Set(Object.values(FREE_PHOTO_OF))].sort()).toEqual(keys)
   })
 })

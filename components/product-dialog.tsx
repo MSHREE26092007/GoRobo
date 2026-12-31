@@ -30,6 +30,7 @@ import { creditOf } from "@/lib/free-photos"
 import { isDrawing, pictureAlt } from "@/lib/product-picture"
 import { deliverySummary } from "@/lib/store-facts"
 import { useCart } from "@/components/cart-context"
+import { useViewer3D } from "@/components/viewer-3d-context"
 import { useFlyToCartTrigger } from "@/components/motion/FlyToCartContext"
 
 type ProductDialogProps = {
@@ -41,6 +42,7 @@ type ProductDialogProps = {
 export function ProductDialog({ product, open, onOpenChange }: ProductDialogProps) {
   const { items, addItem, setQty: setCartItemQty, removeItem } = useCart()
   const triggerFlyToCart = useFlyToCartTrigger()
+  const openViewer = useViewer3D()
   const [name, setName] = useState("")
   const [qty, setQty] = useState("1")
   const [note, setNote] = useState("")
@@ -49,7 +51,6 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
   const [isInspecting, setIsInspecting] = useState(false)
   const [loupePos, setLoupePos] = useState({ x: 50, y: 50, clientX: 0, clientY: 0 })
   const [videoModalOpen, setVideoModalOpen] = useState(false)
-  const [isAutoSpinning, setIsAutoSpinning] = useState(false)
 
   const previewContainerRef = useRef<HTMLDivElement | null>(null)
 
@@ -251,7 +252,7 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                 Example photo of this type of part. The one you get can look a little different.{" "}
                 <a href={credit.source} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">Photo</a>{" "}
                 by {credit.by},{" "}
-                {credit.licenseUrl ? <a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">{credit.license}</a> : credit.license}, made smaller.
+                {credit.licenseUrl ? <a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">{credit.license}</a> : credit.license}, changed: cut and resized.
               </p>
             )}
           </div>
@@ -401,18 +402,16 @@ export function ProductDialog({ product, open, onOpenChange }: ProductDialogProp
                     <span className="text-xs font-mono font-bold text-emerald-400 flex items-center gap-1.5">
                       <Cpu className="size-3.5" /> 3D Preview
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setIsAutoSpinning(!isAutoSpinning)}
-                      className={`text-[10px] font-mono px-2 py-0.5 rounded border transition-colors cursor-pointer ${
-                        isAutoSpinning
-                          ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold"
-                          : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white"
-                      }`}
-                    >
-                      {isAutoSpinning ? "Auto-Spin ON" : "Auto-Spin OFF"}
-                    </button>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => openViewer(product)}
+                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-bold text-emerald-950 transition-colors hover:bg-emerald-300"
+                  >
+                    <Box className="size-3.5" aria-hidden="true" />
+                    View in 3D
+                  </button>
 
                   {/* Product Motion Studio Trigger */}
                   <div className="pt-2 border-t border-zinc-800 flex flex-col gap-2">

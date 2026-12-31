@@ -31,7 +31,7 @@ const picturesThroughImg = (parser: unknown) => {
 }
 const prepare = (loader: GLTFLoader) => { loader.register(picturesThroughImg) }
 
-function Subject({ file }: { file: string }) {
+export function ProductModel({ file }: { file: string }) {
   const { scene } = useLoader(GLTFLoader, file, prepare)
   const { tier } = useStage()
 
@@ -144,7 +144,7 @@ function Turntable({ file, turn, onBroken }: { file: string; turn: RefObject<Tur
     <>
       <group ref={table}>
         <SceneBoundary key={file} onError={() => onBroken(file)}>
-          <Suspense fallback={null}><Subject file={file} /><ReadySignal /></Suspense>
+          <Suspense fallback={null}><ProductModel file={file} /><ReadySignal /></Suspense>
         </SceneBoundary>
       </group>
     </>

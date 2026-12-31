@@ -36,6 +36,7 @@ export function mapDbProductToProduct(row: any): Product {
     price: Number(row.price) || 0,
     image: ownPicture({ name, category, image: row.image }),
     inStock: row.in_stock !== false,
+    ...(row.model_3d_url && { model_3d_url: String(row.model_3d_url) }),
   }
 }
 
