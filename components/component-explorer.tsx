@@ -79,7 +79,7 @@ export function ComponentExplorer() {
       <div className={styles.columns}>
         {wide && current && (
           <section className={styles.viewer} aria-label={`3D view of ${current.name}`}>
-            <div className={styles.stage}><PartStage key={current.id} product={current} /></div>
+            <div className={styles.stage}><PartStage product={current} /></div>
             <PartFacts product={current} />
           </section>
         )}

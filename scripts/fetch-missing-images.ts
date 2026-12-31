@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFile
 import { join } from "node:path"
 import sharp from "sharp"
 import chosen from "./photos/chosen.json"
-import { addressOf, bigEnough, creditFrom, isAllowed, needsPhoto, pageOf, partBigEnough, recipe, SOURCES, thumbOf, type Choice } from "./photos/rules"
+import { addressOf, bigEnough, creditFrom, isAllowed, isLive, needsPhoto, pageOf, partBigEnough, recipe, SOURCES, thumbOf, type Choice } from "./photos/rules"
 
 const ROOT = join(import.meta.dirname, "..")
 const OUT = join(ROOT, "public/images/components")
@@ -89,7 +89,8 @@ type Item = { id: string; name: string; category: string; image?: string | null 
 type Report = { photos?: { key: string; recipe: string }[] }
 
 async function main() {
-  const { items } = (await (await get(`${SHOP}/api/gorobo/items`)).json()) as { items: Item[] }
+  const { items, source } = (await (await get(`${SHOP}/api/gorobo/items`)).json()) as { items: Item[]; source?: string }
+  if (!isLive(source)) throw new Error("The shop's database does not answer, so the list of products is not complete. Try again later. Nothing was changed.")
   // A photo this script added earlier is not the shop's own, so it is looked at again.
   const missing = items.filter((p) => needsPhoto(p.image) || /^\/images\/(components|free)\//.test(p.image!))
   const wanted = new Map(missing.map((p) => [plain(p.name), p]))

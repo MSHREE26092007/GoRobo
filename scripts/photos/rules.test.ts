@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest"
 import chosen from "./chosen.json"
-import { addressOf, bigEnough, isAllowed, needsPhoto, pageOf, partBigEnough, recipe, SOURCES, thumbOf, type Choice } from "./rules"
+import { addressOf, bigEnough, isAllowed, isLive, needsPhoto, pageOf, partBigEnough, recipe, SOURCES, thumbOf, type Choice } from "./rules"
 
 const commons: Choice = { key: "esp-01", from: "commons", file: "ESP-01.jpg", title: "ESP-01", products: ["ESP-01"] }
 const board: Choice = { key: "nucleo", from: "zephyr", file: "boards/st/nucleo f1/doc/img/a.jpg", title: "Nucleo", products: ["NUCLEO"] }
 
 describe("which products still need a photo", () => {
+  it("only trusts the live catalogue, never the short list the shop falls back to", () => {
+    expect(["postgres", "supabase", "bundled", undefined].map(isLive)).toEqual([true, true, false, false])
+  })
   it.each([null, undefined, "", " ", "/placeholder.jpg", "/images/place-holder.png", "/images/parts/esc.svg"])("%s needs one", (image) => {
     expect(needsPhoto(image)).toBe(true)
   })

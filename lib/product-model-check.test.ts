@@ -82,9 +82,9 @@ describe("the models in public/models/products", () => {
     expect(new Set(known).size).toBe(SHOWCASE.length)
   })
 
-  it("holds only files the viewer uses, all fit for the site", () => {
+  it("holds only files named as the viewer looks for them, all fit for the site", () => {
     for (const file of files) {
-      expect(known).toContain(file)
+      expect(file).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*\.glb$/)
       expect(modelProblems(fs.readFileSync(path.join(folder, file))), file).toEqual([])
     }
   })

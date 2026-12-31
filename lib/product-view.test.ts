@@ -71,8 +71,8 @@ describe("finding a part in the 3D explorer", () => {
     expect(findParts(all, { search: "servo", category: "Motors" }).map((p) => p.id)).toEqual(["B"])
     expect(findParts(all, { search: "nothing like this" })).toEqual([])
   })
-  it("can leave out drawings", () => {
-    expect(findParts(all, { show: "photos" }).map((p) => p.id)).toEqual(["A", "B"])
+  it("can leave out drawings, also of a part with a model", () => {
+    expect(findParts(all, { show: "photos" }).map((p) => p.id)).toEqual(["B"])
     expect(findParts(all, { show: "models" }).map((p) => p.id)).toEqual(["A"])
   })
 })

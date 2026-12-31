@@ -44,6 +44,9 @@ export const isAllowed = (license: string) => /^(CC0|Public domain|Apache 2\.0|C
 
 export const bigEnough = ({ width, height }: { width: number; height: number }) => Math.max(width, height) >= 500 && Math.min(width, height) >= 200
 
+/** Without its database the shop answers with a short built-in list. Working from that would delete most photos. */
+export const isLive = (source?: string) => source === "postgres" || source === "supabase"
+
 /** The part without the empty edge around it. A smaller one would look blurred once it fills the picture. */
 export const partBigEnough = ({ width, height }: { width: number; height: number }) => Math.max(width, height) >= 380
 

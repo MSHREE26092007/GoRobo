@@ -50,7 +50,10 @@ export function findParts(items: Product[], { search = "", category = "", show =
       const text = `${p.name} ${p.category} ${p.id}`.toLowerCase()
       if (!words.every((w) => text.includes(w))) continue
     }
-    ranks[productModel(p) ? 0 : p.image && !isDrawing(p.image) ? 1 : 2].push(p)
+    const hasModel = !!productModel(p)
+    const hasPhoto = !!p.image && !isDrawing(p.image)
+    if ((show === "models" && !hasModel) || (show === "photos" && !hasPhoto)) continue
+    ranks[hasModel ? 0 : hasPhoto ? 1 : 2].push(p)
   }
-  return ranks.slice(0, { models: 1, photos: 2, all: 3 }[show]).flat()
+  return ranks.flat()
 }
