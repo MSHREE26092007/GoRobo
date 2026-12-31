@@ -5,7 +5,7 @@ Go RoBo has no permission to use robu.in's photos, so the shop never shows a pic
 `ownPicture` in `lib/product-picture.ts` decides what a product shows:
 
 1. The shop's own photo: a file in `public/images/products`, or one that staff uploaded.
-2. Otherwise a free photo of the same kind of part from Wikimedia Commons, if there is one: a file in `public/images/free`.
+2. Otherwise a free photo of the same kind of part from an open source, if there is one: a file in `public/images/components`.
 3. Otherwise a drawing of that type of part, from `public/images/parts`.
 
 The rule runs where products leave the database, in the bundled list, and again in the browser. The picture addresses in the database are left as they are; they are only not shown. `next.config.mjs` also stops the browser from loading pictures from other shops.
@@ -26,17 +26,35 @@ A photo is made at most 1000 pixels wide or high, usually under 100 KB. The plac
 
 ## Free photos
 
-These photos come from [Wikimedia Commons](https://commons.wikimedia.org). Their licences (CC0, public domain, CC BY and CC BY-SA) allow use in a shop, as long as the photographer and the licence are named. So the product window shows a credit under the photo, the page `/photo-credits` lists them all, and the product card says "Example photo".
+These photos come from three open sources:
+
+| Source | Licence |
+|---|---|
+| [Wikimedia Commons](https://commons.wikimedia.org) | CC0, public domain, CC BY or CC BY-SA, set per photo |
+| [Zephyr Project](https://github.com/zephyrproject-rtos/zephyr) board pages | Apache 2.0 |
+| [Espressif esp-dev-kits](https://github.com/espressif/esp-dev-kits) documentation | CC BY-SA 4.0 |
+
+These licences allow use in a shop, as long as the maker of the photo and the licence are named. So the product window and the 3D view show a credit under the photo, the page `/photo-credits` lists them all, and the product card says "Example photo".
+
+Photos on robu.in, Components101, Robocraze, Mouser and DigiKey belong to those sites. Do not copy them without written permission.
 
 A free photo is only shown for the exact product names listed with it, because a photo of a different part would mislead people. If a product is renamed, it goes back to its drawing until the new name is added.
 
-To add one:
+To fetch the photos:
 
-1. Find a photo on Commons and check that it shows the same kind of part.
-2. Add it to `scripts/photos/chosen.json`: a short `key`, the `file` name on Commons, a `title`, the exact `products`, and if needed a `crop` or a tidier name for the photographer (`by`). The crop is left, top, right and bottom, from 0 to 1.
-3. Run `python3 scripts/photos/add_free_photos.py`. It refuses licences that do not allow use in a shop, makes the small file, and writes the credits to `lib/free-photos.json`.
+```bash
+npx tsx scripts/fetch-missing-images.ts
+```
 
-To take a photo away, remove it from `chosen.json`, delete its file in `public/images/free`, and run the script again.
+The script reads the live catalogue and finds the products without a photo of the shop's own. It checks the licence of each photo listed in `scripts/photos/chosen.json`, cuts off the empty edges, and saves an 800 x 800 WebP file on white in `public/images/components`. It waits 1.5 seconds between downloads. The credits go to `lib/free-photos.json`. `scripts/image-audit-report.json` lists what was found, what was refused and why, and every product that still needs a photo. Nothing is written to the database.
+
+To add a photo:
+
+1. Find one in a source above and check that it shows the same kind of part.
+2. Add it to `scripts/photos/chosen.json`: a short `key`, `from` (`commons`, `zephyr` or `esp-dev-kits`), the `file`, a `title` and the exact `products`. If needed add a `crop` (left, top, right and bottom, from 0 to 1) or a tidier name for the maker (`by`).
+3. Run the script. It refuses other licences, and photos that are too small: at least 500 pixels wide or high, with the part itself at least 380.
+
+To take a photo away, add `skip` to its entry in `chosen.json` with the reason, and run the script again.
 
 ## Change which drawing a part gets
 

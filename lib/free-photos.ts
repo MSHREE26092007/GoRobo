@@ -1,7 +1,8 @@
 import data from "./free-photos.json"
 
 /**
- * Photos from Wikimedia Commons that may be used in a shop, if the photographer and the licence are named.
+ * Photos with an open licence, which may be used in a shop if the maker of the photo and the licence are named.
+ * They come from Wikimedia Commons and from the open documentation of the Zephyr Project and Espressif.
  * free-photos.json holds the credits, and the exact names of the products that each photo was checked against.
  * See docs/product-pictures.md.
  */
@@ -12,11 +13,11 @@ export type FreePhoto = {
   by: string
   license: string
   licenseUrl: string
-  /** The page of the photo on Wikimedia Commons. */
+  /** The page where the photo comes from. */
   source: string
 }
 
-const FOLDER = "/images/free/"
+const FOLDER = "/images/components/"
 const plain = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase()
 
 /** By file name, without ".webp". */

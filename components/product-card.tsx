@@ -14,8 +14,9 @@ import {
 } from "@amazecontinuityprojects/amazeui"
 import { ResponsiveButton } from "@/components/responsive-button"
 import { useCart } from "@/components/cart-context"
+import { useViewer3D } from "@/components/viewer-3d-context"
 import { isFreePhoto } from "@/lib/free-photos"
-import { pictureAlt } from "@/lib/product-picture"
+import { isDrawing, pictureAlt } from "@/lib/product-picture"
 import { formatINR, type Product } from "@/lib/products"
 import { TiltProductCard } from "@/components/motion/TiltProductCard"
 import { useFlyToCartTrigger } from "@/components/motion/FlyToCartContext"
@@ -32,11 +33,14 @@ type ProductCardProps = {
 function ProductCardComponent({ product, view = "grid", onView, matchReason }: ProductCardProps) {
   const { items, addItem, setQty, removeItem } = useCart()
   const triggerFlyToCart = useFlyToCartTrigger()
+  const openViewer = useViewer3D()
   const { setHoveredProduct } = useHoveredProduct()
   const { isExpressPreview } = useExpressMode()
   const [imgError, setImgError] = useState(false)
   const imgContainerRef = useRef<HTMLDivElement | null>(null)
   const cardOuterRef = useRef<HTMLDivElement | null>(null)
+
+  const hasPhoto = !imgError && !!product.image && !product.image.includes("_placeholder") && !isDrawing(product.image)
 
   const cartItem = items.find((i) => i.productId === product.id)
   const quantity = cartItem?.qty ?? 0
@@ -131,7 +135,7 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
             <motion.div
               ref={imgContainerRef}
               layoutId={`product-image-${product.id}`}
-              className="aspect-square w-28 shrink-0 border-r border-border bg-secondary/30 p-2 sm:w-36 flex items-center justify-center overflow-hidden shadow-[inset_0_0_24px_rgba(0,0,0,0.14)] relative"
+              className={`aspect-square w-28 shrink-0 border-r border-border p-2 sm:w-36 flex items-center justify-center overflow-hidden relative ${hasPhoto ? "bg-white" : "bg-secondary/30 shadow-[inset_0_0_24px_rgba(0,0,0,0.14)]"}`}
             >
               {!imgError && product.image && !product.image.includes("_placeholder") ? (
                 <Image
@@ -223,6 +227,17 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
                     aria-label={`Quick view ${product.name}`}
                   >
                     <Eye className="size-4" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1.5 whitespace-nowrap px-2.5 text-xs"
+                    onClick={() => openViewer(product)}
+                    aria-label={`View in 3D: ${product.name}`}
+                  >
+                    <Box className="size-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">View in 3D</span>
+                    <span className="sm:hidden">3D</span>
                   </Button>
                   <AnimatePresence mode="wait" initial={false}>
                     {quantity === 0 ? (
@@ -325,41 +340,52 @@ function ProductCardComponent({ product, view = "grid", onView, matchReason }: P
           }`}
         >
           {/* Floating Hardware Pedestal with Inner Radial Vignette */}
-          <button
-            type="button"
-            onClick={() => onView?.(product)}
-            aria-label={`Quick view ${product.name}`}
-            className="relative z-20 aspect-square overflow-hidden border-b border-border bg-secondary/35 p-3 flex items-center justify-center shadow-[inset_0_0_24px_rgba(0,0,0,0.14)] cursor-pointer"
-          >
-            <motion.div
-              ref={imgContainerRef}
-              layoutId={`product-image-${product.id}`}
-              className="size-full flex items-center justify-center transition-transform duration-300 ease-out group-hover:scale-[1.06] group-hover:drop-shadow-[0_14px_22px_var(--theme-accent,rgba(16,185,129,0.35))]"
+          <div className="relative z-20">
+            <button
+              type="button"
+              onClick={() => onView?.(product)}
+              aria-label={`Quick view ${product.name}`}
+              className={`relative w-full aspect-square overflow-hidden border-b border-border p-3 flex items-center justify-center cursor-pointer ${hasPhoto ? "bg-white" : "bg-secondary/35 shadow-[inset_0_0_24px_rgba(0,0,0,0.14)]"}`}
             >
-              {!imgError && product.image && !product.image.includes("_placeholder") ? (
-                <Image
-                  src={product.image}
-                  alt={pictureAlt(product)}
-                  loading="lazy"
-                  onError={() => setImgError(true)}
-                  className="size-full object-contain drop-shadow-sm transition-transform duration-300"
-                />
-              ) : (
-                <div className={`size-full flex flex-col items-center justify-center p-3 rounded-xl ${fallback.color}`}>
-                  <FallbackIcon className="size-10 mb-2 opacity-80" />
-                  <span className="text-xs font-black uppercase tracking-wider text-center line-clamp-1">{fallback.label}</span>
-                  <span className="text-[10px] font-mono opacity-60 mt-0.5">No photo yet</span>
-                </div>
-              )}
-            </motion.div>
+              <motion.div
+                ref={imgContainerRef}
+                layoutId={`product-image-${product.id}`}
+                className={`size-full flex items-center justify-center transition-transform duration-300 ease-out group-hover:scale-[1.06] ${hasPhoto ? "" : "group-hover:drop-shadow-[0_14px_22px_var(--theme-accent,rgba(16,185,129,0.35))]"}`}
+              >
+                {!imgError && product.image && !product.image.includes("_placeholder") ? (
+                  <Image
+                    src={product.image}
+                    alt={pictureAlt(product)}
+                    loading="lazy"
+                    onError={() => setImgError(true)}
+                    className="size-full object-contain transition-transform duration-300"
+                  />
+                ) : (
+                  <div className={`size-full flex flex-col items-center justify-center p-3 rounded-xl ${fallback.color}`}>
+                    <FallbackIcon className="size-10 mb-2 opacity-80" />
+                    <span className="text-xs font-black uppercase tracking-wider text-center line-clamp-1">{fallback.label}</span>
+                    <span className="text-[10px] font-mono opacity-60 mt-0.5">No photo yet</span>
+                  </div>
+                )}
+              </motion.div>
 
-            {isFreePhoto(product.image) && !imgError && (
-              <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1.5 z-20 rounded bg-background/85 px-1.5 py-0.5 text-[10px] font-medium text-foreground">Example photo</span>
-            )}
-            <span className="pointer-events-none absolute right-2 top-2 flex size-8 items-center justify-center rounded-full bg-background/80 text-foreground opacity-0 shadow-sm backdrop-blur transition-opacity group-hover:opacity-100 z-20">
-              <Eye className="size-4" aria-hidden="true" />
-            </span>
-          </button>
+              {isFreePhoto(product.image) && !imgError && (
+                <span aria-hidden="true" className="pointer-events-none absolute left-1.5 top-1.5 z-20 rounded bg-background/85 px-1.5 py-0.5 text-[10px] font-medium text-foreground">Example photo</span>
+              )}
+              <span className="pointer-events-none absolute right-2 top-2 flex size-8 items-center justify-center rounded-full bg-background/80 text-foreground opacity-0 shadow-sm backdrop-blur transition-opacity group-hover:opacity-100 z-20">
+                <Eye className="size-4" aria-hidden="true" />
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openViewer(product)}
+              aria-label={`View in 3D: ${product.name}`}
+              className="absolute bottom-2 right-2 z-20 flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-[11px] font-semibold text-foreground shadow-sm transition-colors hover:border-primary hover:text-primary"
+            >
+              <Box className="size-3.5 text-primary" aria-hidden="true" />
+              View in 3D
+            </button>
+          </div>
 
           <CardContent className="relative z-20 flex flex-1 flex-col p-4">
             <div className="mb-2 flex flex-wrap items-center gap-1.5">

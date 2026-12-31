@@ -36,6 +36,8 @@ type SceneLoaderProps<P extends object> = {
   /** CSS class that paints the still image shown before, or instead of, the live scene. */
   posterClass: string
   posterStyle?: CSSProperties
+  /** Or the still picture itself, for one that visitors can move. */
+  poster?: ReactNode
   /** Text alternative for the scene. */
   label: string
   /** Keep the still image for visitors who prefer reduced motion. */
@@ -57,7 +59,7 @@ type SceneLoaderProps<P extends object> = {
  * Any failure (no WebGL, chunk error) just leaves the still image.
  */
 export function SceneLoader<P extends object>({
-  scene: Scene, sceneProps, posterClass, posterStyle, label, stillWhenReduced = false, still = false, lazy = false, view = "", className = "",
+  scene: Scene, sceneProps, posterClass, posterStyle, poster, label, stillWhenReduced = false, still = false, lazy = false, view = "", className = "",
 }: SceneLoaderProps<P>) {
   const host = useRef<HTMLDivElement>(null)
   const tier = useSceneTier()
@@ -125,7 +127,7 @@ export function SceneLoader<P extends object>({
 
   return (
     <div ref={host} role="img" aria-label={label} data-live={live || undefined} className={`absolute inset-0 ${className}`}>
-      <div style={posterStyle} className={`${styles.poster} ${posterClass} ${live && ready ? styles.posterHidden : ""}`} />
+      <div style={posterStyle} className={`${styles.poster} ${posterClass} ${live && ready ? styles.posterHidden : ""}`}>{poster}</div>
       {live && granted && (
         <div className={`${styles.live} ${ready ? styles.liveReady : ""}`}>
           <SceneBoundary onError={onFail}>

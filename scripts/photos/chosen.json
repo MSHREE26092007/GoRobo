@@ -1,6 +1,7 @@
 [
   {
     "key": "breadboard-400-clear",
+    "from": "commons",
     "file": "BREB-01 (14152078767).jpg",
     "title": "Transparent breadboard, 400 points",
     "products": [
@@ -9,6 +10,7 @@
   },
   {
     "key": "breadboard-830-clear",
+    "from": "commons",
     "file": "BREB-02 (14335226011).jpg",
     "title": "Transparent breadboard, 830 points",
     "products": [
@@ -17,6 +19,7 @@
   },
   {
     "key": "breadboard-400",
+    "from": "commons",
     "file": "400 points breadboard.jpg",
     "title": "Breadboard, 400 points",
     "products": [
@@ -25,6 +28,7 @@
   },
   {
     "key": "breadboard-830",
+    "from": "commons",
     "file": "Electronics-White-Breadboard.jpg",
     "title": "Breadboard, 830 points",
     "products": [
@@ -35,6 +39,7 @@
   },
   {
     "key": "breadboard-mini-white",
+    "from": "commons",
     "file": "Breadboard03.png",
     "title": "Mini breadboard, 170 points, white",
     "products": [
@@ -43,6 +48,7 @@
   },
   {
     "key": "peltier",
+    "from": "commons",
     "file": "Peltierelement 16x16.jpg",
     "title": "Peltier (thermoelectric) cooler",
     "products": [
@@ -100,6 +106,7 @@
   },
   {
     "key": "esp-01",
+    "from": "commons",
     "file": "ESP-01.jpg",
     "title": "ESP-01 Wi-Fi module",
     "products": [
@@ -109,6 +116,7 @@
   },
   {
     "key": "esp-12",
+    "from": "commons",
     "file": "AI-thinker ESP-012 module.jpg",
     "title": "ESP-12 Wi-Fi module",
     "products": [
@@ -120,6 +128,7 @@
   },
   {
     "key": "esp32-cam",
+    "from": "commons",
     "file": "ESP32-CAM.jpg",
     "title": "ESP32-CAM board",
     "products": [
@@ -128,6 +137,7 @@
   },
   {
     "key": "d1-mini",
+    "from": "commons",
     "file": "WeMos D1 Mini front.jpg",
     "title": "WeMos D1 mini board",
     "products": [
@@ -136,6 +146,7 @@
   },
   {
     "key": "nodemcu",
+    "from": "commons",
     "file": "NodeMCU DEVKIT 1.0.jpg",
     "title": "NodeMCU 1.0 board",
     "products": [
@@ -144,6 +155,7 @@
   },
   {
     "key": "nodemcu-v3",
+    "from": "commons",
     "file": "Wemos LoLin NodeMCU V3-2874.jpg",
     "title": "NodeMCU V3 board",
     "products": [
@@ -153,6 +165,7 @@
   },
   {
     "key": "esp32-devkit",
+    "from": "commons",
     "file": "ESP32 Espressif ESP-WROOM-32 Dev Board.jpg",
     "title": "ESP32 development board, 30 pins",
     "products": [
@@ -162,6 +175,7 @@
   },
   {
     "key": "esp32-wroom-32",
+    "from": "commons",
     "file": "ESP32 Espressif ESP-WROOM-32 Shielded.jpg",
     "title": "ESP32-WROOM-32 module",
     "products": [
@@ -181,6 +195,7 @@
   },
   {
     "key": "esp32-s3-devkit",
+    "from": "commons",
     "file": "ESP32-S3 on paper.jpg",
     "title": "ESP32-S3 development board",
     "products": [
@@ -189,6 +204,7 @@
   },
   {
     "key": "maixduino",
+    "from": "commons",
     "file": "Maixduino.SipeedM1.jpg",
     "title": "Sipeed Maixduino board",
     "products": [
@@ -197,6 +213,7 @@
   },
   {
     "key": "heltec-ab02a",
+    "from": "commons",
     "file": "Hardware IMG 20200606 180330 (49977735582).jpg",
     "title": "Heltec CubeCell AB02A board",
     "products": [
@@ -211,6 +228,7 @@
   },
   {
     "key": "hc-sr501",
+    "from": "commons",
     "file": "PIR motion sensor for Arduino oblique view.jpg",
     "title": "HC-SR501 motion sensor",
     "products": [
@@ -220,6 +238,7 @@
   },
   {
     "key": "dht11-module",
+    "from": "commons",
     "file": "Dht11.jpg",
     "title": "DHT11 sensor module",
     "products": [
@@ -230,6 +249,7 @@
   },
   {
     "key": "dht22",
+    "from": "commons",
     "file": "Maxdetect Humidity and Temperature Sensor - RHT03 10167.jpg",
     "title": "DHT22 (RHT03) sensor",
     "products": [
@@ -238,6 +258,7 @@
   },
   {
     "key": "dht22-module",
+    "from": "commons",
     "file": "AM2302 (DHT22) digital temperature and humidity sensor module.jpg",
     "title": "DHT22 sensor module",
     "products": [
@@ -246,6 +267,7 @@
   },
   {
     "key": "force-sensor-round",
+    "from": "commons",
     "file": "Force Sensing Resistor cropped.jpg",
     "title": "Round force sensitive resistor",
     "products": [
@@ -260,6 +282,7 @@
   },
   {
     "key": "flexiforce-a301",
+    "from": "commons",
     "file": "Force Sensing Resistor - Tekscan FlexiForce A301.jpg",
     "title": "FlexiForce A301 sensor",
     "products": [
@@ -270,6 +293,7 @@
   },
   {
     "key": "flexiforce-a401",
+    "from": "commons",
     "file": "Force Sensing Resistor - Tekscan FlexiForce A401.jpg",
     "title": "FlexiForce A401 sensor",
     "products": [
@@ -278,6 +302,7 @@
   },
   {
     "key": "flex-sensor",
+    "from": "commons",
     "file": "Flex Sensor.jpg",
     "title": "Flex sensor",
     "products": [
@@ -288,6 +313,7 @@
   },
   {
     "key": "hackrf-one",
+    "from": "commons",
     "file": "HackRF One (14945241378).jpg",
     "title": "HackRF One",
     "products": [
@@ -297,6 +323,7 @@
   },
   {
     "key": "thing-plus-rp2040",
+    "from": "commons",
     "file": "17745-SparkFun Thing Plus - RP2040-01a.jpg",
     "title": "SparkFun Thing Plus RP2040",
     "products": [
@@ -305,6 +332,7 @@
   },
   {
     "key": "blue-pill",
+    "from": "commons",
     "file": "Blue Pill.jpg",
     "title": "STM32 “Blue Pill” board",
     "products": [
@@ -316,6 +344,7 @@
   },
   {
     "key": "stm32-vl-discovery",
+    "from": "commons",
     "file": "STM32 LV Discovery board.jpg",
     "title": "STM32 Value Line Discovery board",
     "products": [
@@ -324,6 +353,7 @@
   },
   {
     "key": "stm32f4-discovery",
+    "from": "commons",
     "file": "STM32F4 Discovery (9067300323).jpg",
     "title": "STM32F4 Discovery board",
     "products": [
@@ -333,6 +363,7 @@
   },
   {
     "key": "stm32f429-discovery",
+    "from": "commons",
     "file": "STM32F429I-DISC1 front.jpg",
     "title": "STM32F429 Discovery board",
     "products": [
@@ -341,6 +372,7 @@
   },
   {
     "key": "nucleo-64",
+    "from": "commons",
     "file": "Embedded World 2016, STM Nucleo 401.jpg",
     "title": "STM32 Nucleo-64 board (F401RE)",
     "products": [
@@ -356,6 +388,7 @@
   },
   {
     "key": "teensy-4-1",
+    "from": "commons",
     "file": "Teensy 4.1.jpg",
     "title": "Teensy 4.1 board",
     "products": [
@@ -372,6 +405,7 @@
   },
   {
     "key": "load-cell-half-bridge",
+    "from": "commons",
     "file": "Ideenwelt EM2862 - Weight sensor-91801.jpg",
     "title": "Half-bridge load cell from a body scale",
     "products": [
@@ -381,6 +415,7 @@
   },
   {
     "key": "load-cell-s-type",
+    "from": "commons",
     "file": "XTS4 load cell.jpg",
     "title": "S-type load cell",
     "products": [
@@ -390,6 +425,7 @@
   },
   {
     "key": "float-switch",
+    "from": "commons",
     "file": "Float switches.jpg",
     "title": "Small float switch",
     "products": [
@@ -398,5 +434,1890 @@
       "P35 Small Float Level Control Switch Plastic Float Switch",
       "P45 Small Float Level Control Switch Plastic Float Switch"
     ]
+  },
+  {
+    "key": "adafruit-feather-nrf52840-express",
+    "from": "zephyr",
+    "file": "boards/adafruit/feather_nrf52840/doc/img/adafruit_feather_nrf52840_express.jpg",
+    "title": "Adafruit Feather nRF52840 Express",
+    "products": [
+      "Adafruit Feather nRF52840 Express"
+    ]
+  },
+  {
+    "key": "adafruit-feather-nrf52840-sense",
+    "from": "zephyr",
+    "file": "boards/adafruit/feather_nrf52840/doc/img/adafruit_feather_nrf52840_sense.jpg",
+    "title": "Adafruit Feather nRF52840 Sense",
+    "products": [
+      "Adafruit Feather nRF52840 Sense"
+    ]
+  },
+  {
+    "key": "adafruit-kb2040",
+    "from": "zephyr",
+    "file": "boards/adafruit/kb2040/doc/img/kb2040.jpg",
+    "title": "Adafruit KB2040",
+    "products": [
+      "Adafruit KB2040 - RP2040 Kee Boar Driver"
+    ]
+  },
+  {
+    "key": "adafruit-esp32-c6-feather",
+    "from": "zephyr",
+    "file": "boards/adafruit/feather_esp32c6/doc/img/adafruit_feather_esp32c6.webp",
+    "title": "Adafruit ESP32-C6 Feather",
+    "products": [
+      "Adafruit ESP32-C6 Feather - STEMMA QT Adafruit ESP32-C6 Feather - STEMMA QT "
+    ],
+    "skip": "only a small photo: 400 x 186"
+  },
+  {
+    "key": "adafruit-esp32-s3-feather",
+    "from": "zephyr",
+    "file": "boards/adafruit/feather_esp32s3/doc/img/adafruit_feather_esp32s3.webp",
+    "title": "Adafruit ESP32-S3 Feather",
+    "products": [
+      "Adafruit ESP32-S3 Feather with STEMMA QT / Qwiic - 8MB Flash No PSRAM"
+    ]
+  },
+  {
+    "key": "adafruit-qt-py-esp32-s3",
+    "from": "zephyr",
+    "file": "boards/adafruit/qt_py_esp32s3/doc/img/adafruit_qt_py_esp32s3.webp",
+    "title": "Adafruit QT Py ESP32-S3",
+    "products": [
+      "Adafruit QT Py S3 with 2MB PSRAM WiFi Dev Board with STEMMA QT"
+    ],
+    "skip": "only a small photo: 451 x 401"
+  },
+  {
+    "key": "m5stack-atom-lite",
+    "from": "zephyr",
+    "file": "boards/m5stack/m5stack_atom_lite/doc/img/m5stack_atom_lite.webp",
+    "title": "M5Stack ATOM Lite",
+    "products": [
+      "M5 Stack ATOM Lite ESP32 Development Kit"
+    ]
+  },
+  {
+    "key": "m5stack-core2",
+    "from": "zephyr",
+    "file": "boards/m5stack/m5stack_core2/doc/img/m5stack_core2.webp",
+    "title": "M5Stack Core2",
+    "products": [
+      "M5 Stack Core2 ESP32 IoT Development Kit"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "m5stack-atoms3-lite",
+    "from": "zephyr",
+    "file": "boards/m5stack/m5stack_atoms3_lite/doc/img/m5stack_atoms3_lite.webp",
+    "title": "M5Stack AtomS3 Lite",
+    "products": [
+      "M5Stack Atom S3 Lite ESP32S3 Dev Kit"
+    ],
+    "skip": "only a small photo: 300 x 297"
+  },
+  {
+    "key": "m5stack-cores3",
+    "from": "zephyr",
+    "file": "boards/m5stack/m5stack_cores3/doc/img/m5stack_cores3.webp",
+    "title": "M5Stack CoreS3",
+    "products": [
+      "M5Stack CoreS3 ESP32S3 loT Development Kit"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "m5stack-cores3-se",
+    "from": "zephyr",
+    "file": "boards/m5stack/m5stack_cores3/doc/img/m5stack_cores3_se.webp",
+    "title": "M5Stack CoreS3 SE",
+    "products": [
+      "M5Stack CoreS3 SE IoT Controller w/o Battery Bottom"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "m5stack-fire",
+    "from": "zephyr",
+    "file": "boards/m5stack/m5stack_fire/doc/img/m5stack_fire.webp",
+    "title": "M5Stack Fire",
+    "products": [
+      "M5STACK FIRE IoT Development Kit (PSRAM 2.0) V2.6",
+      "M5Stack FIRE IoT Development Kit (PSRAM) V2.7"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "m5stack-nanoc6",
+    "from": "zephyr",
+    "file": "boards/m5stack/m5stack_nanoc6/doc/img/m5stack_nanoc6.webp",
+    "title": "M5Stack NanoC6",
+    "products": [
+      "M5Stack NanoC6 Dev Kit"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "m5stack-stamps3",
+    "from": "zephyr",
+    "file": "boards/m5stack/m5stack_stamps3/doc/img/m5stack_stamps3.webp",
+    "title": "M5Stack StampS3",
+    "products": [
+      "M5Stack M5Stamp ESP32S3 Module"
+    ],
+    "crop": [
+      0,
+      0,
+      0.42,
+      1
+    ]
+  },
+  {
+    "key": "m5stack-sticks3",
+    "from": "zephyr",
+    "file": "boards/m5stack/m5stack_sticks3/doc/img/m5stack_sticks3.webp",
+    "title": "M5Stack StickS3",
+    "products": [
+      "M5Stack K150 M5StickS3 ESP32S3 Mini IoT Dev Kit"
+    ]
+  },
+  {
+    "key": "lilygo-t-beam",
+    "from": "zephyr",
+    "file": "boards/lilygo/ttgo_tbeam/doc/img/ttgo_tbeam.webp",
+    "title": "LILYGO T-Beam",
+    "products": [
+      "TTGO T-Beam V1.2 ESP32 LORA 433MHz WiFi Wireless Bluetooth Module with IPEX &18650 Battery Holder-Unsoldered",
+      "LILYGO T-Beam Helium V1.2 ESP32 LORA 868MHz WiFi Wireless Bluetooth Module with IPEX &18650 Battery Holder-Unsoldered"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "lilygo-t-deck",
+    "from": "zephyr",
+    "file": "boards/lilygo/t_deck/doc/img/t_deck.webp",
+    "title": "LILYGO T-Deck",
+    "products": [
+      "LILYGO T-Deck Development Board with LILYGO Factory Firmware and without LoRa"
+    ],
+    "skip": "only a small photo: 287 x 450"
+  },
+  {
+    "key": "lilygo-t-dongle-s3",
+    "from": "zephyr",
+    "file": "boards/lilygo/tdongle_s3/doc/img/tdongle_s3.webp",
+    "title": "LILYGO T-Dongle-S3",
+    "products": [
+      "LILYGO® T-Dongle-S3 ESP32-S3 Development Board With Screen Dongle 0.96 inch ST7735 LCD Display Support WiFi Bluetooth TF Card"
+    ]
+  },
+  {
+    "key": "lilygo-t7-s3",
+    "from": "zephyr",
+    "file": "boards/lilygo/ttgo_t8s3/doc/img/ttgo_t8s3.webp",
+    "title": "LILYGO T7-S3",
+    "products": [
+      "LILYGO® T7 S3 ESP32-S3 Development Board WIFI Bluetooth 5.0 32-bit LX7 Dual-core ESP32-S3-WROOM-1 Module 8MB PSRAM 16MB Flash"
+    ],
+    "skip": "only a small photo: 480 x 480"
+  },
+  {
+    "key": "waveshare-core2350b",
+    "from": "zephyr",
+    "file": "boards/waveshare/core2350b/doc/img/core2350b.webp",
+    "title": "Waveshare Core2350B",
+    "products": [
+      "Waveshare Core2350B Core Board based On Raspberry Pi RP2350B with 8MB PSRAM"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-c6-lcd-1-47",
+    "from": "zephyr",
+    "file": "boards/waveshare/esp32c6_lcd_1_47/doc/img/esp32c6_lcd_1_47.webp",
+    "title": "Waveshare ESP32-C6 LCD 1.47",
+    "products": [
+      "Waveshare ESP32-C6 1.47inch Display Development Board, 172×320, 262K Color, 160MHz Running Frequency Single-core Processor, Supports WiFi 6 & Bluetooth, ESP32 With Display"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-p4-wifi6-dev-kit",
+    "from": "zephyr",
+    "file": "boards/waveshare/esp32p4_wifi6_dev_kit/doc/img/esp32p4_wifi6_dev_kit.webp",
+    "title": "Waveshare ESP32-P4-WIFI6 Dev Kit",
+    "products": [
+      "Waveshare ESP32-P4-WIFI6-DEV-KIT High-Performance Development Board"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-p4-eth",
+    "from": "zephyr",
+    "file": "boards/waveshare/esp32p4_eth/doc/img/waveshare_esp32p4_eth.webp",
+    "title": "Waveshare ESP32-P4-ETH",
+    "products": [
+      "Waveshare ESP32-P4-ETH High-Performance Development Board , With 100 Mbps RJ45 Ethernet Port POE version and without header",
+      "Waveshare ESP32-P4-ETH High-Performance Development Board only With 100 Mbps RJ45 Ethernet Port without header",
+      "Waveshare ESP32-P4-ETH High-Performance Development Board with headers"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-geek",
+    "from": "zephyr",
+    "file": "boards/waveshare/esp32s3_geek/doc/img/esp32s3_geek.webp",
+    "title": "Waveshare ESP32-S3-GEEK",
+    "products": [
+      "Waveshare ESP32-GEEK Development Board, Based On ESP32-S3R2 Controller Chip, With 1.14inch 65K Color LCD, Supports WiFi & Bluetooth LE"
+    ]
+  },
+  {
+    "key": "waveshare-esp32-s3-matrix",
+    "from": "zephyr",
+    "file": "boards/waveshare/esp32s3_matrix/doc/img/esp32s3_matrix.webp",
+    "title": "Waveshare ESP32-S3-Matrix",
+    "products": [
+      "Waveshare ESP32-S3 Development Board, Onboard 8×8 RGB LED Matrix and QMI8658C Attitude Sensor, Supports Wi-Fi and Bluetooth LE, ESP32 Development Board"
+    ]
+  },
+  {
+    "key": "lora-e5-development-board",
+    "from": "zephyr",
+    "file": "boards/seeed/lora_e5_dev_board/doc/img/lora_e5_dev_board.jpg",
+    "title": "LoRa-E5 development board",
+    "products": [
+      "LoRa-E5 Development Kit"
+    ]
+  },
+  {
+    "key": "seeed-studio-lora-e5-mini",
+    "from": "zephyr",
+    "file": "boards/seeed/lora_e5_mini/doc/img/lora_e5_mini.jpg",
+    "title": "Seeed Studio LoRa-E5 mini",
+    "products": [
+      "LoRaE5 mini (STM32WLE5JC)"
+    ]
+  },
+  {
+    "key": "seeeduino-xiao",
+    "from": "zephyr",
+    "file": "boards/seeed/seeeduino_xiao/doc/img/seeeduino_xiao.jpg",
+    "title": "Seeeduino XIAO",
+    "products": [
+      "Seeed Studio Seeeduino Xiao Arduino Microcontroller SAMD21 Cortex M0+",
+      "Seeed Studio Seeeduino Xiao SAMD21 (Pre-Soldered)"
+    ]
+  },
+  {
+    "key": "seeed-studio-wio-terminal",
+    "from": "zephyr",
+    "file": "boards/seeed/wio_terminal/doc/img/wio_terminal.png",
+    "title": "Seeed Studio Wio Terminal",
+    "products": [
+      "Wio Terminal: ATSAMD51 Core with Realtek RTL8720DN"
+    ]
+  },
+  {
+    "key": "seeed-studio-xiao-ble-sense",
+    "from": "zephyr",
+    "file": "boards/seeed/xiao_ble/doc/img/xiao_ble.jpg",
+    "title": "Seeed Studio XIAO BLE (Sense)",
+    "products": [
+      "Seeed Studio XIAO nRF52840 Sense TinyML/TensorFlow Lite IMU / Microphone - Bluetooth5.0"
+    ],
+    "skip": "only a small photo: 300 x 373"
+  },
+  {
+    "key": "seeed-studio-xiao-esp32c5",
+    "from": "zephyr",
+    "file": "boards/seeed/xiao_esp32c5/doc/img/xiao_esp32c5.webp",
+    "title": "Seeed Studio XIAO ESP32C5",
+    "products": [
+      "Seeed Studio XIAO ESP32-C5 Dual-Band Wi-Fi 6 IoT Dev Board (Pre-Soldered)",
+      "Seeed Studio XIAO ESP32-C5 Dual-Band Wi-Fi 6 IoT Dev Board(Unsoldered)"
+    ]
+  },
+  {
+    "key": "seeed-studio-xiao-esp32c6",
+    "from": "zephyr",
+    "file": "boards/seeed/xiao_esp32c6/doc/img/xiao_esp32c6.webp",
+    "title": "Seeed Studio XIAO ESP32C6",
+    "products": [
+      "Seeed Studio XIAO ESP32C6"
+    ]
+  },
+  {
+    "key": "seeed-studio-xiao-mg24",
+    "from": "zephyr",
+    "file": "boards/seeed/xiao_mg24/doc/xiao_mg24.webp",
+    "title": "Seeed Studio XIAO MG24",
+    "products": [
+      "Seeed Studio XIAO MG24 Board (Pre-Soldered) - Silicon Labs EFR32MG24, Matter Native over Thread /BLE 5.3, Arduino Compatible,",
+      "Seeed Studio XIAO MG24 Sense Development Board(Pre-Soldered) - Silicon Labs EFR32MG24, Matter Native over Thread/BLE 5.3, Arduino Compatible"
+    ]
+  },
+  {
+    "key": "seeed-studio-xiao-nrf54l15",
+    "from": "zephyr",
+    "file": "boards/seeed/xiao_nrf54l15/doc/xiao_nrf54l15.webp",
+    "title": "Seeed Studio XIAO NRF54L15",
+    "products": [
+      "Seeed Studio XIAO nRF54L15",
+      "Seeed Studio XIAO nRF54L15 Sense Development Board"
+    ]
+  },
+  {
+    "key": "seeed-studio-xiao-nrf54lm20a",
+    "from": "zephyr",
+    "file": "boards/seeed/xiao_nrf54lm20a/doc/xiao_nrf54lm20a.webp",
+    "title": "Seeed Studio XIAO nRF54LM20A",
+    "products": [
+      "Seeed Studio XIAO nRF54LM20A",
+      "Seeed Studio XIAO nRF54LM20A Sense(Pre-Soldered)"
+    ]
+  },
+  {
+    "key": "seeed-studio-xiao-ra4m1",
+    "from": "zephyr",
+    "file": "boards/seeed/xiao_ra4m1/doc/xiao_ra4m1.webp",
+    "title": "Seeed Studio XIAO RA4M1",
+    "products": [
+      "SeeedStudio XIAO RA4M1 - Smallest Dev Board Based on 32-bit Renesas RA4M1, Arduino IDE-Ready"
+    ]
+  },
+  {
+    "key": "seeed-studio-xiao-rp2350",
+    "from": "zephyr",
+    "file": "boards/seeed/xiao_rp2350/doc/xiao_rp2350.webp",
+    "title": "Seeed Studio XIAO RP2350",
+    "products": [
+      "SeeedStudio XIAO RP2350 - Raspberry Pi RP2350"
+    ]
+  },
+  {
+    "key": "weact-stm32g431-core-board",
+    "from": "zephyr",
+    "file": "boards/weact/stm32g431_core/doc/img/weact_stm32g431_core.webp",
+    "title": "WeAct STM32G431 Core Board",
+    "products": [
+      "WeAct Studio STM32G431CBU6 Core Demo Board"
+    ]
+  },
+  {
+    "key": "weact-stm32h562-core-board",
+    "from": "zephyr",
+    "file": "boards/weact/stm32h562_core/doc/img/weact_stm32h562_core.webp",
+    "title": "WeAct STM32H562 Core Board",
+    "products": [
+      "WeAct Studio STM32H562RGT6 STM32H562RG STM32H562 STM32H5 STM32 Core Board Demo Board"
+    ],
+    "skip": "only a small photo: 388 x 484"
+  },
+  {
+    "key": "weact-stm32wb55-core-board-v1-0",
+    "from": "zephyr",
+    "file": "boards/weact/stm32wb55_core/doc/img/weact_stm32wb55_core.webp",
+    "title": "WeAct STM32WB55 Core Board V1.0",
+    "products": [
+      "WeAct Studio STM32WB55CGU6 BLE-5.4 802.15.4 Zigbee Thread Matter USB AES-256 Core Demo Board"
+    ]
+  },
+  {
+    "key": "weact-mspm0g3507-core-board",
+    "from": "zephyr",
+    "file": "boards/weact/mspm0g3507_core/doc/img/weact_mspm0g3507_core.webp",
+    "title": "WeAct MSPM0G3507 Core Board",
+    "products": [
+      "WeAct Studio MSPM0G3507 MSPM0G3507SRHBR MSPM0 G3507 Core Board Demo Board 128KB Flash 32KB SRAM"
+    ]
+  },
+  {
+    "key": "weact-ra4m1-core-board",
+    "from": "zephyr",
+    "file": "boards/weact/ra4m1_core/doc/img/weact_ra4m1_core.webp",
+    "title": "WeAct RA4M1 Core Board",
+    "products": [
+      "WeAct Studio RA4M1  Renesas R7FA4M1AB3CFM Core Demo Board #AA0 R7FA4M1-3.3V IO R7FA4M1AB3CFM"
+    ]
+  },
+  {
+    "key": "weact-stm32g030-core-board-1-0",
+    "from": "zephyr",
+    "file": "boards/weact/stm32g030_core/doc/img/weact_stm32g030_core.webp",
+    "title": "WeAct STM32G030 Core Board 1.0",
+    "products": [
+      "WeAct Studio STM32G030F6P6 Core Demo Board"
+    ]
+  },
+  {
+    "key": "weact-stm32g0b1-core-board",
+    "from": "zephyr",
+    "file": "boards/weact/stm32g0b1_core/doc/stm32g0b1_core.webp",
+    "title": "WeAct STM32G0B1 Core Board",
+    "products": [
+      "WeAct Studio STM32G0B1CBT6 Core Demo Board"
+    ]
+  },
+  {
+    "key": "weact-rp2350b-core",
+    "from": "zephyr",
+    "file": "boards/weact/rp2350b_core/doc/img/rp2350b_core.webp",
+    "title": "WeAct RP2350B Core",
+    "products": [
+      "WeAct Studio RP2350B Raspberry Pi RP2350B RISC-V Hazard3 520KByte SRAM 16MByte QSPI Flash 48GPIO All out"
+    ]
+  },
+  {
+    "key": "weact-esp32-c3-mini",
+    "from": "zephyr",
+    "file": "boards/weact/esp32c3_mini/doc/img/weact_esp32c3_mini.webp",
+    "title": "WeAct ESP32-C3-Mini",
+    "products": [
+      "WeAct Studio ESP32 Development Board ESP32-C3FH4 Wireless WiFi Bluetooth-compatible Module Micropython"
+    ]
+  },
+  {
+    "key": "weact-esp32-c6-mini",
+    "from": "zephyr",
+    "file": "boards/weact/esp32c6_mini/doc/img/weact_esp32c6_mini.webp",
+    "title": "WeAct ESP32-C6-Mini",
+    "products": [
+      "WeAct Studio ESP32-C6-MiNi Development Board ESP32C6 Minimum System Board ESP32 Core Board RISC-V Espressif IoT WiFi6 Bluetooth Zigbee"
+    ]
+  },
+  {
+    "key": "weact-esp32-s3-mini",
+    "from": "zephyr",
+    "file": "boards/weact/esp32s3_mini/doc/img/weact_esp32s3_mini.webp",
+    "title": "WeAct ESP32-S3-Mini",
+    "products": [
+      "WeAct Studio S3 WIFI Bluetooth Mini IOT Board ESP32-S3FH4R2 4MB FLASH 2MB PSRAM Compatible with MicroPython"
+    ]
+  },
+  {
+    "key": "weact-esp32-s3-b",
+    "from": "zephyr",
+    "file": "boards/weact/esp32s3_b/doc/img/weact_esp32s3_b.webp",
+    "title": "WeAct ESP32-S3-B",
+    "products": [
+      "WeAct Studio BLE 5.0 Mesh Development Board Bluetooth-compatible WiFi ESP32S3-B-N16R8 Wireless Module Micropython"
+    ]
+  },
+  {
+    "key": "weact-black-pill",
+    "from": "zephyr",
+    "file": "boards/weact/blackpill_f401cc/doc/img/blackpill-v3.jpg",
+    "title": "WeAct Black Pill",
+    "products": [
+      "WeAct Studio BlackPill STM32F411CEU6 F411 25M HSE Core Learning Board Micropython Development"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "stm32f401-black-pill-board",
+    "from": "zephyr",
+    "file": "boards/weact/blackpill_f411ce/doc/img/blackpill-v2.jpg",
+    "title": "STM32F401 “Black Pill” board",
+    "products": [
+      "STM32F401CCU6 Minimum System Board Microcomputer STM32 ARM Core Board"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "weact-bluepill-plus-ch32v203",
+    "from": "zephyr",
+    "file": "boards/weact/bluepillplus_ch32v203/doc/img/bluepillplus_ch32v203.webp",
+    "title": "WeAct BluePill Plus CH32V203",
+    "products": [
+      "WeAct Studio CH32V203C8T6 RISC-V Low Power Core Demo Board"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "weact-ch32v003-core-board",
+    "from": "zephyr",
+    "file": "boards/weact/ch32v00x_core/doc/img/ch32v00x_core.webp",
+    "title": "WeAct CH32V003 core board",
+    "products": [
+      "WeAct Studio CH32V003F4U6 RISC-V Low Power Core Demo Board"
+    ]
+  },
+  {
+    "key": "weact-ministm32h743-core-board",
+    "from": "zephyr",
+    "file": "boards/weact/mini_stm32h743/doc/img/mini_stm32h743.webp",
+    "title": "WeAct MiniSTM32H743 Core Board",
+    "products": [
+      "WeAct Studio STM32H743VIT6-LCD Demo Motherboard"
+    ],
+    "skip": "only a small photo: 384 x 384"
+  },
+  {
+    "key": "weact-ministm32h750-core-board",
+    "from": "zephyr",
+    "file": "boards/weact/mini_stm32h750/doc/img/mini_stm32h750.webp",
+    "title": "WeAct MiniSTM32H750 Core Board",
+    "products": [
+      "WeAct Studio STM32H750VBT6-LCD Demo Board, Core Development Board"
+    ],
+    "skip": "only a small photo: 384 x 384"
+  },
+  {
+    "key": "wch-linkw-debugger",
+    "from": "zephyr",
+    "file": "boards/wch/linkw/doc/img/weaxie_linkw.webp",
+    "title": "WCH-LinkW debugger",
+    "products": [
+      "WeAct Studio Wch.Link.W 2.4G Dual Mode Emulation Debugger RISC-V Architecture MCU SWD/JTAG Interface ARM Chip Downloader"
+    ]
+  },
+  {
+    "key": "sipeed-m0sense",
+    "from": "zephyr",
+    "file": "boards/sipeed/m0sense/doc/img/m0sense.webp",
+    "title": "Sipeed M0Sense",
+    "products": [
+      "Sipeed M0Sense AIOT development board"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "sipeed-m1s-dock",
+    "from": "zephyr",
+    "file": "boards/sipeed/m1s_dock/doc/m1s_dock.webp",
+    "title": "Sipeed M1s Dock",
+    "products": [
+      "Sipeed M1s Dock AI CTP Development board"
+    ],
+    "crop": [
+      0.365,
+      0.03,
+      0.645,
+      0.78
+    ]
+  },
+  {
+    "key": "sipeed-tang-mega-138k-pro-dock",
+    "from": "zephyr",
+    "file": "boards/sipeed/tang_mega_138k_pro_dock/doc/img/tang_mega_138k_pro_dock.webp",
+    "title": "Sipeed Tang Mega 138K Pro Dock",
+    "products": [
+      "Sipeed Tang Mega 138K Pro Dock GOWIN GW5AST RISCV FPGA Development Board (Without Power Adapter)"
+    ]
+  },
+  {
+    "key": "ai-thinker-ai-m61-32s-kit",
+    "from": "zephyr",
+    "file": "boards/aithinker/ai_m61_32s_kit/doc/img/ai_m61_32s_kit.webp",
+    "title": "Ai-Thinker Ai-M61-32S-Kit",
+    "products": [
+      "Ai Thinker Ai-M61-32S-Kit "
+    ]
+  },
+  {
+    "key": "ai-thinker-ai-m62-12f-kit",
+    "from": "zephyr",
+    "file": "boards/aithinker/ai_m62_12f_kit/doc/img/ai_m62_12f_kit.webp",
+    "title": "Ai-Thinker Ai-M62-12F-Kit",
+    "products": [
+      "Ai Thinker Ai-M62-12F-Kit "
+    ]
+  },
+  {
+    "key": "ai-thinker-ai-wb2-12f-kit",
+    "from": "zephyr",
+    "file": "boards/aithinker/ai_wb2_12f_kit/doc/img/ai_wb2_12f_kit.webp",
+    "title": "Ai-Thinker Ai-WB2-12F-Kit",
+    "products": [
+      "Ai-Thinker Ai-WB2-12F Kit"
+    ]
+  },
+  {
+    "key": "ai-thinker-aipi-eyes-s1",
+    "from": "zephyr",
+    "file": "boards/aithinker/aipi_eyes/doc/img/aipi_eyes_s1.webp",
+    "title": "Ai-Thinker AiPi-Eyes-S1",
+    "products": [
+      "AI Thinker AiPi-Eyes-S1 Multi-Function Development Board Ai-M61-32S Wi-Fi6 BLE5.3 Open Source Hardware"
+    ]
+  },
+  {
+    "key": "ai-thinker-aipi-eyes-s2",
+    "from": "zephyr",
+    "file": "boards/aithinker/aipi_eyes/doc/img/aipi_eyes_s2.webp",
+    "title": "Ai-Thinker AiPi-Eyes-S2",
+    "products": [
+      "Ai-Thinker Aipi-Eyes-S2 Development Board with 3.5 Inch Display"
+    ],
+    "skip": "only a small photo: 326 x 321"
+  },
+  {
+    "key": "luckfox-lume",
+    "from": "zephyr",
+    "file": "boards/luckfox/luckfox_lume/doc/luckfox_lume.webp",
+    "title": "Luckfox Lume",
+    "products": [
+      "Luckfox Lume High-Performance Linux Development Board",
+      "Luckfox Lume High-Performance Linux Development Board, Based On The Allwinner T153 Multi-core Heterogeneous Industrial Processor, Dual Gigabit Ethernet Ports, 128MB DDR3 Memory And 256MB Flash with PO"
+    ]
+  },
+  {
+    "key": "luckfox-pico-ultra",
+    "from": "zephyr",
+    "file": "boards/luckfox/pico_ultra/doc/img/pico_ultra.webp",
+    "title": "Luckfox Pico Ultra",
+    "products": [
+      "Waveshare Luckfox Pico Ultra RV1106 Linux Micro Development Board, Integrates ARM Cortex-A7/RISC-V MCU/NPU/ISP Processors with Wireless Included NOT Included IPS LCD & PoE Module",
+      "Waveshare Luckfox Pico Ultra RV1106 Linux Micro Development Board, Integrates ARM Cortex-A7/RISC-V MCU/NPU/ISP Processors with Wireless Included PoE Module NOT Included IPS LCD"
+    ]
+  },
+  {
+    "key": "esp32-c3-supermini",
+    "from": "zephyr",
+    "file": "boards/others/esp32c3_supermini/doc/img/esp32c3_supermini.webp",
+    "title": "ESP32-C3 SuperMini",
+    "products": [
+      "ESP32-C3 Development Board, ESP32 SuperMini Development Board, wifi Bluetooth"
+    ]
+  },
+  {
+    "key": "pro-micro-nrf52840",
+    "from": "zephyr",
+    "file": "boards/others/promicro_nrf52840/doc/img/others_promicro_nrf52840.webp",
+    "title": "Pro Micro nRF52840",
+    "products": [
+      "Promicro NRF52840 Development Board",
+      "Pro Micro NRF52840 Development Board Compatible With nice!nano V2.0"
+    ]
+  },
+  {
+    "key": "stm32f030-demo-board",
+    "from": "zephyr",
+    "file": "boards/others/stm32f030_demo/doc/img/stm32f030_demo.jpg",
+    "title": "STM32F030 demo board",
+    "products": [
+      "STM32F030F4P6 core board development board core ARM CORTEX-M0"
+    ],
+    "skip": "only a small photo: 275 x 484"
+  },
+  {
+    "key": "esp32-devkitc",
+    "from": "zephyr",
+    "file": "boards/espressif/esp32_devkitc/doc/img/esp32_devkitc.webp",
+    "title": "ESP32-DevKitC",
+    "products": [
+      "Espressif ESP32-DevKitC-32E Development board"
+    ]
+  },
+  {
+    "key": "esp32-c3-devkitc",
+    "from": "zephyr",
+    "file": "boards/espressif/esp32c3_devkitc/doc/img/esp32c3_devkitc.webp",
+    "title": "ESP32-C3-DevKitC",
+    "products": [
+      "Espressif  ESP32-C3-DevKitC-02 Development board"
+    ]
+  },
+  {
+    "key": "esp32-c3-devkitm",
+    "from": "zephyr",
+    "file": "boards/espressif/esp32c3_devkitm/doc/img/esp32c3_devkitm.webp",
+    "title": "ESP32-C3-DevKitM",
+    "products": [
+      "Espressif ESP32-C3-DevKitM-1-N4X Development Board"
+    ]
+  },
+  {
+    "key": "esp32-c3-devkit-rust-2",
+    "from": "esp-dev-kits",
+    "file": "docs/_static/esp32-c3-devkit-rust-2/esp32-c3-devkit-rust-2-isometric.png",
+    "title": "ESP32-C3-DevKit-RUST-2",
+    "products": [
+      "Espressif ESP32-C3-DevKit-RUST-2 Development Board"
+    ]
+  },
+  {
+    "key": "esp32-c3-devkit-rust-1",
+    "from": "zephyr",
+    "file": "boards/espressif/esp32c3_rust/doc/img/esp32c3_rust.webp",
+    "title": "ESP32-C3-DevKit-RUST-1",
+    "products": [
+      "Espressif ESP32-C3-DevKit-RUST-1 Development Board"
+    ]
+  },
+  {
+    "key": "esp32-c5-devkitc-1",
+    "from": "zephyr",
+    "file": "boards/espressif/esp32c5_devkitc/doc/img/esp32c5_devkitc.webp",
+    "title": "ESP32-C5-DevKitC-1",
+    "products": [
+      "Espressif ESP32-C5-DevKitC-1-N8R8 Development Board",
+      "Espressif ESP32-C5-DevKitC-1-N8R4 Development Board"
+    ]
+  },
+  {
+    "key": "esp32-c61-devkitc",
+    "from": "zephyr",
+    "file": "boards/espressif/esp32c61_devkitc/doc/img/esp32c61_devkitc.webp",
+    "title": "ESP32-C61-DevKitC",
+    "products": [
+      "Espressif ESP32-C61-DevKitC-1-N8R2 Development Board"
+    ]
+  },
+  {
+    "key": "esp32-c6-devkitc",
+    "from": "zephyr",
+    "file": "boards/espressif/esp32c6_devkitc/doc/img/esp32c6_devkitc.webp",
+    "title": "ESP32-C6-DevKitC",
+    "products": [
+      "Espressif ESP32-C6-DevKitC-1-N8 Development Board"
+    ]
+  },
+  {
+    "key": "esp32-c6-devkitm-1",
+    "from": "esp-dev-kits",
+    "file": "docs/_static/esp32-c6-devkitm-1/esp32-c6-devkitm-1-isometric.png",
+    "title": "ESP32-C6-DevKitM-1",
+    "products": [
+      "Espressif ESP32-C6-DevKitM-1-N4 Dev Board"
+    ]
+  },
+  {
+    "key": "esp32-h2-devkitm",
+    "from": "zephyr",
+    "file": "boards/espressif/esp32h2_devkitm/doc/img/esp32h2_devkitm.webp",
+    "title": "ESP32-H2-DevKitM",
+    "products": [
+      "Espressif ESP32-H2-DevKitM-1-N4S Development Board"
+    ]
+  },
+  {
+    "key": "esp32-p4x-function-ev-board",
+    "from": "zephyr",
+    "file": "boards/espressif/esp32p4x_function_ev_board/doc/img/esp32p4x_function_ev_board.webp",
+    "title": "ESP32-P4X-Function-EV-Board",
+    "products": [
+      "Espressif ESP32-P4X-FUNCTION-EV-BOARD Development Board"
+    ]
+  },
+  {
+    "key": "esp32-s2-devkitc",
+    "from": "zephyr",
+    "file": "boards/espressif/esp32s2_devkitc/doc/img/esp32s2_devkitc.webp",
+    "title": "ESP32-S2-DevKitC",
+    "products": [
+      "Espressif  ESP32-S2-DevKitC-1-N8R2 Development board"
+    ]
+  },
+  {
+    "key": "esp32-s2-devkitm-1",
+    "from": "esp-dev-kits",
+    "file": "docs/_static/esp32-s2-devkitm-1/esp32-s2-devkitm-1-v1-isometric.png",
+    "title": "ESP32-S2-DevKitM-1",
+    "products": [
+      "(Discontinued) Espressif ESP32-S2-DevKitM-1-N4R2 Development board"
+    ],
+    "skip": "only a small photo: 400 x 273"
+  },
+  {
+    "key": "esp32-s3-box-3",
+    "from": "zephyr",
+    "file": "boards/espressif/esp32s3_box3/doc/img/esp32s3_box3.webp",
+    "title": "ESP32-S3-BOX-3",
+    "products": [
+      "Espressif ESP32-S3-BOX-3 Open-Source AIoT Evaluation Kit"
+    ]
+  },
+  {
+    "key": "esp32-s3-devkitc",
+    "from": "zephyr",
+    "file": "boards/espressif/esp32s3_devkitc/doc/img/esp32s3_devkitc.webp",
+    "title": "ESP32-S3-DevKitC",
+    "products": [
+      "Espressif ESP32-S3-DevKitC-1-N32R16V Development Board"
+    ]
+  },
+  {
+    "key": "esp32-devkitm-1",
+    "from": "esp-dev-kits",
+    "file": "docs/_static/esp32-devkitm-1/esp32-DevKitM-1-front.png",
+    "title": "ESP32-DevKitM-1",
+    "products": [
+      "Espressif ESP32-DevKitM-1 Development board"
+    ]
+  },
+  {
+    "key": "esp32-ethernet-kit",
+    "from": "zephyr",
+    "file": "boards/espressif/esp32_ethernet_kit/doc/img/esp32-ethernet-kit-v1.2.jpg",
+    "title": "ESP32-Ethernet-Kit",
+    "products": [
+      "Espressif ESP32-Ethernet-Kit-VE Development Board"
+    ],
+    "skip": "only a small photo: 400 x 335"
+  },
+  {
+    "key": "esp32-pico-devkitm-2",
+    "from": "esp-dev-kits",
+    "file": "docs/_static/esp32-pico-devkitm-2/esp32-pico-devkitm-2-overview.png",
+    "title": "ESP32-PICO-DevKitM-2",
+    "products": [
+      "Espressif ESP32-PICO-DevKitM-2 Development board"
+    ]
+  },
+  {
+    "key": "esp32-pico-kit",
+    "from": "esp-dev-kits",
+    "file": "docs/_static/esp32-pico-kit/esp32-pico-kit-overview.png",
+    "title": "ESP32-PICO-KIT",
+    "products": [
+      "Espressif ESP32-PICO-KIT Development board"
+    ]
+  },
+  {
+    "key": "esp8684-devkitm",
+    "from": "zephyr",
+    "file": "boards/espressif/esp8684_devkitm/doc/img/esp8684_devkitm.webp",
+    "title": "ESP8684-DevKitM",
+    "products": [
+      "Espressif ESP8684-DevKitM-1-H4X Development Board"
+    ]
+  },
+  {
+    "key": "esp8684-devkitc-02",
+    "from": "esp-dev-kits",
+    "file": "docs/_static/esp8684-devkitc-02/esp8684-devkitc-02-v1.0-isometric.png",
+    "title": "ESP8684-DevKitC-02",
+    "products": [
+      "Espressif ESP8684-DevKitC-02C-N4 Dev Board",
+      "Espressif ESP8684-DevKitC-02C-N4X Development Board"
+    ]
+  },
+  {
+    "key": "esp32-s3-lcd-ev-board",
+    "from": "esp-dev-kits",
+    "file": "docs/_static/esp32-s3-lcd-ev-board/ESP32-S3-LCD-EV-Board_800x480.png",
+    "title": "ESP32-S3-LCD-EV-Board",
+    "products": [
+      "Espressif ESP32-S3-LCD-EV-Board Development Board"
+    ]
+  },
+  {
+    "key": "esp32-s3-usb-otg",
+    "from": "esp-dev-kits",
+    "file": "docs/_static/esp32-s3-usb-otg/ESP32-S3-USB-OTG.png",
+    "title": "ESP32-S3-USB-OTG",
+    "products": [
+      "Espressif ESP32-S3-USB-OTG Development board"
+    ],
+    "skip": "only a small photo: 151 x 201"
+  },
+  {
+    "key": "esp-thread-border-router-board",
+    "from": "zephyr",
+    "file": "boards/espressif/esp_threadbr/doc/esp_threadbr.webp",
+    "title": "ESP Thread Border Router board",
+    "products": [
+      "Espressif ESP Thread BR-Zigbee GW Development Board"
+    ]
+  },
+  {
+    "key": "dfrobot-beetle-esp32-c3",
+    "from": "zephyr",
+    "file": "boards/dfrobot/beetle_esp32c3/doc/img/beetle_esp32c3.webp",
+    "title": "DFRobot Beetle ESP32-C3",
+    "products": [
+      "DFRobot Beetle ESP32 - C3 (RISC-V Core Development Board)"
+    ]
+  },
+  {
+    "key": "dfrobot-beetle-rp2040",
+    "from": "zephyr",
+    "file": "boards/dfrobot/beetle_rp2040/doc/img/beetle_rp2040.webp",
+    "title": "DFRobot Beetle RP2040",
+    "products": [
+      "DFRobot Beetle RP2040 Mini Development Board"
+    ]
+  },
+  {
+    "key": "beetle-rp2350",
+    "from": "zephyr",
+    "file": "boards/dfrobot/beetle_rp2350/doc/img/beetle_rp2350.webp",
+    "title": "Beetle RP2350",
+    "products": [
+      "DFRobot Beetle RP2350 Mini Dual-Core Development Board (ARM Cortex-M33 / RISC-V)"
+    ]
+  },
+  {
+    "key": "rak11721-breakout-board",
+    "from": "zephyr",
+    "file": "boards/rakwireless/rak11721/doc/img/rak11721.webp",
+    "title": "RAK11721 Breakout Board",
+    "products": [
+      "RAKwireless WisDuo Breakout Board RAK11721 /800 MHz for EU868/RU864/IN865"
+    ],
+    "skip": "only a small photo: 300 x 300"
+  },
+  {
+    "key": "rak3272s-breakout-board",
+    "from": "zephyr",
+    "file": "boards/rakwireless/rak3272s/doc/img/rak3272s.webp",
+    "title": "RAK3272S Breakout Board",
+    "products": [
+      "RAKwireless WisDuo Breakout Board RAK3272S /RUI3/8XX MHz for EU868/RU864/IN865"
+    ],
+    "skip": "only a small photo: 300 x 300"
+  },
+  {
+    "key": "rak11310-wisblock-core-module",
+    "from": "zephyr",
+    "file": "boards/rakwireless/rak11310/doc/img/rak11310.webp",
+    "title": "RAK11310 WisBlock Core Module",
+    "products": [
+      "RAKwireless WisBlock LoRa Module RAK11310 /IN865"
+    ],
+    "skip": "only a small photo: 300 x 300"
+  },
+  {
+    "key": "rak4631-wisblock-core-module",
+    "from": "zephyr",
+    "file": "boards/rakwireless/rak4631/doc/img/rak4631-front-parts.jpg",
+    "title": "RAK4631 WisBlock core module",
+    "products": [
+      "RAKwireless WisBlock LPWAN Module RAK4631 /Ardunio/IN865"
+    ]
+  },
+  {
+    "key": "rak5010-wistrio-tracker",
+    "from": "zephyr",
+    "file": "boards/rakwireless/rak5010/doc/img/rak5010-front-parts.jpg",
+    "title": "RAK5010 WisTrio tracker",
+    "products": [
+      "RAKwireless Module Kit-WisTrio NB-IoT Tracker Pro/RAK5010/BG95-M3"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "rak3372-wisblock-core-module",
+    "from": "zephyr",
+    "file": "boards/rakwireless/rak3372/doc/img/rak3372.webp",
+    "title": "RAK3372 WisBlock Core Module",
+    "products": [
+      "RAKwireless WisBlock LPWAN Module RAK3372 /RUI3/IN865"
+    ],
+    "skip": "only a small photo: 300 x 300"
+  },
+  {
+    "key": "heltec-wireless-stick-lite",
+    "from": "zephyr",
+    "file": "boards/heltec/heltec_wireless_stick_lite_v3/doc/heltec_wireless_stick_lite_v3.webp",
+    "title": "Heltec Wireless Stick Lite",
+    "products": [
+      "HELTEC Automation wireless stick lite compatible with Arduino ESP32-S3 node SX1262 Meshtastic V3 (863-928mhz)"
+    ],
+    "skip": "only a small photo: 268 x 112"
+  },
+  {
+    "key": "heltec-wifi-lora-32",
+    "from": "zephyr",
+    "file": "boards/heltec/heltec_wifi_lora32_v3/doc/heltec_wifi_lora32_v3.webp",
+    "title": "Heltec WiFi LoRa 32",
+    "products": [
+      "HELTEC Automation LoRa32 compatible Arduino Development Board SX1262 ESP32-S3 OLED WIFI Meshtastic V3 (433-510Mhz)"
+    ]
+  },
+  {
+    "key": "olimex-olimexino-stm32",
+    "from": "zephyr",
+    "file": "boards/olimex/olimexino_stm32/doc/img/olimexino-stm32-front.jpg",
+    "title": "Olimex OLIMEXINO-STM32",
+    "products": [
+      "Olimex OLIMEXINO-STM32 ARDUINO/MAPLE like Board with STM32F103RBT60"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "w55rp20-evb-pico",
+    "from": "zephyr",
+    "file": "boards/wiznet/w55rp20_evb_pico/doc/img/w55rp20_evb_pico_side.webp",
+    "title": "W55RP20-EVB-Pico",
+    "products": [
+      "WIZnet W55RP20-EVB-PICO Evaluation Board"
+    ]
+  },
+  {
+    "key": "az3166-mxchip-iot-devkit",
+    "from": "zephyr",
+    "file": "boards/mxchip/az3166_iotdevkit/doc/img/az3166-iotdevkit.webp",
+    "title": "AZ3166 MXChip IoT DevKit",
+    "products": [
+      "AZ3166 WiFi IOT Developer Kit"
+    ],
+    "skip": "only a small photo: 301 x 450"
+  },
+  {
+    "key": "x-nucleo-bnrg2a1",
+    "from": "zephyr",
+    "file": "boards/shields/x_nucleo_bnrg2a1/doc/img/x-nucleo-bnrg2a1.webp",
+    "title": "X-NUCLEO-BNRG2A1",
+    "products": [
+      "STMicroelectronics Expansion Board X-Nucleo-Bnrg2A1 Stm32 Nucleo Dev Board"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "x-nucleo-iks02a1",
+    "from": "zephyr",
+    "file": "boards/shields/x_nucleo_iks02a1/doc/img/x-nucleo-iks02a1.jpg",
+    "title": "X-NUCLEO-IKS02A1",
+    "products": [
+      "STMicroelectronics Expansion Board X-Nucleo-Iks02A1 Stm32 Nucleo Dev Board"
+    ],
+    "skip": "only a small photo: 426 x 395"
+  },
+  {
+    "key": "x-nucleo-gfx01m2-display-board",
+    "from": "zephyr",
+    "file": "boards/shields/x_nucleo_gfx01m2/doc/x_nucleo_gfx01m2.webp",
+    "title": "X-NUCLEO-GFX01M2 display board",
+    "products": [
+      "STMICROELECTRONICS X-NUCLEO-GFX01M2 Expansion Board, SPI Display, ARM Cortex-M"
+    ],
+    "skip": "only a small photo: 263 x 200"
+  },
+  {
+    "key": "nrf52840-dk",
+    "from": "zephyr",
+    "file": "boards/nordic/nrf52840dk/doc/img/nrf52840dk_nrf52840.jpg",
+    "title": "nRF52840 DK",
+    "products": [
+      "NORDIC SEMICONDUCTOR NRF52840-DK Development Kit, nRF52840 Bluetooth SoC, ANT/ANT+, Arduino Compatible, Segger J-link"
+    ],
+    "skip": "only a small photo: 442 x 212"
+  },
+  {
+    "key": "nrf52840-dongle",
+    "from": "zephyr",
+    "file": "boards/nordic/nrf52840dongle/doc/img/nrf52840dongle.jpg",
+    "title": "nRF52840 Dongle",
+    "products": [
+      "NORDIC SEMICONDUCTOR NRF52840-DONGLE BLUETOOTH MODULE, V5, 2MBPS 85176200"
+    ],
+    "skip": "only a small photo: 442 x 317"
+  },
+  {
+    "key": "nrf54l15-dk",
+    "from": "zephyr",
+    "file": "boards/nordic/nrf54l15dk/doc/img/nrf54l15dk_nrf54l15.webp",
+    "title": "nRF54L15 DK",
+    "products": [
+      "Nordic Semiconductor nRF54L15-DK Multiprotocol Development Kit"
+    ]
+  },
+  {
+    "key": "nrf9151-dk",
+    "from": "zephyr",
+    "file": "boards/nordic/nrf9151dk/doc/img/nrf9151dk.webp",
+    "title": "nRF9151 DK",
+    "products": [
+      "Nordic Semiconductor nRF9151-DK RF Development Kit"
+    ]
+  },
+  {
+    "key": "sam-d20-xplained-pro",
+    "from": "zephyr",
+    "file": "boards/atmel/sam0/samd20_xpro/doc/img/atsamd20_xpro.jpg",
+    "title": "SAM D20 Xplained Pro",
+    "products": [
+      "MICROCHIP ATSAMD20-XPRO Evaluation Kit, SAM D20 Xplained Pro Processor Based MCU, Mechanical Buttons, Extension Headers"
+    ],
+    "skip": "only a small photo: 300 x 200"
+  },
+  {
+    "key": "sam-d21-xplained-pro",
+    "from": "zephyr",
+    "file": "boards/atmel/sam0/samd21_xpro/doc/img/atsamd21_xpro.jpg",
+    "title": "SAM D21 Xplained Pro",
+    "products": [
+      "MICROCHIP ATSAMD21-XPRO Evaluation Kit, SAM D21 ARM® Cortex®-M0+ MCU, On-Board Debugger"
+    ]
+  },
+  {
+    "key": "particle-argon",
+    "from": "zephyr",
+    "file": "boards/particle/argon/doc/img/particle_argon.jpg",
+    "title": "Particle Argon",
+    "products": [
+      "Particle Argon IoT Development Kit"
+    ],
+    "skip": "only a small photo: 150 x 339"
+  },
+  {
+    "key": "particle-boron",
+    "from": "zephyr",
+    "file": "boards/particle/boron/doc/img/particle_boron.jpg",
+    "title": "Particle Boron",
+    "products": [
+      "Particle Boron IoT Development Board"
+    ],
+    "skip": "only a small photo: 150 x 338"
+  },
+  {
+    "key": "pocketbeagle-2-industrial",
+    "from": "zephyr",
+    "file": "boards/beagle/pocketbeagle_2/doc/img/pocketbeagle_2_industrial.webp",
+    "title": "PocketBeagle 2 Industrial",
+    "products": [
+      "BeagleBoard PocketBeagle 2 Industrial Embedded Linux SBC with 64GB eMMC and Extended Temperature"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "pimoroni-tiny-2040",
+    "from": "zephyr",
+    "file": "boards/pimoroni/tiny2040/doc/img/tiny2040.webp",
+    "title": "Pimoroni Tiny 2040",
+    "products": [
+      "PIMORONI Tiny 2040"
+    ]
+  },
+  {
+    "key": "unexpected-maker-feathers3",
+    "from": "zephyr",
+    "file": "boards/um/feathers3/doc/img/feathers3.webp",
+    "title": "Unexpected Maker FeatherS3",
+    "products": [
+      "Unexpected Maker FeatherS3 ESP32-S3 Dev board"
+    ]
+  },
+  {
+    "key": "visionfive-2-jh7110",
+    "from": "zephyr",
+    "file": "boards/starfive/visionfive2/doc/img/visionfive2.webp",
+    "title": "VisionFive 2 JH7110",
+    "products": [
+      "VisionFive2 RISC-V 4GB RAM Single Board Computer, StarFive JH7110 Processor with Integrated 3D GPU, base on Linux, with Wi-Fi module",
+      "VisionFive2 RISC-V Single Board Computer 8GB WiFi",
+      "VisionFive2 RISC-V Single Board Computer 8GB, StarFive JH7110 Processor with Integrated 3D GPU, base on Linux, board only, without WiFI Module and Power Adapter"
+    ]
+  },
+  {
+    "key": "vicharak-shrike-fi",
+    "from": "zephyr",
+    "file": "boards/vicharak/shrike_fi/doc/img/shrike_fi.webp",
+    "title": "Vicharak Shrike-fi",
+    "products": [
+      "Vicharak ShrikeFi ESP32-S3 FPGA Development Board"
+    ],
+    "crop": [
+      0.2,
+      0.12,
+      0.8,
+      0.86
+    ]
+  },
+  {
+    "key": "vicharak-shrike-lite",
+    "from": "zephyr",
+    "file": "boards/vicharak/shrike_lite/doc/img/shrike_lite.webp",
+    "title": "Vicharak Shrike-lite",
+    "products": [
+      "Vicharak Shrike-lite Open Source MCU FPGA Development Board"
+    ]
+  },
+  {
+    "key": "holyiot-21014-beacon",
+    "from": "zephyr",
+    "file": "boards/holyiot/holyiot_21014/doc/img/holyiot_21014.webp",
+    "title": "Holyiot 21014 beacon",
+    "products": [
+      "Holyiot 21014, nrf52810 beacon with accelerometer sensor for asset tracking (with Ear)"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "lpcxpresso55s69",
+    "from": "zephyr",
+    "file": "boards/nxp/lpcxpresso55s69/doc/lpcxpresso55s69.jpg",
+    "title": "LPCXpresso55S69",
+    "products": [
+      "NXP LPC55S69-EVKDevelopment Board, LPCXpresso55S69, LPC55S69 MCU, Link2 Debug, Arduino, MikroE Click, Pmod"
+    ]
+  },
+  {
+    "key": "lpcxpresso55s28",
+    "from": "zephyr",
+    "file": "boards/nxp/lpcxpresso55s28/doc/LPC55S28-EVK.jpg",
+    "title": "LPCXpresso55S28",
+    "products": [
+      "Nxp Lpc55S28-Evk Dev Board, Arm Cortex-M33"
+    ]
+  },
+  {
+    "key": "lpc845-brk",
+    "from": "zephyr",
+    "file": "boards/nxp/lpc845brk/doc/lpc845brk.webp",
+    "title": "LPC845-BRK",
+    "products": [
+      "NXP LPC845-BRKDevelopment Board, LPC84x Series MCUs, CMSIS-DAP Debug On-Board, MCUXpresso Compatible"
+    ],
+    "skip": "only a small photo: 664 x 187"
+  },
+  {
+    "key": "mcx-n9xx-evk",
+    "from": "zephyr",
+    "file": "boards/nxp/mcx_nx4x_evk/doc/mcx_n9xx_evk.webp",
+    "title": "MCX-N9XX-EVK",
+    "products": [
+      "NXP MCX-N9XX-EVK MCXN94x 32-bit ARM Cortex-M33 Evaluation Kit"
+    ]
+  },
+  {
+    "key": "frdm-k64f",
+    "from": "zephyr",
+    "file": "boards/nxp/frdm_k64f/doc/frdm_k64f.jpg",
+    "title": "FRDM-K64F",
+    "products": [
+      "NXP FRDM-K64F MK64FN1M0VLL12 Ethernet/USB ARM Cortex-M4 Development Board with Accelerometer & Magnetometer"
+    ]
+  },
+  {
+    "key": "frdm-ke17z512",
+    "from": "zephyr",
+    "file": "boards/nxp/frdm_ke17z512/doc/frdm_ke17z512.webp",
+    "title": "FRDM-KE17Z512",
+    "products": [
+      "NXP FRDM-KE17Z512 MKE17Z512VLL9 32-bit ARM Cortex-M0+ Development Kit"
+    ],
+    "skip": "only a small photo: 221 x 151"
+  },
+  {
+    "key": "frdm-kl25z",
+    "from": "zephyr",
+    "file": "boards/nxp/frdm_kl25z/doc/frdm_kl25z.jpg",
+    "title": "FRDM-KL25Z",
+    "products": [
+      "NXP Freedom FRDM-KL25Z Development Board"
+    ],
+    "skip": "only a small photo: 272 x 185"
+  },
+  {
+    "key": "frdm-mcxa153",
+    "from": "zephyr",
+    "file": "boards/nxp/frdm_mcxa153/doc/frdm_mcxa153.webp",
+    "title": "FRDM-MCXA153",
+    "products": [
+      "NXP FRDM-MCXA153 Development Board"
+    ]
+  },
+  {
+    "key": "frdm-mcxa346",
+    "from": "zephyr",
+    "file": "boards/nxp/frdm_mcxaxx6/doc/frdm_mcxa346.webp",
+    "title": "FRDM-MCXA346",
+    "products": [
+      "NXP FRDM-MCXA346 MCXA346VLQ 32-bit ARM Cortex-M33F FRDM Development Board"
+    ],
+    "skip": "only a small photo: 440 x 209"
+  },
+  {
+    "key": "frdm-mcxc242",
+    "from": "zephyr",
+    "file": "boards/nxp/frdm_mcxc242/doc/frdm_mcxc242.webp",
+    "title": "FRDM-MCXC242",
+    "products": [
+      "NXP FRDM-MCXC242 Development Kit"
+    ]
+  },
+  {
+    "key": "frdm-mcxc444",
+    "from": "zephyr",
+    "file": "boards/nxp/frdm_mcxc444/doc/frdm_mcxc444.webp",
+    "title": "FRDM-MCXC444",
+    "products": [
+      "NXP FRDM-MCXC444 Development Board"
+    ]
+  },
+  {
+    "key": "frdm-mcxe247",
+    "from": "zephyr",
+    "file": "boards/nxp/frdm_mcxe247/doc/frdm_mcxe247.webp",
+    "title": "FRDM-MCXE247",
+    "products": [
+      "NXP FRDM-MCXE247 MCXE247 MCXE24x 32-bit ARM Cortex-M4F Freedom Development Board"
+    ]
+  },
+  {
+    "key": "frdm-mcxe31b",
+    "from": "zephyr",
+    "file": "boards/nxp/frdm_mcxe31b/doc/frdm_mcxe31b.webp",
+    "title": "FRDM-MCXE31B",
+    "products": [
+      "NXP FRDM-MCXE31B MCXE31BMPB 32-bit 160MHz ARM Cortex-M7F Evaluation Board"
+    ]
+  },
+  {
+    "key": "frdm-mcxn236",
+    "from": "zephyr",
+    "file": "boards/nxp/frdm_mcxn236/doc/frdm_mcxn236.webp",
+    "title": "FRDM-MCXN236",
+    "products": [
+      "NXP FRDM-MCXN236 Development Kit"
+    ],
+    "skip": "only a small photo: 290 x 133"
+  },
+  {
+    "key": "frdm-mcxn947",
+    "from": "zephyr",
+    "file": "boards/nxp/frdm_mcxn947/doc/frdm_mcxn947.webp",
+    "title": "FRDM-MCXN947",
+    "products": [
+      "NXP FRDM-MCXN947 Freedom Development Board Kit with USB-C & Guide"
+    ]
+  },
+  {
+    "key": "frdm-mcxw71",
+    "from": "zephyr",
+    "file": "boards/nxp/frdm_mcxw71/doc/frdm_mcxw71.webp",
+    "title": "FRDM-MCXW71",
+    "products": [
+      "NXP FRDM-MCXW71 MCXW71X 32-bit ARM Cortex-M33 Development Board"
+    ]
+  },
+  {
+    "key": "frdm-rw612",
+    "from": "zephyr",
+    "file": "boards/nxp/frdm_rw612/doc/frdm_rw612.webp",
+    "title": "FRDM-RW612",
+    "products": [
+      "NXP FRDM-RW612 RW612ET RW61x 32-bit ARM Cortex-M33 Development Board with USB Cable"
+    ],
+    "skip": "only a small photo: 467 x 221"
+  },
+  {
+    "key": "lpcxpresso11u68",
+    "from": "zephyr",
+    "file": "boards/nxp/lpcxpresso11u68/doc/lpcxpresso11u68.jpg",
+    "title": "LPCXpresso11U68",
+    "products": [
+      "NXP Development Board, LPC11U68 MCU, JTAG Debugger, LPCXpresso Arduino UNO Expansion Connectorsf"
+    ]
+  },
+  {
+    "key": "ra4e1-fast-prototyping-board",
+    "from": "zephyr",
+    "file": "boards/renesas/fpb_ra4e1/doc/fpb_ra4e1.webp",
+    "title": "RA4E1 Fast Prototyping Board",
+    "products": [
+      "RENESAS RTK7FPA4E1S00001BE Evaluation Board"
+    ]
+  },
+  {
+    "key": "b-l4s5i-iot01a-discovery-kit",
+    "from": "zephyr",
+    "file": "boards/st/b_l4s5i_iot01a/doc/img/b-l4s5i_iot01a.jpg",
+    "title": "B-L4S5I-IOT01A Discovery kit",
+    "products": [
+      "STMICROELECTRONICS  B-L4S5I-IOT01A  Discovery Kit, STM32L4S5VIT6, Internet of Things (IoT)"
+    ],
+    "skip": "only a small photo: 426 x 237"
+  },
+  {
+    "key": "b-u585i-iot02a-discovery-kit",
+    "from": "zephyr",
+    "file": "boards/st/b_u585i_iot02a/doc/img/b-u585i-iot02a.jpg",
+    "title": "B-U585I-IOT02A Discovery kit",
+    "products": [
+      "STMICROELECTRONICS B-U585I-IOT02A Discovery Kit, STM32U585AI, STM32 Family, 32bit ARM Cortex-M33 MCU"
+    ],
+    "skip": "only a small photo: 426 x 337"
+  },
+  {
+    "key": "nucleo-c071rb",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_c071rb/doc/img/nucleo_c071rb.webp",
+    "title": "Nucleo C071RB",
+    "products": [
+      "STMicroelectronics NUCLEO-C071RB ARM STM32 Nucleo-64 Development Board"
+    ],
+    "skip": "only a small photo: 426 x 406"
+  },
+  {
+    "key": "nucleo-c092rc",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_c092rc/doc/img/st_nucleo_c092rc.webp",
+    "title": "Nucleo C092RC",
+    "products": [
+      "STMicroelectronics NUCLEO-C092RC ARM STM32 Nucleo-64 Development Board"
+    ]
+  },
+  {
+    "key": "nucleo-f042k6",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_f042k6/doc/img/nucleo_f042k6.jpg",
+    "title": "Nucleo F042K6",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-F042K6 Development Board, STM32F042K6 Nucleo-32 MCU, On Board ST-LINK/V2-1 Debugger/Programmer"
+    ]
+  },
+  {
+    "key": "nucleo-f207zg",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_f207zg/doc/img/nucleo_f207zg.jpg",
+    "title": "Nucleo F207ZG",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-F207ZG Development Board, STM32F207ZG MCU, On Board Debugger, Arduino Uno Compatible"
+    ],
+    "crop": [
+      0,
+      0,
+      0.5,
+      1
+    ]
+  },
+  {
+    "key": "nucleo-f303k8",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_f303k8/doc/img/nucleo_f303k8.jpg",
+    "title": "Nucleo F303K8",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-F303K8 Development Board, STM32F303K8 MCU, On Board Debugger, Arduino Nano Extension, Reset Push Button"
+    ],
+    "skip": "only a small photo: 426 x 319"
+  },
+  {
+    "key": "nucleo-f303re",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_f303re/doc/img/nucleo_f303re.jpg",
+    "title": "Nucleo F303RE",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-F303RE Development Board, Nucleo-64, STM32F303RET6 MCU, On-Board Debugger, Arduino & ST Morpho Compatible"
+    ],
+    "skip": "only a small photo: 426 x 312"
+  },
+  {
+    "key": "nucleo-f412zg",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_f412zg/doc/img/nucleo_f412zg.jpg",
+    "title": "Nucleo F412ZG",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-F412ZG Development Board, STM32 Nucleo-144 MCU, Arduino™Uno V3 Connectivity, Flexible Power Supply"
+    ],
+    "crop": [
+      0,
+      0,
+      0.5,
+      1
+    ]
+  },
+  {
+    "key": "nucleo-f413zh",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_f413zh/doc/img/nucleo_f413zh.jpg",
+    "title": "Nucleo F413ZH",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-F413ZH Development Board, Nucleo-144, STM32, ST-LINK/V2-1 Debugger/Programmer, ST Zio/Morpho Connectivity"
+    ],
+    "skip": "only a small photo: 250 x 250"
+  },
+  {
+    "key": "nucleo-f722ze",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_f722ze/doc/img/nucleo_f722ze.webp",
+    "title": "Nucleo F722ZE",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-F722ZE Development Board, STM32F722ZE MCU, STM Nucleo-144 Board, Arduino, ST Zio & Morpho Connectivity"
+    ]
+  },
+  {
+    "key": "nucleo-g070rb",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_g070rb/doc/img/nucleo_g070rb.jpg",
+    "title": "Nucleo G070RB",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-G070RB Development Board, STM32 Nucleo-64, Arduino Uno Compatible, ST-Link Debugger"
+    ]
+  },
+  {
+    "key": "nucleo-g0b1re",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_g0b1re/doc/img/nucleo_g0b1re.jpg",
+    "title": "Nucleo G0B1RE",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-G0B1RE Development Board"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "nucleo-g431kb",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_g431kb/doc/img/nucleo_g431kb.webp",
+    "title": "Nucleo G431KB",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-G431KB Development Board, Nucleo-G431KB, STM32G431KBT6U MCU, Arduino Nano V3"
+    ],
+    "skip": "only a small photo: 177 x 450"
+  },
+  {
+    "key": "nucleo-g474re",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_g474re/doc/img/nucleo_g474re.jpg",
+    "title": "Nucleo G474RE",
+    "products": [
+      "STMICROELECTRONICS Nucleo-G474RE, Development Board, STMG474RET6U MCU, Arduino Nano V3"
+    ],
+    "skip": "only a small photo: 426 x 256"
+  },
+  {
+    "key": "nucleo-g491re",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_g491re/doc/img/nucleo_g491re.webp",
+    "title": "Nucleo G491RE",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-G491RE Development Board, STM32 Nucleo-64, STM32G491RET6U, 32bit, ARM Cortex-M4"
+    ],
+    "skip": "only a small photo: 300 x 359"
+  },
+  {
+    "key": "nucleo-h723zg",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_h723zg/doc/img/nucleo_h723zg.jpg",
+    "title": "Nucleo H723ZG",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-H723ZG Development Board"
+    ],
+    "crop": [
+      0,
+      0,
+      0.46,
+      1
+    ]
+  },
+  {
+    "key": "nucleo-h753zi",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_h753zi/doc/img/nucleo_h753zi.jpg",
+    "title": "Nucleo H753ZI",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-H753ZI Development Board"
+    ],
+    "crop": [
+      0,
+      0.05,
+      0.46,
+      1
+    ]
+  },
+  {
+    "key": "nucleo-h755zi-q",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_h755zi_q/doc/img/nucleo_h755zi_q.webp",
+    "title": "Nucleo H755ZI-Q",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-H755ZI-Q Development Board"
+    ],
+    "crop": [
+      0,
+      0.05,
+      0.46,
+      1
+    ]
+  },
+  {
+    "key": "nucleo-h7a3zi-q",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_h7a3zi_q/doc/img/nucleo_h7a3zi_q.jpg",
+    "title": "Nucleo H7A3ZI-Q",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-H7A3ZI-Q Development Board, STM32 Nucleo-144, ST Zio, ST Morpho, Internal SMPS"
+    ]
+  },
+  {
+    "key": "nucleo-l011k4",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_l011k4/doc/img/nucleo_l011k4.jpg",
+    "title": "Nucleo L011K4",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-L011K4 Development Board, STM32L011K4 MCU, On-Board Debugger, Arduino Nano Compatible"
+    ],
+    "skip": "only a small photo: 426 x 319"
+  },
+  {
+    "key": "nucleo-l073rz",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_l073rz/doc/img/nucleo_l073rz.jpg",
+    "title": "Nucleo L073RZ",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-L073RZ Development Board, STM32L073RZ MCU, On-Board Debugger, Arduino Uno / ST Morpho Compatible"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "nucleo-l412rb-p",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_l412rb_p/doc/img/nucleo_l412rb_p.jpg",
+    "title": "Nucleo L412RB-P",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-L412RB-P Development Board"
+    ],
+    "crop": [
+      0,
+      0,
+      0.65,
+      1
+    ]
+  },
+  {
+    "key": "nucleo-l496zg",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_l496zg/doc/img/nucleo_l496zg.jpg",
+    "title": "Nucleo L496ZG",
+    "products": [
+      "STMICROELECTRONICS  NUCLEO-L496ZG-P Development Board"
+    ],
+    "skip": "only a small photo: 250 x 243"
+  },
+  {
+    "key": "nucleo-l4r5zi",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_l4r5zi/doc/img/nucleo_l4r5zi.jpg",
+    "title": "Nucleo L4R5ZI",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-L4R5ZI Development Board, STM32 Nucleo-144, STM32L4R5ZI MCU, Arduino Compatible, ST Zio, Morpho",
+      "STMICROELECTRONICS NUCLEO-L4R5ZI-P Development Board, STM32 Nucleo-144, STM32L4R5ZI-P MCU, Arduino Compatible, ST Zio, Morpho"
+    ],
+    "skip": "only a small photo: 250 x 243"
+  },
+  {
+    "key": "nucleo-l552ze-q",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_l552ze_q/doc/img/nucleo_l552ze_q.jpg",
+    "title": "Nucleo L552ZE Q",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-L552ZE-Q Development Board"
+    ],
+    "skip": "only a small photo: 250 x 239"
+  },
+  {
+    "key": "nucleo-u031r8",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_u031r8/doc/img/nucleo_u031r8.jpg",
+    "title": "Nucleo U031R8",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-U031R8 Development Board"
+    ],
+    "skip": "only a small photo: 426 x 426"
+  },
+  {
+    "key": "nucleo-u083rc",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_u083rc/doc/img/nucleo_u083rc.jpg",
+    "title": "Nucleo U083RC",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-U083RC Development Board"
+    ],
+    "crop": [
+      0.015,
+      0.015,
+      0.985,
+      0.975
+    ]
+  },
+  {
+    "key": "nucleo-u575zi-q",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_u575zi_q/doc/img/nucleo_u575zi_q.webp",
+    "title": "Nucleo U575ZI Q",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-U575ZI-Q Development Board"
+    ]
+  },
+  {
+    "key": "nucleo-u5a5zj-q",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_u5a5zj_q/doc/img/nucleo_u5a5zj_q.webp",
+    "title": "Nucleo U5A5ZJ Q",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-U5A5ZJ-Q Development Board"
+    ]
+  },
+  {
+    "key": "nucleo-wb05kz",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_wb05kz/doc/img/nucleo_wb05kz.webp",
+    "title": "Nucleo WB05KZ",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-WB05KZ Development Board"
+    ]
+  },
+  {
+    "key": "nucleo-wb07cc",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_wb07cc/doc/img/nucleo_wb07cc.webp",
+    "title": "Nucleo WB07CC",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-WB07CC Development Board"
+    ]
+  },
+  {
+    "key": "nucleo-wb09ke",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_wb09ke/doc/img/nucleo_wb09ke.webp",
+    "title": "Nucleo WB09KE",
+    "products": [
+      "STMICROELECTRONICS NUCLEO-WB09KE Development Board"
+    ]
+  },
+  {
+    "key": "nucleo-wb55rg",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_wb55rg/doc/img/nucleowb55rg.jpg",
+    "title": "Nucleo WB55RG",
+    "products": [
+      "NUCLEO-WB55RG Development Board STM32WB Nucleo-64, STM32WB55RGV6U 32bit ARM Cortex-M0+ Cortex-M4"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "nucleo-f446ze",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_f446ze/doc/img/nucleo_f446ze.jpg",
+    "title": "Nucleo F446ZE",
+    "products": [
+      "STMICROELECTRONICS Development Board, STM32F446ZE MCU, On-Board Debugger, Arduino, ST Zio and Morpho Compatible"
+    ],
+    "skip": "only a small photo: 250 x 250"
+  },
+  {
+    "key": "nucleo-l031k6",
+    "from": "zephyr",
+    "file": "boards/st/nucleo_l031k6/doc/img/nucleo_l031k6.jpg",
+    "title": "Nucleo L031K6",
+    "products": [
+      "STMICROELECTRONICS Development Board, STM32L031K6 MCU, On-Board Debugger, Arduino Compatible"
+    ],
+    "skip": "only a small photo: 426 x 319"
+  },
+  {
+    "key": "stm32f072-evaluation-board",
+    "from": "zephyr",
+    "file": "boards/st/stm32f072_eval/doc/img/stm32f072_eval.jpg",
+    "title": "STM32F072 evaluation board",
+    "products": [
+      "STMICROELECTRONICS Evaluation Board, STM32F072VB MCU, 240x320 TFT Colour LCD, 2GB SPI MicroSD Card"
+    ],
+    "crop": [
+      0,
+      0,
+      0.68,
+      1
+    ]
+  },
+  {
+    "key": "stm32f072b-discovery",
+    "from": "zephyr",
+    "file": "boards/st/stm32f072b_disco/doc/img/stm32f072b_disco.jpg",
+    "title": "STM32F072B Discovery",
+    "products": [
+      "STMICROELECTRONICS STM32F072B-DISCO Development Kit, STM32F072RB MCU, On-Board ST-LINK/V2, ST MEMS Gyroscope, Extension Header"
+    ]
+  },
+  {
+    "key": "stm32f0-discovery",
+    "from": "zephyr",
+    "file": "boards/st/stm32f0_disco/doc/img/stm32f0_disco.jpg",
+    "title": "STM32F0 Discovery",
+    "products": [
+      "STMICROELECTRONICS STM32F0 DISCOVERY Evaluation Kit, STM32F0 MCU, On-Board ST-LINK/V2 Debugger/Programmer, Standalone Functionality"
+    ],
+    "skip": "only a small photo: 350 x 404"
+  },
+  {
+    "key": "stm32l1-discovery",
+    "from": "zephyr",
+    "file": "boards/st/stm32l1_disco/doc/img/stm32l1_disco.jpg",
+    "title": "STM32L1 Discovery",
+    "products": [
+      "STMICROELECTRONICS STM32L152C-DISCO Evaluation Board, STM32L152RC MCU, On-Board ST-LINK/V2, LCD, Two Pushbuttons, Extension header"
+    ],
+    "crop": [
+      0,
+      0,
+      0.54,
+      1
+    ]
+  },
+  {
+    "key": "stm32f723e-discovery",
+    "from": "zephyr",
+    "file": "boards/st/stm32f723e_disco/doc/img/stm32f723e_disco.jpg",
+    "title": "STM32F723E Discovery",
+    "products": [
+      "STMICROELECTRONICS STM32F723E-DISCO Development Board, STM32F723IE MCU, On-Board ST-LINK/V2-1, STMod+ and Arduino™Uno V3 Connectivity"
+    ],
+    "skip": "only a small photo: 400 x 261"
+  },
+  {
+    "key": "stm32g0316-discovery",
+    "from": "zephyr",
+    "file": "boards/st/stm32g0316_disco/doc/img/stm32g0316_disco.jpg",
+    "title": "STM32G0316 Discovery",
+    "products": [
+      "STMICROELECTRONICS STM32G0316-DISCODiscovery Kit, STM32G031J6M6U, 32 Bit, ARM Cortex-M0+"
+    ]
+  },
+  {
+    "key": "stm32mp135f-dk-discovery",
+    "from": "zephyr",
+    "file": "boards/st/stm32mp135f_dk/doc/img/stm32mp135f_dk.webp",
+    "title": "STM32MP135F-DK Discovery",
+    "products": [
+      "STMICROELECTRONICS STM32MP135F-DK Development Discovery Kit, STM32MP135FAF7, 32bit, ARM Cortex-A7"
+    ]
+  },
+  {
+    "key": "stm32u083c-dk",
+    "from": "zephyr",
+    "file": "boards/st/stm32u083c_dk/doc/img/stm32u083c_dk.jpg",
+    "title": "STM32U083C-DK",
+    "products": [
+      "STMICROELECTRONICS STM32U083C-DK Discovery Board"
+    ]
+  },
+  {
+    "key": "stm32f411e-discovery",
+    "from": "zephyr",
+    "file": "boards/st/stm32f411e_disco/doc/img/stm32f411e_disco.jpg",
+    "title": "STM32F411E Discovery",
+    "products": [
+      "STMICROELECTRONICS Development Board, STM32F411VE MCU, On-Board ST-LINK/V2, MEMS Sensors, Eight LED's"
+    ],
+    "crop": [
+      0,
+      0,
+      0.66,
+      1
+    ]
+  },
+  {
+    "key": "stm32f769i-discovery",
+    "from": "zephyr",
+    "file": "boards/st/stm32f769i_disco/doc/img/stm32f769i_disco.jpg",
+    "title": "STM32F769I Discovery",
+    "products": [
+      "STMICROELECTRONICS Discovery Kit, STM32F769NI MCU, On-Board ST-LINK/V2-1, 4\" Capacitive Touch LCD Display"
+    ],
+    "skip": "has labels or advertising text on it"
+  },
+  {
+    "key": "stm32f746g-discovery",
+    "from": "zephyr",
+    "file": "boards/st/stm32f746g_disco/doc/img/stm32f746g_disco.jpg",
+    "title": "STM32F746G Discovery",
+    "products": [
+      "STMICROELECTRONICS Discovery Kit, STM32F746NG MCU, On-Board Debugger, 4.3\" Capacitive Touch LCD-TFT"
+    ],
+    "skip": "has labels or advertising text on it"
   }
 ]

@@ -18,6 +18,7 @@ import { AuthModal } from "@/components/AuthModal"
 import { DeliveryLocationProvider } from "@/components/location/DeliveryLocationContext"
 import { BlinkitLocationHeader } from "@/components/location/BlinkitLocationHeader"
 import { LocationPickerModal } from "@/components/location/LocationPickerModal"
+import { Viewer3DProvider } from "@/components/viewer-3d-context"
 import { VoiceAgentProvider } from "@/components/voice/VoiceAgentContext"
 import { FloatingVoiceButton } from "@/components/voice/FloatingVoiceButton"
 
@@ -81,7 +82,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <HoveredProductProvider>
                   <ExpressModeProvider>
                     <HardwareAssemblyCanvas />
-                    <ShellInner>{children}</ShellInner>
+                    <Viewer3DProvider>
+                      <ShellInner>{children}</ShellInner>
+                    </Viewer3DProvider>
                   </ExpressModeProvider>
                 </HoveredProductProvider>
               </FlyToCartProvider>

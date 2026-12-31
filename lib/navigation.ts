@@ -3,6 +3,7 @@ import {
   Activity,
   BatteryCharging,
   Bot,
+  Box,
   BrainCircuit,
   Camera,
   CircuitBoard,
@@ -37,6 +38,12 @@ export const SHOP_NAV_ITEMS: ShopNavItem[] = [
     href: "/",
     label: "All Products",
     icon: LayoutGrid,
+  },
+  {
+    href: "/3d-view",
+    label: "3D View",
+    icon: Box,
+    iconClassName: "text-emerald-500",
   },
   {
     href: "/send-list",

@@ -4,6 +4,16 @@
 
 Never put a stand-in or a model of a similar product here: visitors take it for the part they will receive.
 
+## The 3D view
+
+"3D View" in the menu, and "View in 3D" on every product card, open a part on a 3D stand. It looks for a model in this order:
+
+1. `model_3d_url` of the product: a `.glb` or `.gltf` file on this site or in the shop's Supabase storage. The database has no such column yet. If you add one, pass it on in `lib/postgres-db.ts` as well: in `CatalogComponentRow`, in `mapPostgresProductRow`, and in the `SELECT` and the list of fields of `pgFetchAllProducts`.
+2. A file in `public/models/products`, named in the table below or after the product. "N20 Gear Motor 300RPM" becomes `n20-gear-motor-300rpm.glb`: small letters, with a hyphen for everything else.
+3. One of the site's own models, for the four parts in `EXAMPLE_MODELS` (`lib/product-view.ts`). The view says "Example 3D model of this type of part".
+
+Every other part shows its picture on a thick 3D card. If the photo has a white background, the part is cut out and stands in front of the card.
+
 ## The files
 
 | File name | Product in the catalogue |

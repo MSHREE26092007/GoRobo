@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest"
+import chosen from "./chosen.json"
+import { addressOf, bigEnough, isAllowed, isLive, needsPhoto, pageOf, partBigEnough, recipe, SOURCES, thumbOf, type Choice } from "./rules"
+
+const commons: Choice = { key: "esp-01", from: "commons", file: "ESP-01.jpg", title: "ESP-01", products: ["ESP-01"] }
+const board: Choice = { key: "nucleo", from: "zephyr", file: "boards/st/nucleo f1/doc/img/a.jpg", title: "Nucleo", products: ["NUCLEO"] }
+
+describe("which products still need a photo", () => {
+  it("only trusts the live catalogue, never the short list the shop falls back to", () => {
+    expect(["postgres", "supabase", "bundled", undefined].map(isLive)).toEqual([true, true, false, false])
+  })
+  it.each([null, undefined, "", " ", "/placeholder.jpg", "/images/place-holder.png", "/images/parts/esc.svg"])("%s needs one", (image) => {
+    expect(needsPhoto(image)).toBe(true)
+  })
+  it.each(["/images/products/esc.png", "/product-photos/GRB-0001/0123.webp", "https://abc.supabase.co/storage/v1/object/public/a.webp"])("%s is the shop's own and stays", (image) => {
+    expect(needsPhoto(image)).toBe(false)
+  })
+})
+
+describe("which photos may be used", () => {
+  it.each(["CC0", "Public domain", "CC BY 2.0", "CC BY-SA 4.0", "CC BY-SA 3.0 de", "Apache 2.0"])("%s allows use in a shop", (licence) => {
+    expect(isAllowed(licence)).toBe(true)
+  })
+  it.each(["CC BY-NC 2.0", "CC BY-NC-SA 4.0", "CC BY-ND 4.0", "Fair use", "All rights reserved", ""])("%s does not", (licence) => {
+    expect(isAllowed(licence)).toBe(false)
+  })
+  it("only takes photos from sources with an open licence, never from other shops", () => {
+    for (const c of chosen) expect(Object.keys(SOURCES), c.key).toContain(c.from)
+    expect(JSON.stringify(SOURCES)).not.toMatch(/robu|robocraze|components101|mouser|digikey|amazon/i)
+    for (const s of Object.values(SOURCES)) if ("license" in s) expect(isAllowed(s.license)).toBe(true)
+  })
+  it("lists each photo and each product once", () => {
+    const keys = chosen.map((c) => c.key)
+    const products = chosen.flatMap((c) => c.products.map((n) => n.toLowerCase()))
+    expect(new Set(keys).size).toBe(keys.length)
+    expect(new Set(products).size).toBe(products.length)
+    for (const key of keys) expect(key).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+  })
+  it("refuses a photo that is too small", () => {
+    expect(bigEnough({ width: 640, height: 300 })).toBe(true)
+    expect(bigEnough({ width: 330, height: 330 })).toBe(false)
+    expect(bigEnough({ width: 900, height: 90 })).toBe(false)
+  })
+  it("refuses a photo where the part itself is tiny once the empty edge is gone", () => {
+    expect(partBigEnough({ width: 430, height: 120 })).toBe(true)
+    expect(partBigEnough({ width: 330, height: 330 })).toBe(false)
+  })
+})
+
+describe("where a photo is fetched", () => {
+  it("asks Commons for a ready-made size, never the original", () => {
+    const url = "https://upload.wikimedia.org/wikipedia/commons/a/ab/ESP-01.jpg?x=1"
+    expect(thumbOf({ url, width: 3000 })).toBe("https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/ESP-01.jpg/960px-ESP-01.jpg")
+    expect(thumbOf({ url, width: 960 })).toContain("/500px-")
+    expect(thumbOf({ url, width: 300 })).toContain("/250px-")
+  })
+  it("pins a project's photo to one version, so it cannot change unseen", () => {
+    expect(addressOf(board)).toMatch(/^https:\/\/raw\.githubusercontent\.com\/zephyrproject-rtos\/zephyr\/[0-9a-f]{40}\/boards\/st\/nucleo%20f1\/doc\/img\/a\.jpg$/)
+    expect(pageOf(board)).toMatch(/^https:\/\/github\.com\/zephyrproject-rtos\/zephyr\/blob\/[0-9a-f]{40}\/boards\/st\/nucleo%20f1\//)
+    expect(pageOf(commons)).toBe("https://commons.wikimedia.org/wiki/File:ESP-01.jpg")
+  })
+})
+
+describe("when a photo is made again", () => {
+  it("is when the file or the crop changes, so the picture always matches its credit", () => {
+    expect(recipe({ ...commons, title: "Other words" })).toBe(recipe(commons))
+    expect(recipe({ ...commons, file: "ESP-02.jpg" })).not.toBe(recipe(commons))
+    expect(recipe({ ...commons, crop: [0, 0, 1, 0.5] })).not.toBe(recipe(commons))
+  })
+})
