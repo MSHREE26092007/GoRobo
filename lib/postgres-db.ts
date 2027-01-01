@@ -1,4 +1,5 @@
 import { readDelivery } from "./private-delivery"
+import { plainText } from "./plain-text"
 import { ownPicture } from "./product-picture"
 import type { Product } from "./products"
 import {
@@ -447,9 +448,9 @@ export function mapPostgresProductRow(row: Record<string, unknown>): CatalogComp
   const margin = row.margin !== undefined && row.margin !== null ? Number(row.margin) || 0 : Math.max(0, price - basePrice)
   return {
     id: String(row.id),
-    name: String(row.name || ""),
+    name: plainText(String(row.name || "")),
     category: String(row.category || "General"),
-    description: String(row.description || ""),
+    description: plainText(String(row.description || "")),
     price,
     base_price: basePrice,
     margin,

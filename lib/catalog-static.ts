@@ -1,3 +1,4 @@
+import { plainText } from "@/lib/plain-text"
 import { ownPicture } from "@/lib/product-picture"
 import type { Product } from "@/lib/products"
 
@@ -62,13 +63,13 @@ async function fetchJson<T>(url: string, timeoutMs: number): Promise<T> {
 }
 
 function toProduct(raw: Record<string, unknown>): Product {
-  const name = String(raw.name ?? "")
+  const name = plainText(String(raw.name ?? ""))
   const category = String(raw.category ?? "")
   return {
     id: String(raw.id),
     name,
     category,
-    description: String(raw.description ?? ""),
+    description: plainText(String(raw.description ?? "")),
     price: Number(raw.price) || 0,
     image: ownPicture({ name, category, image: typeof raw.image === "string" ? raw.image : null }),
     inStock: raw.inStock !== false,
